@@ -1,6 +1,6 @@
 # multi-agent-kit
 
-Une seule source de skills, d'agents, de règles, de commandes et de serveurs MCP pour **Claude Code**, **Cursor** et **Codex**. Écrivez un skill une fois, branchez les packs dont un projet a besoin, et chaque projet reçoit les mêmes fichiers à jour pour les trois outils. Les packs publics vivent ici ; vos couches privées et propres au projet restent dans vos dépôts.
+Une seule source de skills, d'agents, de règles, de commandes et de serveurs MCP pour **Claude Code**, **Cursor** et **Codex**, et sur demande pour **GitHub Copilot**, **OpenCode**, **Kimi Code**, **Hermes** et **OpenClaw**. Écrivez un skill une fois, branchez les packs dont un projet a besoin, et chaque projet reçoit les mêmes fichiers à jour pour chaque outil. Les packs publics vivent ici ; vos couches privées et propres au projet restent dans vos dépôts.
 
 > Les skills fournis sont rédigés en russe. Le moteur et le format des packs ne dépendent pas de la langue.
 
@@ -211,7 +211,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 
 | Clé | Signification |
 |-----|---------------|
-| `targets` | pour quels outils générer : `claude`, `cursor`, `codex`, `hermes` (par défaut, les trois premiers) |
+| `targets` | pour quels outils générer : `claude`, `cursor`, `codex`, `copilot`, `opencode`, `kimi`, `hermes`, `openclaw` (par défaut, les trois premiers) ; ce que reçoit chacun : tableau « What each tool gets » du [README en anglais](README.md#what-each-tool-gets) |
 | `sources` | `"package-name"`, `{ "package" }`, `{ "git", "ref" }` ou `{ "path" }` ; `path` l'emporte s'il existe |
 | `packs` | packs à activer ; écrivez `source-id:pack` quand deux sources ont le même nom de pack |
 | `include` / `exclude` | éléments isolés pris dans d'autres packs / éléments à écarter |
@@ -220,6 +220,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `decisions` | active le processus RFC / ADR / OPS et la commande `multi-agent-kit decisions` |
 | `cli` | comment les agents de ce projet doivent appeler l'outil (par défaut `npx multi-agent-kit`) |
 | `commitPrivate` | commiter aussi les fichiers des sources privées (par défaut : les laisser hors de git) |
+| `autoSync` | n'importe lesquels de `"session"`, `"commit"`, `"watch"` : régénérer sans lancer `sync` à la main ([détails](README.md#automatic-regeneration)) |
 | `autoAdopt` | `"local"` ou `"source:pack"` : à chaque `sync`, déplacer dans cette couche les éléments ajoutés à la main |
 
 ### Couches publiques et privées
@@ -240,8 +241,10 @@ suivez [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
-| `sync [--update] [--take-over]` | génère les fichiers ; `--update` rafraîchit d'abord les sources git ; signale les éléments ajoutés à la main |
-| `check` | mode CI : ne change rien, échoue si les fichiers générés sont périmés ou si des fichiers privés sont suivis |
+| `sync [--update] [--take-over] [--quiet]` | génère les fichiers ; `--update` rafraîchit d'abord les sources git ; signale les éléments ajoutés à la main ; `--quiet` sert aux hooks |
+| `check [--strict]` | mode CI : ne change rien, échoue si les fichiers générés sont périmés ou si des fichiers privés sont suivis ; `--strict` échoue aussi sur les éléments ajoutés à la main |
+| `watch` | régénère à chaque changement du config, de la couche locale ou d'une source branchée par `path` |
+| `hooks install` / `hooks uninstall` | ajoute ou retire le bloc du kit dans `.git/hooks` (`pre-commit`, `post-merge`, `post-checkout`) |
 | `list [--long] [--enabled] [--json]` | catalogue de chaque source (publique, équipe, privée) : packs, éléments et leur état ici |
 | `enable <pack\|item>` / `disable <pack\|item>` | active ou désactive un pack ou un skill, un agent ou une règle, puis synchronise |
 | `adopt <file>…` | recopie vers la source les modifications manuelles de fichiers générés |

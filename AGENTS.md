@@ -12,10 +12,14 @@ generates the files each AI coding tool expects:
 | Tool | Generated files |
 |------|-----------------|
 | Claude Code | `.claude/skills/`, `.claude/agents/`, `.claude/rules/`, `.mcp.json` |
-| Cursor | `.cursor/skills/` (only without Codex: with it Cursor reads `.agents/skills/`), `.cursor/agents/`, `.cursor/rules/`, `.cursor/commands/`, `.cursor/context/`, `.cursor/mcp.json` |
-| Codex | `.agents/skills/`, `.codex/agents/*.toml`, `.codex/config.toml` |
-| Hermes (opt-in target `hermes`) | `.agents/skills/` (shared with Codex), `.hermes/rules/`, `.hermes/agents/`, `.hermes/mcp-servers.yaml`, a managed `agent-kit-hermes` block in `AGENTS.md` that lists rules and roles |
-| Codex and Hermes | a managed block in `AGENTS.md` with the agent-kit workflow and, if enabled, the decisions process |
+| Cursor | `.cursor/skills/` (only when no other target writes `.agents/skills/`, which Cursor reads too), `.cursor/agents/`, `.cursor/rules/`, `.cursor/commands/`, `.cursor/context/`, `.cursor/mcp.json` |
+| Codex | `.agents/skills/`, `.codex/agents/*.toml`, `.codex/config.toml`, rules through the index |
+| GitHub Copilot (opt-in `copilot`) | `.agents/skills/`, `.github/instructions/*.instructions.md`, `.github/agents/*.agent.md`, `.github/mcp.json` |
+| OpenCode (opt-in `opencode`) | `.agents/skills/`, `.opencode/agents/`, `.opencode/commands/`, `.opencode/opencode.json` (always-on rules, MCP), rules through the index |
+| Kimi Code (opt-in `kimi`) | `.agents/skills/`, `.kimi-code/agents/`, `.kimi-code/mcp.json`, rules through the index |
+| Hermes (opt-in `hermes`) | `.agents/skills/`, rules and roles through the index, `.hermes/mcp-servers.yaml` to merge by hand |
+| OpenClaw (opt-in `openclaw`) | `.agents/skills/`, rules and roles through the index, `.openclaw/mcp-servers.json5` to merge by hand |
+| All but Cursor and Claude Code | `AGENTS.md` blocks: `agent-kit-workflow` (workflow and decisions process) and `agent-kit-rules` (the index: rule bodies in `.agents/rules/`, roles in `.agents/roles/`, context in `.agents/context/`) |
 
 Three ideas carry the design:
 
@@ -30,12 +34,17 @@ Three ideas carry the design:
    The engine only rewrites or deletes files with that marker (or the legacy markers of the old
    per-project `sync-agent-kit.mjs`) and refuses to touch anything else.
 
+Tools without rule files (Codex, Hermes, OpenCode, Kimi Code, OpenClaw) get rules through the
+`agent-kit-rules` index in `AGENTS.md`; names of private items go to the private `.agents/private-index.md`.
 Hermes loads only `AGENTS.md` (the first of `.hermes.md` → `AGENTS.md` → `CLAUDE.md` → `.cursorrules`), so
-never generate `.hermes.md`: it would hide `AGENTS.md`. Rules and roles reach Hermes through the index in
-`AGENTS.md`; names of private items go to the private `.hermes/private-index.md`. Hermes reads project
-skills from `.agents/skills/` only after `hermes skills trust` in the project (recent versions), and MCP
-servers only from `~/.hermes/config.yaml`: the user merges `.hermes/mcp-servers.yaml` there by hand.
-`hermes` is not in the default `targets`.
+never generate `.hermes.md`: it would hide `AGENTS.md`. `.github/` belongs to the project: only
+`instructions/`, `agents/`, `hooks/agent-kit.json` and `mcp.json` are managed there. Only `cursor`,
+`claude` and `codex` are default `targets`.
+
+Regeneration can be automatic (RFC-0005): `"autoSync": ["session"]` merges a `sync --quiet` hook into
+`.claude/settings.json`, `.codex/hooks.json`, `.cursor/hooks.json` and writes `.github/hooks/agent-kit.json`
+(the kit adds and removes only its own entries, recorded under `merged` in the platform manifest);
+`"commit"` installs git hooks; `multi-agent-kit watch` regenerates on every change.
 
 ## Why it exists — how to explain it to a user
 
@@ -88,7 +97,8 @@ Rules for agents running the CLI in a project:
 |-----------|---------|------|
 | Sources changed (a skill edited in a kit or the local layer) | `sync` | uses what is on disk and in the git cache |
 | User wants fresh team / private kits | `sync --update` | fetches git sources first |
-| Before committing, in CI | `check` | writes nothing, exit 1 when stale or private files are tracked |
+| Before committing, in CI | `check --strict` | writes nothing, exit 1 when stale, private files are tracked or (with `--strict`) items were added by hand |
+| Keep files fresh without thinking | `"autoSync": ["session", "commit"]`, or `watch` | session hooks and git hooks run `sync --quiet`; `watch` is a process the user starts |
 | First run in a project with hand-copied skills | `sync --take-over` | identical copies become managed, the rest are listed |
 | "What can I use?" | `list --long` (`--json` to parse) | `[x]` enabled packs; `on` / `ex` excluded / `ovr` replaced per item |
 | "Turn X on / off" | `enable X` / `disable X` | edits the config and syncs |
@@ -106,7 +116,9 @@ npx create-multi-agent-project@latest my-app      # new project (once)
 npm i -D multi-agent-kit && npx multi-agent-kit init  # add to an existing Node project
 npx multi-agent-kit sync                          # regenerate agent files
 npx multi-agent-kit sync --update                 # pull git kits, then regenerate
-npx multi-agent-kit check                         # CI: fail if stale
+npx multi-agent-kit check --strict                # CI: fail if stale or items were added by hand
+npx multi-agent-kit watch                         # regenerate on every change
+npx multi-agent-kit hooks install                 # git hooks: check before commit, sync after merge
 npx multi-agent-kit sync --take-over              # adopt hand-made copies equal to their source
 npx multi-agent-kit list --long                   # catalog with states
 npx multi-agent-kit enable growth                 # a pack
@@ -132,7 +144,7 @@ npx -y multi-agent-kit@1 <command>                # in a folder without package.
 | Team or personal skills | `npx multi-agent-kit new-kit <dir>`, push to a private repo, add it to `sources` (see `docs/private-and-team-kits.md`) |
 | A teammate or a new laptop | `npm install`, then `npx multi-agent-kit sync --update` (needs read access to private kits; optional ones only warn) |
 | "Where does this file come from?" | the `Source:` part of its marker, or `npx multi-agent-kit list` |
-| CI | `npx multi-agent-kit check` |
+| CI | `npx multi-agent-kit check --strict` |
 
 When explaining, lead with the layers picture: public package → team kit → personal kit → project's
 own folder → generated files for each tool.
@@ -145,7 +157,9 @@ own folder → generated files for each tool.
 | `src/config.mjs` | reads and validates `multi-agent-kit.json` |
 | `src/sources.mjs` | resolves sources: `path` → installed `package` → `git` clone in `~/.cache/multi-agent-kit` |
 | `src/collect.mjs` | lists pack items, applies `packs` / `include` / `exclude` / local layer, `pack.json` var defaults |
-| `src/sync.mjs` | renders `{{mak.*}}` / `{{vars.*}}`, maps items to platform files, manifests, stale files, private exclude, `check` |
+| `src/sync.mjs` | renders `{{mak.*}}` / `{{vars.*}}`, maps items to platform files, rewrites links, merges hook entries, manifests, stale files, private exclude, lock, `check` |
+| `src/hooks.mjs` | git hooks: a marked block chained into `pre-commit`, `post-merge`, `post-checkout` |
+| `src/watch.mjs` | what to watch (config, local layer, `path` sources of every project), the watcher, the `--from-hook` filter |
 | `src/adopt.mjs` | copies a hand edit of a generated file back to its source |
 | `src/catalog.mjs` | everything the sources offer and the state of each item (`list`) |
 | `src/discover.mjs` | items added by hand to platform folders, with no source and no marker |
@@ -167,7 +181,8 @@ npm run lint                              # lint the public packs
 node bin/multi-agent-kit.mjs <command>    # run the CLI from a checkout
 ```
 
-CLI: `sync [--check] [--update] [--take-over]`, `check`, `list [--long] [--json]`, `enable`, `disable`,
+CLI: `sync [--check] [--update] [--take-over] [--quiet] [--from-hook]`, `check [--strict]`, `watch`,
+`hooks install|uninstall`, `list [--long] [--json]`, `enable`, `disable`,
 `adopt <file>…`, `adopt --new [--to]`, `delete <item> [--yes]`,
 `lint [dir] [--deny file]`, `decisions create|index`, `init`, `create <dir>`, `new-kit <dir> [--public]`.
 

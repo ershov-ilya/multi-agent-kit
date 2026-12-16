@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "agents:sync": "multi-agent-kit sync",
-    "agents:check": "multi-agent-kit check",
+    "agents:check": "multi-agent-kit check --strict",
+    "agents:watch": "multi-agent-kit watch",
     "agents:update": "multi-agent-kit sync --update",
     "decisions": "multi-agent-kit decisions"
   },

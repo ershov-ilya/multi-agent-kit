@@ -1,4 +1,4 @@
-import { readdir, stat } from "node:fs/promises";
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -83,4 +83,33 @@ export function git(cwd, args, options = {}) {
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
     ...options,
   });
+}
+
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+// An exclusive lock folder: a watcher, a session hook and a git hook may sync the same project at once.
+// A lock older than a minute is left over from a crashed run and is taken over.
+export async function withLock(lock, action, { timeout = 15000 } = {}) {
+  await mkdir(path.dirname(lock), { recursive: true });
+  const started = Date.now();
+  for (;;) {
+    try {
+      await mkdir(lock);
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      const age = Date.now() - (await stat(lock).catch(() => ({ mtimeMs: Date.now() }))).mtimeMs;
+      if (age > 60000) {
+        await rm(lock, { recursive: true, force: true });
+        continue;
+      }
+      if (Date.now() - started > timeout) throw new Error(`another sync is running (lock ${lock})`);
+      await sleep(100);
+    }
+  }
+  try {
+    return await action();
+  } finally {
+    await rm(lock, { recursive: true, force: true });
+  }
 }

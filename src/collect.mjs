@@ -95,7 +95,7 @@ export async function subprojectLayers(root, config, warn = console.warn) {
       root: subRoot,
       directory,
       vars: subConfig.vars,
-      origin: { source: "sub", pack: null, private: false, root: directory, label, writable: true, scope: subproject.scope === false ? null : subproject.path },
+      origin: { source: "sub", pack: null, private: false, root: directory, label, writable: true, scope: subproject.scope === false ? null : subproject.path, project: subRoot },
     });
   }
   return layers;
@@ -123,6 +123,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
     items.set(item.id, item);
   };
   const defaults = {};
+  const layers = await subprojectLayers(root, config, warn);
   for (const { pack } of selected) {
     Object.assign(defaults, (await packMeta(pack.directory)).vars);
     for (const item of await layerItems(pack.directory, packOrigin(pack))) {
@@ -140,7 +141,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
   }
   // Subprojects of a monorepo lend their local layer to the root, so tools started at the root see
   // every agent, skill, command and rule. Context stays with the subproject that owns it.
-  for (const layer of await subprojectLayers(root, config, warn)) {
+  for (const layer of layers) {
     Object.assign(defaults, layer.vars);
     for (const item of await layerItems(layer.directory, layer.origin)) {
       if (item.kind === "context") continue;
@@ -156,7 +157,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
     if (!await isDirectory(localRoot)) throw new Error(`Local layer not found: ${config.local}`);
     for (const item of await layerItems(localRoot, localOrigin(root, config))) put(item);
   }
-  return { items, shadows, defaults };
+  return { items, shadows, defaults, layers };
 }
 
 export const packOrigin = (pack) => ({

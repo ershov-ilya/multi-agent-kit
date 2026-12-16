@@ -22,8 +22,23 @@ const LOCATIONS = {
   ],
   hermes: [
     { kind: "skills", directory: ".agents/skills" },
-    { kind: "agents", directory: ".hermes/agents", extension: ".md" },
-    { kind: "rules", directory: ".hermes/rules", extension: ".md" },
+  ],
+  copilot: [
+    { kind: "skills", directory: ".agents/skills" },
+    { kind: "agents", directory: ".github/agents", extension: ".agent.md" },
+    { kind: "rules", directory: ".github/instructions", extension: ".instructions.md" },
+  ],
+  opencode: [
+    { kind: "skills", directory: ".agents/skills" },
+    { kind: "agents", directory: ".opencode/agents", extension: ".md" },
+    { kind: "commands", directory: ".opencode/commands", extension: ".md" },
+  ],
+  kimi: [
+    { kind: "skills", directory: ".agents/skills" },
+    { kind: "agents", directory: ".kimi-code/agents", extension: ".md" },
+  ],
+  openclaw: [
+    { kind: "skills", directory: ".agents/skills" },
   ],
 };
 
@@ -47,7 +62,7 @@ export async function discover(root, outputs, targets) {
     found.set(id, { id, kind, name, copies: [...(found.get(id)?.copies || []), copy] });
   };
 
-  // Codex and Hermes share .agents/skills: scan every folder once.
+  // Most targets share .agents/skills: scan every folder once.
   const scanned = new Set();
   for (const target of targets) {
     for (const location of LOCATIONS[target]) {
@@ -71,11 +86,11 @@ export async function discover(root, outputs, targets) {
         }
       } else {
         for (const entry of await readdir(directory, { withFileTypes: true })) {
-          if (!entry.isFile() || path.extname(entry.name) !== location.extension) continue;
+          if (!entry.isFile() || !entry.name.endsWith(location.extension) || entry.name === location.extension) continue;
           const file = path.join(directory, entry.name);
           const output = toPosix(path.relative(root, file));
           if (outputs.has(output) || await isOwned(file)) continue;
-          await add(location.kind, path.basename(entry.name, location.extension), location.directory, [{ absolute: file, relative: entry.name, output }]);
+          await add(location.kind, entry.name.slice(0, -location.extension.length), location.directory, [{ absolute: file, relative: entry.name, output }]);
         }
       }
     }

@@ -8,6 +8,8 @@ import { discover } from "../src/discover.mjs";
 import { adoptNew, disable, enable, remove } from "../src/manage.mjs";
 import { CONFIG_FILE, loadConfig } from "../src/config.mjs";
 import { exists } from "../src/util.mjs";
+import { installGitHooks } from "../src/hooks.mjs";
+import { affects, projectsOf, watch } from "../src/watch.mjs";
 import { create, createKit } from "../src/create.mjs";
 import { decisions } from "../src/decisions.mjs";
 import { init } from "../src/init.mjs";
@@ -18,10 +20,17 @@ import { plan, sync } from "../src/sync.mjs";
 const HELP = `multi-agent-kit ${ownPackage.version}
 
 Usage:
-  multi-agent-kit sync [--check] [--update] [--take-over]
+  multi-agent-kit sync [--check] [--update] [--take-over] [--quiet]
                                               generate agent files from multi-agent-kit.json;
-                                              --take-over adopts hand-made copies equal to their source
-  multi-agent-kit check                       same as sync --check
+                                              --take-over adopts hand-made copies equal to their source;
+                                              --quiet prints one line only when something changed and
+                                              never fails (for hooks)
+  multi-agent-kit check [--strict]            same as sync --check; --strict also fails on items added
+                                              by hand in tool folders
+  multi-agent-kit watch                       regenerate whenever the config, the local layer or a source
+                                              connected by "path" changes
+  multi-agent-kit hooks install|uninstall     add or remove the git hooks: check --strict before a commit,
+                                              sync after a merge or checkout
   multi-agent-kit list [--enabled] [--long] [--json]
                                               catalog of all sources (public, team, private), packs and
                                               items with their state in this project
@@ -120,16 +129,36 @@ function reportAdoption({ adopted, skipped }) {
 }
 
 // Syncs or checks one project and prints its report; returns false when something needs attention.
-async function syncProject(root, label, { check, update, takeOver }) {
-  let result = await sync(root, { check, update, takeOver });
+async function syncProject(root, label, { check, update, takeOver, strict = false, quiet = false }) {
+  const warn = quiet ? () => {} : console.warn;
+  let result = await sync(root, { check, update, takeOver, warn });
+  const adoption = { adopted: [], skipped: [] };
   if (!check && result.config.autoAdopt && result.discovered.length) {
-    const adoption = await adoptNew(root, { to: result.config.autoAdopt });
-    reportAdoption(adoption);
-    result = await sync(root, { check, takeOver });
+    Object.assign(adoption, await adoptNew(root, { to: result.config.autoAdopt }));
+    result = await sync(root, { check, takeOver, warn });
   }
+  if (quiet) {
+    // One line, and only when something happened.
+    const parts = [];
+    if (adoption.adopted.length) parts.push(`adopted ${adoption.adopted.map((item) => item.id).join(", ")}`);
+    if (result.changed.length || result.stale.length) parts.push(`${result.changed.length} files updated, ${result.stale.length} removed`);
+    if (result.gitHooks.length) parts.push(`git hooks ${result.gitHooks.join(", ")} installed`);
+    if (result.discovered.length) {
+      parts.push(`${result.discovered.length} item(s) added by hand: ${result.discovered.map((item) => item.id).join(", ")}; move them with "${result.config.cli} adopt --new"`);
+    }
+    if (parts.length) console.log(`${label}multi-agent-kit: ${parts.join("; ")}`);
+    return true;
+  }
+  reportAdoption(adoption);
   if (result.takenOver.length && !check) console.log(`${label}took over ${result.takenOver.length} hand-made copies that equal their source`);
   reportDiscovered(result.discovered, result.config);
   for (const shadow of result.shadows) console.log(`${label}overrides ${shadow.id}: ${shadow.by} replaces ${shadow.from}`);
+  for (const note of result.hookNotes) console.log(`${label}${note}`);
+  // One warning per source item, not per generated copy.
+  const broken = new Map();
+  for (const link of result.brokenLinks) if (!broken.has(`${link.label} ${link.link}`)) broken.set(`${link.label} ${link.link}`, link);
+  for (const link of broken.values()) console.warn(`${label}warning: ${link.label}: link ${link.link} does not resolve from ${link.file}; use {{mak.root}} for project files`);
+  if (result.gitHooks.length) console.log(`${label}git hooks installed: ${result.gitHooks.join(", ")}`);
   const problems = [];
   if (result.trackedPrivate.length) {
     problems.push(`private files are tracked by git (run git rm --cached): ${result.trackedPrivate.join(", ")}`);
@@ -139,6 +168,9 @@ async function syncProject(root, label, { check, update, takeOver }) {
       problems.push(`agent files are out of date: ${[...result.changed, ...result.stale].join(", ")}`);
       problems.push(`run "multi-agent-kit sync"; if you edited a generated file by hand, run "multi-agent-kit adopt <file>" first`);
     }
+    if (strict && result.discovered.length) {
+      problems.push(`items added by hand are not in any layer: ${result.discovered.map((item) => item.id).join(", ")}; run "multi-agent-kit adopt --new"`);
+    }
     if (problems.length) console.error(problems.map((problem) => `${label}${problem}`).join("\n"));
     else console.log(`${label}multi-agent-kit: up to date`);
     return !problems.length;
@@ -147,6 +179,32 @@ async function syncProject(root, label, { check, update, takeOver }) {
   console.log(`${label}multi-agent-kit: ${result.outputs.size} files (${result.changed.length} changed, ${result.stale.length} removed${privateCount ? `, ${privateCount} private` : ""})`);
   if (problems.length) console.error(problems.map((problem) => `${label}${problem}`).join("\n"));
   return !problems.length;
+}
+
+async function readStdin() {
+  if (process.stdin.isTTY) return "";
+  let text = "";
+  for await (const chunk of process.stdin) text += chunk;
+  return text;
+}
+
+// A session hook after a file edit passes the edit as JSON on stdin (Claude Code: tool_input.file_path,
+// Cursor: file_path). Edits outside the layers cannot change generated files, so they are skipped.
+async function editedOutsideLayers(root) {
+  let payload;
+  try {
+    payload = JSON.parse(await readStdin());
+  } catch {
+    return false;
+  }
+  const file = payload?.tool_input?.file_path ?? payload?.file_path ?? payload?.tool_input?.path;
+  if (typeof file !== "string") return false;
+  return !await affects(root, file);
+}
+
+function labelFor(root, project, many) {
+  if (!many) return "";
+  return project === root ? "(root) " : `${path.relative(root, project)}: `;
 }
 
 async function main() {
@@ -168,20 +226,66 @@ async function main() {
     takeFlag(args, "--write"); // accepted for compatibility with the old sync script
     const update = takeFlag(args, "--update");
     const takeOver = takeFlag(args, "--take-over");
+    const strict = takeFlag(args, "--strict");
+    const quiet = takeFlag(args, "--quiet");
+    const fromHook = takeFlag(args, "--from-hook");
     assertNoOptions(args);
-    // In a monorepo every subproject is synced with its own config first, then the root.
-    const { subprojects } = await loadConfig(root);
-    const projects = [];
-    for (const subproject of subprojects) {
-      const subRoot = path.join(root, subproject.path);
-      if (await exists(path.join(subRoot, CONFIG_FILE))) projects.push({ root: subRoot, label: `${subproject.path}: ` });
+    if (quiet) {
+      // Hooks must never block a session or a commit: errors go to stderr and the exit code stays 0.
+      try {
+        if (fromHook && await editedOutsideLayers(root)) return;
+        const projects = await projectsOf(root);
+        // No network at session start: git sources are not fetched.
+        for (const project of projects) await syncProject(project, labelFor(root, project, projects.length > 1), { check: false, update: false, takeOver: false, quiet: true });
+      } catch (error) {
+        console.error(`multi-agent-kit: ${error.message}`);
+      }
+      return;
     }
-    projects.push({ root, label: subprojects.length ? "(root) " : "" });
+    // In a monorepo every subproject is synced with its own config first, then the root.
+    const projects = await projectsOf(root);
     let failed = false;
     for (const project of projects) {
-      failed = !await syncProject(project.root, project.label, { check, update, takeOver }) || failed;
+      failed = !await syncProject(project, labelFor(root, project, projects.length > 1), { check, update, takeOver, strict }) || failed;
     }
     if (failed) process.exitCode = 1;
+    return;
+  }
+
+  if (command === "watch") {
+    assertNoOptions(args);
+    const projects = await projectsOf(root);
+    const many = projects.length > 1;
+    const regenerate = async (changed) => {
+      for (const project of changed) await syncProject(project, labelFor(root, project, many), { check: false, update: false, takeOver: false, quiet: true });
+    };
+    const onError = (error) => console.error(`multi-agent-kit: ${error.message}`);
+    await regenerate(projects).catch(onError);
+    const watcher = await watch(root, { regenerate, onError });
+    console.log(`multi-agent-kit: watching ${watcher.entries.length} paths; stop with Ctrl+C`);
+    await new Promise((resolve) => {
+      for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, resolve);
+    });
+    watcher.stop();
+    return;
+  }
+
+  if (command === "hooks") {
+    const action = args.shift();
+    assertNoOptions(args);
+    if (!["install", "uninstall"].includes(action) || args.length) throw new Error("usage: multi-agent-kit hooks install|uninstall");
+    // In a monorepo every subproject may be a repository of its own.
+    for (const project of await projectsOf(root)) {
+      const config = await loadConfig(project);
+      const result = await installGitHooks(project, config, { uninstall: action === "uninstall" });
+      const label = project === root ? "" : `${path.relative(root, project)}: `;
+      if (result.status !== "ok") {
+        console.log(`${label}${result.message}`);
+        for (const line of result.lines || []) console.log(`  ${line}`);
+      } else {
+        console.log(`${label}${result.changed.length ? `${action === "install" ? "installed" : "removed"} ${result.changed.join(", ")} in ${result.directory}` : "git hooks already up to date"}`);
+      }
+    }
     return;
   }
 

@@ -3,12 +3,15 @@ import path from "node:path";
 import { exists } from "./util.mjs";
 
 export const CONFIG_FILE = "multi-agent-kit.json";
-export const TARGETS = ["cursor", "claude", "codex", "hermes"];
-// Hermes is opt-in: it adds a block to AGENTS.md, which existing projects did not ask for.
+export const TARGETS = ["cursor", "claude", "codex", "hermes", "copilot", "opencode", "kimi", "openclaw"];
+// Hermes, Copilot, OpenCode, Kimi Code and OpenClaw are opt-in: they add folders and AGENTS.md text that
+// existing projects did not ask for.
 export const DEFAULT_TARGETS = ["cursor", "claude", "codex"];
+// Levels of automatic regeneration (RFC-0005): a watcher, session hooks of the tools, git hooks.
+export const AUTO_SYNC = ["watch", "session", "commit"];
 const KNOWN_KEYS = new Set([
   "$schema", "name", "targets", "sources", "packs", "include", "exclude",
-  "local", "vars", "cli", "commitPrivate", "decisions", "autoAdopt", "subprojects",
+  "local", "vars", "cli", "commitPrivate", "decisions", "autoAdopt", "subprojects", "autoSync",
 ]);
 
 export async function loadConfig(root) {
@@ -39,10 +42,14 @@ export async function loadConfig(root) {
     decisions: raw.decisions || null,
     autoAdopt: raw.autoAdopt || null,
     subprojects: (raw.subprojects || []).map((entry) => (typeof entry === "string" ? { path: entry } : entry)),
+    autoSync: raw.autoSync || [],
   };
 
   const badTargets = config.targets.filter((target) => !TARGETS.includes(target));
   if (badTargets.length) throw new Error(`${CONFIG_FILE}: unknown targets ${badTargets.join(", ")}; allowed: ${TARGETS.join(", ")}`);
+  if (!Array.isArray(config.autoSync) || config.autoSync.some((level) => !AUTO_SYNC.includes(level))) {
+    throw new Error(`${CONFIG_FILE}: "autoSync" must be an array of ${AUTO_SYNC.join(", ")}`);
+  }
   for (const key of ["sources", "packs", "include", "exclude"]) {
     if (!Array.isArray(config[key])) throw new Error(`${CONFIG_FILE}: "${key}" must be an array`);
   }

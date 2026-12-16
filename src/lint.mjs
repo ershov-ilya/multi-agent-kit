@@ -89,6 +89,8 @@ export async function lint(directory, { deny = [] } = {}) {
           if (/^([a-z]+:|#|\{\{)/i.test(target) || siblingSkill(target)) continue;
           const resolved = path.resolve(path.dirname(file.absolute), decodeURI(target.split("#")[0]));
           if (!await exists(resolved)) report("warning", file.absolute, `broken link ${target}`);
+          // Generated copies live in other folders: only links inside the layer are rewritten by sync.
+          else if (!resolved.startsWith(`${layer.root}${path.sep}`)) report("warning", file.absolute, `link ${target} leaves ${layer.name}; start links to project files with {{mak.root}}`);
         }
       }
     }
