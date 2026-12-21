@@ -16,6 +16,7 @@ description: Проверяет поведение {{mak.project}} по сцен
 - один пользователь не видит данные другого;
 - отказ пользователя нельзя обойти с другой роли.
 
-Источники: ADR в `workspace/docs/decisions/`, `web/docs/expose/`, `engine/docs/expose/`.
+Проверь критерии приёмки в TASK, согласованных BRD и RFC, а также действующие ADR
+в `workspace/docs/decisions/`. Контракты ищи в `web/docs/expose/` и `engine/docs/expose/`.
 
 Отчёт: что проверено, команды, что прошло, какие дыры остались.

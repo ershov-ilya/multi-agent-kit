@@ -260,12 +260,69 @@ test("decisions allocate numbers and build the index", async () => {
   const { base, project } = await fixture();
   const run = runner(project);
   try {
-    run(["decisions", "create", "ADR", "platform", "test"]);
+    run(["decisions", "create", "ADR", "platform", "test", "--status", "accepted"]);
     run(["decisions", "create", "OPS", "platform", "test", "--adr", "0001"]);
     run(["decisions", "create", "RFC", "web", "next"]);
     await access(path.join(project, "docs/decisions/0002-RFC-web-next.md"));
     run(["decisions", "create", "ADR", "invalid", "test"], false);
     assert.match(await readFile(path.join(project, "docs/decisions/ACTIVE.md"), "utf8"), /accepted/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("BRD and TASK share IDs with decisions and keep their own status in the index", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    await write(dir, "STRATEGY-growth.md", "---\nstatus: active\n---\n");
+    run(["decisions", "create", "BRD", "platform", "returns"]);
+    run(["decisions", "create", "TASK", "web", "refund"]);
+    run(["decisions", "create", "TASK", "web", "history"]);
+    run(["decisions", "create", "RFC", "web", "options"]);
+    assert.match(await read("0001-BRD-platform-returns.md"), /status: draft[\s\S]*Бизнес-цель[\s\S]*Критерии приёмки/);
+    const task = "0002-TASK-web-refund.md";
+    const text = await read(task);
+    assert.match(text, /status: todo[\s\S]*Границы работы[\s\S]*Связанные документы[\s\S]*Критерии приёмки/);
+    assert.match(await read("0004-RFC-web-options.md"), /Варианты и компромиссы[\s\S]*Критерии приёмки/);
+    await write(dir, task, text.replace("status: todo", "status: done"));
+    await write(dir, "0005-ADR-platform-legacy.md", "---\nstatus: done\n---\n");
+    await write(dir, "0006-TASK-web-old.md", "---\nstatus: cancelled\n---\n");
+    run(["decisions", "index"]);
+    const index = await read("ACTIVE.md");
+    assert.doesNotMatch(index, /STRATEGY/);
+    const [main, brd, open, closed] = index.split(/^## /m);
+    assert.match(main, /0005-ADR-.*\| accepted \| done \|/);
+    assert.doesNotMatch(main, /TASK|BRD/);
+    assert.match(brd, /^Бизнес-требования[\s\S]*0001-BRD-.*\| draft \|/);
+    assert.match(open, /^Открытые задачи[\s\S]*0003-TASK-.*\| todo \|/);
+    assert.doesNotMatch(open, /0002-TASK|0006-TASK/);
+    assert.match(closed, /^Закрытые задачи[\s\S]*0002-TASK-.*\| done \|/);
+    assert.match(closed, /0006-TASK-.*\| cancelled \|/);
+    run(["decisions", "index"]);
+    assert.equal(await read("ACTIVE.md"), index);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("ADR proposals are distinct from accepted decisions and options are type-specific", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  try {
+    for (const [type, ...options] of [
+      ["BRD", "--adr", "0001"], ["TASK", "--status", "accepted"], ["ADR", "--status", "done"],
+      ["ADR", "--status"], ["ADR", "--adr", "0001"], ["OPS", "--status", "proposed"], ["FSD"],
+    ]) run(["decisions", "create", type, "platform", "example", ...options], false);
+    run(["decisions", "create", "ADR", "platform", "proposal"]);
+    run(["decisions", "create", "ADR", "platform", "choice", "--status", "accepted"]);
+    run(["decisions", "create", "ADR", "platform", "idea", "--status", "proposed"]);
+    const index = await readFile(path.join(project, "docs/decisions/ACTIVE.md"), "utf8");
+    assert.match(index, /0001-ADR-.*\| proposed \| pending \|/);
+    assert.match(index, /0002-ADR-.*\| accepted \| pending \|/);
+    assert.match(index, /0003-ADR-.*\| proposed \| pending \|/);
   } finally {
     await rm(base, { recursive: true });
   }
@@ -320,6 +377,16 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
     await access(path.join(project, ".gitignore"));
     await access(path.join(project, "workspace/my-app.code-workspace"));
     await access(path.join(project, ".claude/skills/exothinking/SKILL.md"));
+    for (const file of [".agents/skills/adr/SKILL.md", ".claude/skills/adr/SKILL.md", ".cursor/commands/adr.md"]) {
+      const skill = await readFile(path.join(project, file), "utf8");
+      assert.match(skill, /description: .*TASK, BRD, RFC, ADR, OPS и STRATEGY/);
+      assert.match(skill, /без записи файлов/);
+      const [, link] = skill.match(/\[правила Decisions\]\(([^)]+)\)/);
+      const guide = await readFile(path.resolve(project, path.dirname(file), link), "utf8");
+      assert.match(guide, /Как выбрать документ/);
+      assert.match(guide, /Функциональные требования/);
+      assert.match(guide, /workspace\/docs\/decisions/);
+    }
     assert.match(await readFile(path.join(project, ".claude/agents/web-subagent.md"), "utf8"), /`web-subagent` проекта `my-app`/);
     assert.match(await readFile(path.join(project, "package.json"), "utf8"), /"multi-agent-kit": "\^\d+\.\d+\.\d+"/);
     assert.match(await readFile(path.join(project, "workspace/docs/decisions/ACTIVE.md"), "utf8"), /0002-ADR-platform-agent-kit/);

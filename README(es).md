@@ -171,7 +171,7 @@ Borrar de un kit compartido afecta a cada proyecto que lo usa; las fuentes de so
 | quitar un skill de todas partes | `npx multi-agent-kit delete <name>` → `--yes` |
 | empezar un kit de equipo o privado | `npx multi-agent-kit new-kit acme-team-kit` |
 | comprobar los packs antes de publicarlos | `npx multi-agent-kit lint packs --deny lint-deny.txt` |
-| registrar una decisión | `npx multi-agent-kit decisions create ADR platform topic` |
+| registrar una decisión | `npx multi-agent-kit decisions create ADR platform topic --status accepted` |
 | usar una vez el kit más reciente | `npx -y multi-agent-kit@latest <command>` |
 
 ## Cómo funciona
@@ -217,7 +217,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | elementos sueltos de otros packs / elementos que hay que descartar |
 | `local` | la capa propia del proyecto |
 | `vars` | valores de `{{vars.name}}` en los archivos de los packs (los valores por defecto salen de `pack.json`) |
-| `decisions` | activa el proceso RFC / ADR / OPS y el comando `multi-agent-kit decisions` |
+| `decisions` | activa el proceso BRD / TASK / RFC / ADR / OPS y el comando `multi-agent-kit decisions` |
 | `cli` | cómo deben llamar a la herramienta los agentes de este proyecto (por defecto `npx multi-agent-kit`) |
 | `commitPrivate` | hacer commit también de los archivos de fuentes privadas (por defecto se quedan fuera de git) |
 | `autoSync` | cualquiera de `"session"`, `"commit"`, `"watch"`: regenerar sin ejecutar `sync` a mano ([detalles](README.md#automatic-regeneration)) |
@@ -251,19 +251,24 @@ sigue [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `adopt --new [--to local\|source:pack] [--from .claude]` | mueve a una capa los skills, agentes y reglas añadidos a mano y los genera para cada herramienta |
 | `delete <item> [--yes]` | quita un elemento de las fuentes con permiso de escritura, de las salidas y de las copias hechas a mano (sin `--yes`, vista previa) |
 | `lint [dir] [--deny file]` | valida los packs: metadatos, enlaces, secretos, palabras prohibidas |
-| `decisions create TYPE scope topic` / `decisions index` | documentos RFC / ADR / OPS numerados |
+| `decisions create TYPE scope topic` / `decisions index` | documentos BRD / TASK / RFC / ADR / OPS numerados |
 | `init` | crea `multi-agent-kit.json` (reutiliza una carpeta `agent-kit/` heredada) |
 | `create <dir> [--name] [--install] [--no-git]` | empieza un proyecto desde la plantilla (lo que llama `create-multi-agent-project`) |
 | `new-kit <dir> [--public]` | empieza una fuente de packs privada o de equipo |
 
 Los comandos que trabajan sobre un proyecto aceptan `--root <dir>` para ejecutarse en otra carpeta.
 
+Pregunta a `/adr` qué documento usar. Responde sin crear archivos. Usa BRD para los requisitos
+de negocio compartidos y TASK para un cambio concreto con criterios de aceptación. Un RFC
+aprobado puede implementarse directamente. Los ADR empiezan en `proposed` por defecto.
+Para registrar una decisión ya tomada, añade `--status accepted`.
+
 ## Packs de este paquete npm
 
 | Pack | Contenido |
 |------|-----------|
 | `core` | flujo de trabajo de agent-kit, `/do`, `/refresh-context`, `/summary`, agente `search` |
-| `decisions` | proceso RFC / ADR / OPS, `/adr`, agente `decision-review` |
+| `decisions` | proceso BRD / TASK / RFC / ADR / OPS / STRATEGY, `/adr`, agente `decision-review` |
 | `thinking` | `exothinking` — compañero de pensamiento para problemas abiertos |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

@@ -1,14 +1,15 @@
 # AGENTS.md — {{project.name}}
 
 Вход для агента. Монорепо с одним git-корнем и тремя корнями в IDE: оркестрация, клиент и движок.
-Если этот файл расходится с ADR, побеждает ADR в `workspace/docs/decisions/`. Обзор для человека —
+При расхождении с этим файлом приоритет у действующего ADR из `workspace/docs/decisions/`.
+Обзор для человека —
 `workspace/README.md`. Секреты и `.env` в git не класть. Коммит и выкладку делать только по явной
 просьбе.
 
 ## С чего начать
 
 1. Прочитай этот файл.
-2. Границы продукта — `workspace/docs/decisions/ACTIVE.md`, затем нужный ADR. Смысл каркаса —
+2. Границы продукта — `workspace/docs/decisions/ACTIVE.md`, затем связанные BRD и принятые ADR. Смысл каркаса —
    `workspace/docs/project/overview.md`, контекст продукта — `workspace/agent-kit/context/project.md`.
 3. Локальный контекст зоны — `web/AGENTS.md` или `engine/AGENTS.md`.
 4. Контракт наружу — `docs/expose/` того корня, который его отдаёт.
@@ -18,7 +19,7 @@
 
 | Папка | Что это | Чего здесь нет |
 |-------|---------|----------------|
-| `workspace/` | Оркестрация, ADR/RFC/OPS, qa, devops | Кода клиента и движка |
+| `workspace/` | Оркестрация, документы проекта, qa, devops | Кода клиента и движка |
 | `web/` | Клиент | Доменных правил и расчётов |
 | `engine/` | Доменная логика без UI | Экранов и HTTP-сервера, пока ADR не решит иначе |
 
@@ -36,7 +37,7 @@
 | `engine-subagent` | правила и расчёты | `engine/` |
 | `qa` | проверка поведения | `workspace/` |
 | `devops` | выкладка и хосты | прод |
-| `decision-review` | проверка RFC, ADR и OPS | `workspace/docs/decisions/` |
+| `decision-review` | проверка BRD, TASK, RFC, ADR и OPS | `workspace/docs/decisions/` |
 | `search` | факты из сети | — |
 
 Исходники агентов, правил, команд и скиллов проекта — в `workspace/agent-kit/`. Общие паки
@@ -46,12 +47,12 @@
 
 | Папка | Роль |
 |-------|------|
-| `docs/decisions/` | ADR (решение), RFC (предложение), OPS (как делали и что проверить) |
+| `docs/decisions/` | BRD, TASK, RFC, ADR, OPS и стратегия по запросу |
 | `docs/expose/` | контракт наружу |
 | `docs/project/` | как устроено, без статуса решения |
 
 Решения продукта — только `workspace/docs/decisions/`. Локальные `web/docs/decisions/` и
-`engine/docs/decisions/` платформенный канон не дублируют. Фиксация итерации — команда `/adr`.
+`engine/docs/decisions/` платформенный канон не дублируют. Выбрать или оформить документ поможет `/adr`.
 
 ## Границы
 

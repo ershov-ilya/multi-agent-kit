@@ -106,7 +106,7 @@ Rules for agents running the CLI in a project:
 | A new skill/agent/rule was created in `.claude/`, `.cursor/` or `.agents/` | `adopt --new` | into the local layer; `--to source:pack` for a kit — ask first, it affects other projects |
 | "Remove X everywhere" | `delete X` | shows the plan; `--yes` only after the user agrees |
 | Team or personal kit | `new-kit <dir>` | then push to a private repo and add it to `sources` |
-| Record a decision | `decisions create ADR <scope> <topic>` | then `decisions index` |
+| Record an accepted decision | `decisions create ADR <scope> <topic> --status accepted` | then `decisions index` |
 | Monorepo root | `sync` / `check` at the root | runs every subproject, then the root; `adopt` paths are relative to the current folder |
 
 ## Cheat sheet
@@ -165,7 +165,7 @@ own folder → generated files for each tool.
 | `src/discover.mjs` | items added by hand to platform folders, with no source and no marker |
 | `src/manage.mjs` | config edits: `enable`, `disable`, `adopt --new`, `delete` |
 | `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults |
-| `src/decisions.mjs` | numbered RFC / ADR / OPS documents and `ACTIVE.md` |
+| `src/decisions.mjs` | numbered BRD / TASK / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
 | `packs/` | public packs: `core`, `decisions`, `thinking`, `product`, `growth`, `safety` |
 | `template/` | project scaffold: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |

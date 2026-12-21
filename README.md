@@ -175,7 +175,7 @@ caches) get an `exclude` in this project instead.
 | remove a skill everywhere | `npx multi-agent-kit delete <name>` → `--yes` |
 | start a team or private kit | `npx multi-agent-kit new-kit acme-team-kit` |
 | check packs before publishing | `npx multi-agent-kit lint packs --deny lint-deny.txt` |
-| record a decision | `npx multi-agent-kit decisions create ADR platform topic` |
+| record an accepted decision | `npx multi-agent-kit decisions create ADR platform topic --status accepted` |
 | use the newest kit once | `npx -y multi-agent-kit@latest <command>` |
 
 ## How it works
@@ -221,7 +221,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | single items from other packs / items to drop |
 | `local` | the project's own layer |
 | `vars` | values for `{{vars.name}}` in pack files (defaults come from `pack.json`) |
-| `decisions` | enables the RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
+| `decisions` | enables the BRD / TASK / RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
 | `cli` | how agents in this project should call the tool (default `npx multi-agent-kit`) |
 | `commitPrivate` | commit files from private sources too (default: keep them out of git) |
 | `autoAdopt` | `"local"` or `"source:pack"`: move items added by hand into that layer on every `sync` |
@@ -371,19 +371,35 @@ follow [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `adopt --new [--to local\|source:pack] [--from .claude]` | move skills/agents/rules added by hand into a layer and generate them for every tool |
 | `delete <item> [--yes]` | remove an item from writable sources, outputs and hand-made copies (preview without `--yes`) |
 | `lint [dir] [--deny file]` | validate packs: metadata, links, secrets, denied words |
-| `decisions create TYPE scope topic` / `decisions index` | numbered RFC / ADR / OPS documents |
+| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / RFC / ADR / OPS documents |
 | `init` | create `multi-agent-kit.json` (reuses a legacy `agent-kit/` folder) |
 | `create <dir> [--name] [--install] [--no-git]` | start a project from the template (what `create-multi-agent-project` calls) |
 | `new-kit <dir> [--public]` | start a private or team source of packs |
 
 Commands that work on a project accept `--root <dir>` to run against another folder.
 
+### Choosing a project document
+
+Ask `/adr` which document fits your change. Questions are answered without writing files.
+Use BRD for shared business requirements and TASK for a specific change with acceptance checks.
+You can implement an approved RFC directly. An ADR records a lasting architectural choice.
+
+```bash
+npx multi-agent-kit decisions create BRD platform returns
+npx multi-agent-kit decisions create TASK web refund-button
+npx multi-agent-kit decisions index
+```
+
+New ADRs default to `proposed`. Add `--status accepted` for an existing decision.
+After editing a document, rebuild the index. It groups business requirements, open tasks
+and closed tasks separately. See the [decision guide](packs/decisions/context/decisions.md) (Russian).
+
 ## Packs in this package
 
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `decisions` | RFC / ADR / OPS process, `/adr`, `decision-review` agent |
+| `decisions` | BRD / TASK / RFC / ADR / OPS and optional STRATEGY, `/adr`, `decision-review` agent |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

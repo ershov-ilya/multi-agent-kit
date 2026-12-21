@@ -11,7 +11,7 @@ import { exists } from "../src/util.mjs";
 import { installGitHooks } from "../src/hooks.mjs";
 import { affects, projectsOf, watch } from "../src/watch.mjs";
 import { create, createKit } from "../src/create.mjs";
-import { decisions } from "../src/decisions.mjs";
+import { decisions, DECISIONS_USAGE } from "../src/decisions.mjs";
 import { init } from "../src/init.mjs";
 import { lint } from "../src/lint.mjs";
 import { ownPackage } from "../src/sources.mjs";
@@ -43,7 +43,7 @@ Usage:
   multi-agent-kit delete <item> [--yes]       remove an item from writable sources, outputs and copies;
                                               without --yes only shows what would be removed
   multi-agent-kit lint [dir] [--deny file]    validate packs (default: ./packs or the local layer)
-  multi-agent-kit decisions create TYPE scope topic [--adr NNNN] | decisions index
+  multi-agent-kit ${DECISIONS_USAGE}
   multi-agent-kit init                        create multi-agent-kit.json in this project
   multi-agent-kit create <dir> [--name n] [--install] [--no-git]
                                               start a new project from the template
