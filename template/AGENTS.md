@@ -37,7 +37,7 @@
 | `engine-subagent` | правила и расчёты | `engine/` |
 | `qa` | проверка поведения | `workspace/` |
 | `devops` | выкладка и хосты | прод |
-| `decision-review` | проверка BRD, TASK, RFC, ADR и OPS | `workspace/docs/decisions/` |
+| `decision-review` | проверка BRD, TASK, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |
 | `search` | факты из сети | — |
 
 Исходники агентов, правил, команд и скиллов проекта — в `workspace/agent-kit/`. Общие паки
@@ -47,7 +47,7 @@
 
 | Папка | Роль |
 |-------|------|
-| `docs/decisions/` | BRD, TASK, RFC, ADR, OPS и стратегия по запросу |
+| `docs/decisions/` | BRD, TASK, TESTS, RFC, ADR, OPS и стратегия по запросу |
 | `docs/expose/` | контракт наружу |
 | `docs/project/` | как устроено, без статуса решения |
 

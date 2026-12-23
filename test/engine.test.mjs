@@ -308,11 +308,46 @@ test("BRD and TASK share IDs with decisions and keep their own status in the ind
   }
 });
 
+test("TESTS tracks coverage independently from task completion and shares document IDs", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    run(["decisions", "create", "TASK", "web", "swipe"]);
+    run(["decisions", "create", "TESTS", "web", "swipe"]);
+    const plan = "0002-TESTS-web-swipe.md";
+    const text = await read(plan);
+    assert.match(text, /^---\ntitle: swipe\nstatus: planned\n---/);
+    assert.match(text, /Предусловия.*Действие.*Ожидаемый результат.*Уровень.*Автотест/);
+    assert.match(text, /До исправления[\s\S]*После исправления/);
+    assert.match(text, /Команда запуска[\s\S]*CI/);
+    assert.match(await read("ACTIVE.md"), /## Покрытие тестами[\s\S]*0002-TESTS-.*\| planned \|/);
+    await write(dir, plan, text.replace("status: planned", "status: partial"));
+    await write(dir, "0001-TASK-web-swipe.md", "---\nstatus: done\n---\n");
+    run(["decisions", "create", "RFC", "web", "navigation"]);
+    const index = await read("ACTIVE.md");
+    assert.match(index, /0003-RFC-web-navigation/);
+    assert.match(index, /## Закрытые задачи[\s\S]*0001-TASK-.*\| done \|/);
+    assert.match(index, /## Покрытие тестами[\s\S]*0002-TESTS-.*\| partial \|/);
+    assert.equal(index.split("\n").filter((line) => line.includes(plan)).length, 1);
+    await write(dir, plan, text.replace("status: planned", "status: covered"));
+    run(["decisions", "index"]);
+    const covered = await read("ACTIVE.md");
+    assert.match(covered, /0002-TESTS-.*\| covered \|/);
+    run(["decisions", "index"]);
+    assert.equal(await read("ACTIVE.md"), covered);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
 test("ADR proposals are distinct from accepted decisions and options are type-specific", async () => {
   const { base, project } = await fixture();
   const run = runner(project);
   try {
     for (const [type, ...options] of [
+      ["TESTS", "--adr", "0001"], ["TESTS", "--status", "accepted"],
       ["BRD", "--adr", "0001"], ["TASK", "--status", "accepted"], ["ADR", "--status", "done"],
       ["ADR", "--status"], ["ADR", "--adr", "0001"], ["OPS", "--status", "proposed"], ["FSD"],
     ]) run(["decisions", "create", type, "platform", "example", ...options], false);
@@ -379,12 +414,15 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
     await access(path.join(project, ".claude/skills/exothinking/SKILL.md"));
     for (const file of [".agents/skills/adr/SKILL.md", ".claude/skills/adr/SKILL.md", ".cursor/commands/adr.md"]) {
       const skill = await readFile(path.join(project, file), "utf8");
-      assert.match(skill, /description: .*TASK, BRD, RFC, ADR, OPS и STRATEGY/);
+      assert.match(skill, /description: .*TASK, BRD, TESTS, RFC, ADR, OPS и STRATEGY/);
       assert.match(skill, /без записи файлов/);
       const [, link] = skill.match(/\[правила Decisions\]\(([^)]+)\)/);
       const guide = await readFile(path.resolve(project, path.dirname(file), link), "utf8");
       assert.match(guide, /Как выбрать документ/);
       assert.match(guide, /Функциональные требования/);
+      assert.match(guide, /## TESTS/);
+      assert.match(guide, /регрессионный автотест/);
+      assert.match(skill, /свайп/);
       assert.match(guide, /workspace\/docs\/decisions/);
     }
     assert.match(await readFile(path.join(project, ".claude/agents/web-subagent.md"), "utf8"), /`web-subagent` проекта `my-app`/);

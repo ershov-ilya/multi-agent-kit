@@ -20,7 +20,7 @@ alwaysApply: true
 | Правила и расчёты `engine/` | `engine-subagent` |
 | Проверка поведения | `qa` |
 | Хосты, выкладка, статус сервисов | `devops` |
-| Проверка BRD, TASK, RFC, ADR, OPS | `decision-review` |
+| Проверка BRD, TASK, TESTS, RFC, ADR, OPS | `decision-review` |
 | Факты из сети | `search` |
 
 Независимые подзадачи запускай параллельно. Мелочь по уже известным данным можно сделать самому.

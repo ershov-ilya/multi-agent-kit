@@ -222,7 +222,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | отдельные элементы из других паков / элементы, которые нужно отбросить |
 | `local` | собственный слой проекта |
 | `vars` | значения для `{{vars.name}}` в файлах паков (значения по умолчанию берутся из `pack.json`) |
-| `decisions` | включает процесс BRD / TASK / RFC / ADR / OPS и команду `multi-agent-kit decisions` |
+| `decisions` | включает процесс BRD / TASK / TESTS / RFC / ADR / OPS и команду `multi-agent-kit decisions` |
 | `cli` | как агенты в этом проекте должны вызывать инструмент (по умолчанию `npx multi-agent-kit`) |
 | `commitPrivate` | коммитить и файлы из приватных источников (по умолчанию они остаются вне git) |
 | `autoAdopt` | `"local"` или `"source:pack"`: при каждом `sync` переносить элементы, добавленные вручную, в этот слой |
@@ -325,7 +325,7 @@ MCP-описания в слое коммитятся, поэтому в них 
 | `adopt --new [--to local\|source:pack] [--from .claude]` | переносит скиллы/агентов/правила, добавленные вручную, в слой и генерирует их для каждого инструмента |
 | `delete <item> [--yes]` | удаляет элемент из записываемых источников, выходных файлов и ручных копий (без `--yes` — предпросмотр) |
 | `lint [dir] [--deny file]` | проверяет паки: метаданные, ссылки, секреты, запрещённые слова |
-| `decisions create TYPE scope topic` / `decisions index` | нумерованные документы BRD / TASK / RFC / ADR / OPS |
+| `decisions create TYPE scope topic` / `decisions index` | нумерованные документы BRD / TASK / TESTS / RFC / ADR / OPS |
 | `init` | создаёт `multi-agent-kit.json` (переиспользует устаревшую папку `agent-kit/`) |
 | `create <dir> [--name] [--install] [--no-git]` | начинает проект из шаблона (это вызывает `create-multi-agent-project`) |
 | `new-kit <dir> [--public]` | начинает приватный или командный источник паков |
@@ -336,17 +336,20 @@ MCP-описания в слое коммитятся, поэтому в них 
 
 Спроси у `/adr`, какой документ подойдёт. На вопрос скилл ответит без записи файлов.
 Для общих бизнес-требований используй BRD, для конкретной работы с проверками — TASK.
+В TESTS свяжи сценарии фичи с автотестами и командами запуска. Для каждого бага проверь,
+что один и тот же тест падает до исправления и проходит после него.
 Согласованный RFC можно реализовать напрямую. ADR фиксирует архитектурный выбор,
 который влияет на дальнейшую разработку.
 
 ```bash
 npx multi-agent-kit decisions create BRD platform returns
 npx multi-agent-kit decisions create TASK web refund-button
+npx multi-agent-kit decisions create TESTS web refunds
 npx multi-agent-kit decisions index
 ```
 
 Новые ADR по умолчанию получают статус `proposed`. Для уже принятого решения добавь
-`--status accepted`. После редактирования документа обнови индекс. Бизнес-требования,
+`--status accepted`. После редактирования документа обнови индекс. Бизнес-требования, покрытие тестами,
 открытые и закрытые задачи показаны отдельно. Подробнее в [памятке](packs/decisions/context/decisions.md).
 
 ## Паки в этом npm-пакете
@@ -354,7 +357,7 @@ npx multi-agent-kit decisions index
 | Пак | Содержимое |
 |-----|------------|
 | `core` | рабочий процесс agent-kit, `/do`, `/refresh-context`, `/summary`, агент `search` |
-| `decisions` | BRD / TASK / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, агент `decision-review` |
+| `decisions` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, агент `decision-review` |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

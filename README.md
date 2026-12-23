@@ -221,7 +221,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | single items from other packs / items to drop |
 | `local` | the project's own layer |
 | `vars` | values for `{{vars.name}}` in pack files (defaults come from `pack.json`) |
-| `decisions` | enables the BRD / TASK / RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
+| `decisions` | enables the BRD / TASK / TESTS / RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
 | `cli` | how agents in this project should call the tool (default `npx multi-agent-kit`) |
 | `commitPrivate` | commit files from private sources too (default: keep them out of git) |
 | `autoAdopt` | `"local"` or `"source:pack"`: move items added by hand into that layer on every `sync` |
@@ -371,7 +371,7 @@ follow [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `adopt --new [--to local\|source:pack] [--from .claude]` | move skills/agents/rules added by hand into a layer and generate them for every tool |
 | `delete <item> [--yes]` | remove an item from writable sources, outputs and hand-made copies (preview without `--yes`) |
 | `lint [dir] [--deny file]` | validate packs: metadata, links, secrets, denied words |
-| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / RFC / ADR / OPS documents |
+| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / TESTS / RFC / ADR / OPS documents |
 | `init` | create `multi-agent-kit.json` (reuses a legacy `agent-kit/` folder) |
 | `create <dir> [--name] [--install] [--no-git]` | start a project from the template (what `create-multi-agent-project` calls) |
 | `new-kit <dir> [--public]` | start a private or team source of packs |
@@ -382,16 +382,19 @@ Commands that work on a project accept `--root <dir>` to run against another fol
 
 Ask `/adr` which document fits your change. Questions are answered without writing files.
 Use BRD for shared business requirements and TASK for a specific change with acceptance checks.
+Use TESTS to map feature scenarios and bug regressions to automated checks and their run commands.
+For each bug, verify that the same check fails before the fix and passes afterwards.
 You can implement an approved RFC directly. An ADR records a lasting architectural choice.
 
 ```bash
 npx multi-agent-kit decisions create BRD platform returns
 npx multi-agent-kit decisions create TASK web refund-button
+npx multi-agent-kit decisions create TESTS web refunds
 npx multi-agent-kit decisions index
 ```
 
 New ADRs default to `proposed`. Add `--status accepted` for an existing decision.
-After editing a document, rebuild the index. It groups business requirements, open tasks
+After editing a document, rebuild the index. It groups business requirements, test coverage, open tasks
 and closed tasks separately. See the [decision guide](packs/decisions/context/decisions.md) (Russian).
 
 ## Packs in this package
@@ -399,7 +402,7 @@ and closed tasks separately. See the [decision guide](packs/decisions/context/de
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `decisions` | BRD / TASK / RFC / ADR / OPS and optional STRATEGY, `/adr`, `decision-review` agent |
+| `decisions` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `decision-review` agent |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
