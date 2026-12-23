@@ -23,6 +23,9 @@ const BODIES = {
 |----|----------------------|----------|---------------------|---------|-----------------------|--------|
 | 1 | TODO | TODO | TODO | TODO | — | planned |
 
+Для устаревшего сценария укажи deprecated, причину и ссылку на замену, если она есть.
+Если устарел весь план, укажи deprecated в поле status в начале файла.
+
 ## Регрессия при исправлении бага
 
 - Сценарий и способ воспроизведения — TODO
@@ -53,7 +56,8 @@ function template(type, topic, related, status) {
 }
 
 async function writeIndex(directory, files) {
-  const rows = [], requirements = [], coverage = [], open = [], closed = [];
+  const rows = [], requirements = [], coverage = [], archivedCoverage = [];
+  const open = [], closed = [];
   for (const name of files) {
     const [, id, type] = name.match(pattern);
     const content = await readFile(path.join(directory, name), "utf8");
@@ -64,7 +68,8 @@ async function writeIndex(directory, files) {
       const tasks = ["done", "cancelled"].includes(status) ? closed : open;
       tasks.push(`${link} | ${status} |`);
     } else if (type === "TESTS") {
-      coverage.push(`${link} | ${status} |`);
+      const plans = status === "deprecated" ? archivedCoverage : coverage;
+      plans.push(`${link} | ${status} |`);
     } else if (type === "BRD") {
       requirements.push(`${link} | ${status} |`);
     } else {
@@ -79,6 +84,7 @@ async function writeIndex(directory, files) {
     ["Покрытие тестами", coverage],
     ["Открытые задачи", open],
     ["Закрытые задачи", closed],
+    ["Устаревшие планы тестирования", archivedCoverage],
   ]) {
     if (entries.length) index += `\n## ${heading}\n\n| ID | Документ | Статус |\n|----|----------|--------|\n${entries.join("\n")}\n`;
   }

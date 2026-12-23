@@ -342,6 +342,38 @@ test("TESTS tracks coverage independently from task completion and shares docume
   }
 });
 
+test("deprecated TESTS stay in history without hiding active plans or reusing their IDs", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    const old = "0001-TESTS-web-swipe.md";
+    const history = "---\ntitle: swipe\nstatus: deprecated\n---\n\nReplaced by buttons.\n";
+    await write(dir, old, history);
+    run(["decisions", "index"]);
+    assert.doesNotMatch(await read("ACTIVE.md"), /^## Покрытие тестами$/m);
+    run(["decisions", "create", "TESTS", "web", "buttons"]);
+    const current = "0002-TESTS-web-buttons.md";
+    const plan = await read(current);
+    const mixed = plan.replace("| planned |", "| planned |\n| 2 | — | Swipe | — | UI | — | deprecated |");
+    assert.notEqual(mixed, plan);
+    await write(dir, current, mixed);
+    run(["decisions", "index"]);
+    const index = await read("ACTIVE.md");
+    const [, active, archived] = index.split(/^## /m);
+    assert.match(active, /^Покрытие тестами[\s\S]*0002-TESTS-.*\| planned \|/);
+    assert.doesNotMatch(active, /0001-TESTS/);
+    assert.match(archived, /^Устаревшие планы тестирования[\s\S]*0001-TESTS-.*\| deprecated \|/);
+    assert.doesNotMatch(archived, /0002-TESTS/);
+    assert.equal(await read(old), history);
+    run(["decisions", "index"]);
+    assert.equal(await read("ACTIVE.md"), index);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
 test("ADR proposals are distinct from accepted decisions and options are type-specific", async () => {
   const { base, project } = await fixture();
   const run = runner(project);
@@ -422,6 +454,7 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
       assert.match(guide, /Функциональные требования/);
       assert.match(guide, /## TESTS/);
       assert.match(guide, /регрессионный автотест/);
+      assert.match(guide, /Устаревшее поведение — `deprecated`/);
       assert.match(skill, /свайп/);
       assert.match(guide, /workspace\/docs\/decisions/);
     }
