@@ -34,7 +34,7 @@ on GitHub, GitLab or Bitbucket and give the team read access.
     "multi-agent-kit",
     { "git": "git@github.com:acme/acme-team-kit.git", "ref": "main", "path": "~/code/acme-team-kit", "optional": true }
   ],
-  "packs": ["core", "decisions", "product", "acme-team-kit:team"],
+  "packs": ["core", "development", "product", "acme-team-kit:team"],
   "vars": { "tracker_url": "https://acme.atlassian.net/jira" }
 }
 ```

@@ -2,7 +2,7 @@
   "name": "{{project.name}}",
   "targets": ["cursor", "claude", "codex"],
   "sources": ["multi-agent-kit"],
-  "packs": ["core", "decisions", "product", "safety", "thinking"],
+  "packs": ["core", "development", "product", "safety", "thinking"],
   "local": "workspace/agent-kit",
   "decisions": {
     "directory": "workspace/docs/decisions",

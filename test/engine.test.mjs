@@ -435,6 +435,77 @@ test("git sources are cloned into the cache and refreshed with --update", async 
   }
 });
 
+test("Development delivers the BRD role and chat workflow through current and legacy pack names", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-brd-"));
+  const run = runner(root);
+  try {
+    const config = {
+      name: "sample", packs: ["decisions"],
+      decisions: { directory: "docs/changes", scopes: ["platform"] },
+    };
+    const setup = (patch) => write(root, "multi-agent-kit.json", JSON.stringify({ ...config, ...patch }));
+    await setup({});
+    run(["sync"]);
+    for (const file of [
+      ".codex/agents/brd-agent.toml", ".claude/agents/brd-agent.md", ".cursor/agents/brd-agent.md",
+      ".agents/skills/brd/SKILL.md", ".claude/skills/brd/SKILL.md", ".cursor/commands/brd.md",
+    ]) {
+      const content = await readFile(path.join(root, file), "utf8");
+      assert.match(content, /mak:development\/(agents|commands)\/brd/);
+      assert.match(content, /sample/);
+      const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)];
+      assert.equal(links.length, 2, file);
+      for (const [, target] of links) {
+        const text = await readFile(path.resolve(root, path.dirname(file), target), "utf8");
+        assert.match(text, /docs\/changes/);
+        if (target.endsWith("brd-workflow.md")) {
+          assert.match(text, /по одному вопросу/);
+          assert.match(text, /Только BRD/);
+          assert.match(text, /npx multi-agent-kit decisions index/);
+        }
+      }
+    }
+    await access(path.join(root, ".codex/agents/decision-review.toml"));
+    await access(path.join(root, ".agents/skills/adr/SKILL.md"));
+    assert.match(run(["enable", "development"]), /already enabled/);
+    await setup({ packs: ["mak:decisions", "development"] });
+    run(["check"]);
+    await setup({ packs: ["development"] });
+    run(["check"]);
+    run(["disable", "mak:decisions/commands/brd"]);
+    await assert.rejects(access(path.join(root, ".agents/skills/brd/SKILL.md")), { code: "ENOENT" });
+    run(["enable", "development/commands/brd"]);
+    await access(path.join(root, ".agents/skills/brd/SKILL.md"));
+    await setup({ packs: [], include: ["mak:decisions/commands/adr", "decisions/context/decisions"] });
+    run(["sync"]);
+    await access(path.join(root, ".agents/skills/adr/SKILL.md"));
+    await assert.rejects(access(path.join(root, ".codex/agents/brd-agent.toml")), { code: "ENOENT" });
+    run(["check"]);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("pack aliases are source-scoped and do not silently select a conflicting pack", async () => {
+  const { base, project, publicKit, privateKit, config } = await fixture();
+  const run = runner(project);
+  try {
+    await write(publicKit, "packs/product/pack.json", '{"aliases":["previous"]}');
+    await write(privateKit, "packs/previous/pack.json", '{}');
+    config.packs = ["core", "previous"];
+    await write(project, "multi-agent-kit.json", JSON.stringify(config));
+    assert.match(run(["sync"], false), /exists in several sources/);
+    config.packs = ["core", "pub:previous"];
+    await write(project, "multi-agent-kit.json", JSON.stringify(config));
+    run(["sync"]);
+    run(["check"]);
+    await write(publicKit, "packs/product/pack.json", '{"aliases":["bad/name"]}');
+    assert.match(run(["sync"], false), /aliases must be an array of pack names/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
 test("create scaffolds a project that passes check with the bundled packs", async () => {
   const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-create-"));
   const run = runner(base);
@@ -442,6 +513,8 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
     run(["create", "my-app", "--no-git"]);
     const project = path.join(base, "my-app");
     await access(path.join(project, ".gitignore"));
+    assert.ok(JSON.parse(await readFile(path.join(project, "multi-agent-kit.json"), "utf8")).packs.includes("development"));
+    await access(path.join(project, ".codex/agents/brd-agent.toml"));
     await access(path.join(project, "workspace/my-app.code-workspace"));
     await access(path.join(project, ".claude/skills/exothinking/SKILL.md"));
     for (const file of [".agents/skills/adr/SKILL.md", ".claude/skills/adr/SKILL.md", ".cursor/commands/adr.md"]) {

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { collect, excluded, findPack, indexPacks, layerItems, localOrigin, packMeta, packOrigin, subprojectLayers } from "./collect.mjs";
+import { collect, excluded, findPack, indexPacks, layerItems, localOrigin, matchesPackReference, packOrigin, subprojectLayers } from "./collect.mjs";
 import { loadConfig } from "./config.mjs";
 import { resolveSources } from "./sources.mjs";
 import { isDirectory, parseFrontmatter } from "./util.mjs";
@@ -28,7 +28,7 @@ export async function catalog(root, options = {}) {
   }));
 
   const entries = [];
-  const add = async (item, packEnabled) => {
+  const add = async (item, packEnabled, aliases) => {
     const winner = items.get(item.id);
     let status;
     if (winner && winner.origin.label === item.origin.label) status = "on";
@@ -42,6 +42,7 @@ export async function catalog(root, options = {}) {
       layer: item.origin.label,
       source: item.origin.source,
       pack: item.origin.pack,
+      ...(aliases?.length ? { aliases } : {}),
       private: item.origin.private,
       writable: item.origin.writable,
       root: item.origin.root,
@@ -55,9 +56,9 @@ export async function catalog(root, options = {}) {
   const packList = [];
   for (const pack of packs) {
     const label = `${pack.source.id}:${pack.name}`;
-    const meta = await packMeta(pack.directory);
+    const { meta } = pack;
     packList.push({ label, source: pack.source.id, name: pack.name, enabled: enabled.has(label), private: pack.source.private, description: meta.description || "" });
-    for (const item of await layerItems(pack.directory, packOrigin(pack))) await add(item, enabled.has(label));
+    for (const item of await layerItems(pack.directory, packOrigin(pack))) await add(item, enabled.has(label), meta.aliases);
   }
   for (const layer of await subprojectLayers(root, config, () => {})) {
     for (const item of await layerItems(layer.directory, layer.origin)) {
@@ -75,7 +76,7 @@ export function matchEntries(entries, reference) {
   const qualified = reference.match(/^(.+?)\/(skills|agents|commands|rules|context|mcp)\/(.+)$/);
   if (qualified) {
     const [, pack, kind, name] = qualified;
-    return entries.filter((entry) => entry.id === `${kind}/${name}` && (entry.layer === pack || entry.pack === pack));
+    return entries.filter((entry) => entry.id === `${kind}/${name}` && (entry.layer === pack || matchesPackReference(pack, entry.source, entry.pack, entry.aliases)));
   }
   if (/^(skills|agents|commands|rules|context|mcp)\//.test(reference)) return entries.filter((entry) => entry.id === reference);
   const skills = entries.filter((entry) => entry.id === `skills/${reference}`);

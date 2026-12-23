@@ -37,6 +37,7 @@
 | `engine-subagent` | правила и расчёты | `engine/` |
 | `qa` | проверка поведения | `workspace/` |
 | `devops` | выкладка и хосты | прод |
+| `brd-agent` | требования из разговора, задачи и план проверок | `workspace/docs/decisions/` |
 | `decision-review` | проверка BRD, TASK, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |
 | `search` | факты из сети | — |
 
@@ -52,7 +53,7 @@
 | `docs/project/` | как устроено, без статуса решения |
 
 Решения продукта — только `workspace/docs/decisions/`. Локальные `web/docs/decisions/` и
-`engine/docs/decisions/` платформенный канон не дублируют. Выбрать или оформить документ поможет `/adr`.
+`engine/docs/decisions/` платформенный канон не дублируют. Обсудить и записать требования поможет `/brd`. Выбрать или оформить документ поможет `/adr`.
 
 ## Границы
 

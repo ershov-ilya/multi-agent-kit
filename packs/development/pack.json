@@ -1,0 +1,6 @@
+{
+  "description": "Development — BRD-агент и команда /brd для постановки требований, Decisions и /adr для BRD, TASK, TESTS, RFC, ADR, OPS и STRATEGY, проверка decision-review и индекс",
+  "aliases": [
+    "decisions"
+  ]
+}

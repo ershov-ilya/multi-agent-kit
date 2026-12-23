@@ -21,7 +21,7 @@ export async function init(root) {
       const project = JSON.parse(await readFile(legacy, "utf8"));
       if (project.name) config.name = project.name;
       if (project.decisionsDirectory && Array.isArray(project.scopes)) {
-        config.packs.push("decisions");
+        config.packs.push("development");
         config.decisions = { directory: project.decisionsDirectory, scopes: project.scopes };
       }
     }

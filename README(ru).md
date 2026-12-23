@@ -205,7 +205,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
     "multi-agent-kit",
     { "git": "git@github.com:me/my-private-kit.git", "ref": "main", "path": "~/code/my-private-kit", "private": true, "optional": true }
   ],
-  "packs": ["core", "decisions", "product", "safety", "personal"],
+  "packs": ["core", "development", "product", "safety", "personal"],
   "include": ["growth/skills/seogeo"],
   "exclude": ["octalysis"],
   "local": "workspace/agent-kit",
@@ -350,14 +350,16 @@ npx multi-agent-kit decisions index
 
 Новые ADR по умолчанию получают статус `proposed`. Для уже принятого решения добавь
 `--status accepted`. После редактирования документа обнови индекс. Бизнес-требования, покрытие тестами,
-открытые и закрытые задачи показаны отдельно. Подробнее в [памятке](packs/decisions/context/decisions.md).
+открытые и закрытые задачи показаны отдельно. Подробнее в [памятке](packs/development/context/decisions.md).
 
 ## Паки в этом npm-пакете
+
+Чтобы собрать требования в чате, вызовите `/brd` в клиентах с командами или попросите `brd-agent` оформить идею. Например, «Подготовь BRD, задачу дизайнеру и план проверок для нового экрана». Прежние имена пака `decisions` и `mak:decisions` поддерживаются. Ключ конфигурации и команда CLI по-прежнему называются `decisions`.
 
 | Пак | Содержимое |
 |-----|------------|
 | `core` | рабочий процесс agent-kit, `/do`, `/refresh-context`, `/summary`, агент `search` |
-| `decisions` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, агент `decision-review` |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `brd-agent`, агент `decision-review` |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

@@ -18,6 +18,12 @@ packs/
     mcp/<name>.json           { "mcpServers": { … } }, merged across layers
 ```
 
+When renaming a pack, add its previous names to `aliases` in the new `pack.json`.
+For example, `development` declares `"aliases": ["decisions"]`. Both names work in
+`packs`, individual includes and CLI selectors. The catalog displays the canonical name.
+Aliases are local to a source. Qualify an ambiguous name with its source ID.
+The `decisions` CLI command and configuration section retain their names.
+
 A project's **local layer** has the same structure as a single pack.
 
 ## Skills

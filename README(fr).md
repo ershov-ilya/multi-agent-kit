@@ -200,7 +200,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
     "multi-agent-kit",
     { "git": "git@github.com:me/my-private-kit.git", "ref": "main", "path": "~/code/my-private-kit", "private": true, "optional": true }
   ],
-  "packs": ["core", "decisions", "product", "safety", "personal"],
+  "packs": ["core", "development", "product", "safety", "personal"],
   "include": ["growth/skills/seogeo"],
   "exclude": ["octalysis"],
   "local": "workspace/agent-kit",
@@ -266,10 +266,12 @@ Pour une décision déjà prise, ajoutez `--status accepted`.
 
 ## Packs de ce paquet npm
 
+Utilisez `/brd` ou demandez à `brd-agent` de rédiger les exigences. Les anciens noms de pack `decisions` et `mak:decisions` restent valides. La clé de configuration et la commande restent `decisions`.
+
 | Pack | Contenu |
 |------|---------|
 | `core` | processus agent-kit, `/do`, `/refresh-context`, `/summary`, agent `search` |
-| `decisions` | processus BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, agent `decision-review` |
+| `development` | processus BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `brd-agent`, agent `decision-review` |
 | `thinking` | `exothinking` — partenaire de réflexion pour les problèmes ouverts |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

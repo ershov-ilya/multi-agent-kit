@@ -20,6 +20,7 @@ alwaysApply: true
 | Правила и расчёты `engine/` | `engine-subagent` |
 | Проверка поведения | `qa` |
 | Хосты, выкладка, статус сервисов | `devops` |
+| Подготовка требований, задач и планов проверок | `brd-agent` |
 | Проверка BRD, TASK, TESTS, RFC, ADR, OPS | `decision-review` |
 | Факты из сети | `search` |
 

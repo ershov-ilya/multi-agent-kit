@@ -204,7 +204,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
     "multi-agent-kit",
     { "git": "git@github.com:me/my-private-kit.git", "ref": "main", "path": "~/code/my-private-kit", "private": true, "optional": true }
   ],
-  "packs": ["core", "decisions", "product", "safety", "personal"],
+  "packs": ["core", "development", "product", "safety", "personal"],
   "include": ["growth/skills/seogeo"],
   "exclude": ["octalysis"],
   "local": "workspace/agent-kit",
@@ -395,14 +395,16 @@ npx multi-agent-kit decisions index
 
 New ADRs default to `proposed`. Add `--status accepted` for an existing decision.
 After editing a document, rebuild the index. It groups business requirements, test coverage, open tasks
-and closed tasks separately. See the [decision guide](packs/decisions/context/decisions.md) (Russian).
+and closed tasks separately. See the [decision guide](packs/development/context/decisions.md) (Russian).
 
 ## Packs in this package
+
+Use `/brd` where slash commands are available, or ask `brd-agent` to turn a feature idea into requirements. For example, “Write a BRD, a design task and a test plan for the new view.” Existing `decisions` and `mak:decisions` pack names still work. Keep the `decisions` configuration key and CLI command.
 
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `decisions` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `decision-review` agent |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `brd-agent`, `decision-review` agent |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

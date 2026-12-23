@@ -167,7 +167,7 @@ own folder → generated files for each tool.
 | `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults |
 | `src/decisions.mjs` | numbered BRD / TASK / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
-| `packs/` | public packs: `core`, `decisions`, `thinking`, `product`, `growth`, `safety` |
+| `packs/` | public packs: `core`, `development` (includes Decisions and the BRD agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety` |
 | `template/` | project scaffold: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
 | `kit-template/` | scaffold of a private or team kit |
 | `docs/` | `pack-format.md`, `private-and-team-kits.md`, `decisions/` (RFCs about the kit itself) |

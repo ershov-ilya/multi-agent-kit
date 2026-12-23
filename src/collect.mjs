@@ -8,6 +8,10 @@ export async function packMeta(directory) {
   const file = path.join(directory, "pack.json");
   if (!await exists(file)) return { vars: {} };
   const meta = JSON.parse(await readFile(file, "utf8"));
+  if (meta.aliases !== undefined && (!Array.isArray(meta.aliases) ||
+    !meta.aliases.every((name) => typeof name === "string" && /^[a-z0-9][a-z0-9-]*$/.test(name)))) {
+    throw new Error(`${file}: aliases must be an array of pack names`);
+  }
   return { ...meta, vars: meta.vars || {} };
 }
 
@@ -54,15 +58,21 @@ export async function indexPacks(sources) {
   const packs = [];
   for (const [order, source] of sources.entries()) {
     for (const name of await subdirectories(path.join(source.directory, "packs"))) {
-      packs.push({ source, order, name, directory: path.join(source.directory, "packs", name) });
+      const directory = path.join(source.directory, "packs", name);
+      packs.push({ source, order, name, directory, meta: await packMeta(directory) });
     }
   }
   return packs;
 }
 
+// A pack alias belongs to its source. Unqualified names must still resolve unambiguously.
+export function matchesPackReference(reference, source, name, aliases = []) {
+  return [name, ...aliases].some((candidate) =>
+    candidate && (reference === candidate || reference === `${source}:${candidate}`));
+}
+
 export function findPack(packs, reference) {
-  const [sourceId, name] = reference.includes(":") ? reference.split(":") : [null, reference];
-  const matches = packs.filter((pack) => pack.name === name && (!sourceId || pack.source.id === sourceId));
+  const matches = packs.filter((pack) => matchesPackReference(reference, pack.source.id, pack.name, pack.meta.aliases));
   if (!matches.length) {
     const known = packs.map((pack) => `${pack.source.id}:${pack.name}`).join(", ") || "none";
     throw new Error(`Unknown pack "${reference}". Available: ${known}`);
@@ -105,8 +115,10 @@ export async function subprojectLayers(root, config, warn = console.warn) {
 // the local layer come last.
 export async function collect(root, config, sources, { warn = console.warn } = {}) {
   const packs = await indexPacks(sources);
-  const selected = config.packs.map((reference, position) => ({ pack: findPack(packs, reference), position }));
-  selected.sort((left, right) => left.pack.order - right.pack.order || left.position - right.position);
+  // Keep the last occurrence in config order when both names select the same pack.
+  const selected = config.packs.map((reference) => findPack(packs, reference))
+    .filter((pack, index, all) => all.lastIndexOf(pack) === index)
+    .sort((left, right) => left.order - right.order);
 
   const items = new Map();
   const shadows = [];
@@ -124,8 +136,8 @@ export async function collect(root, config, sources, { warn = console.warn } = {
   };
   const defaults = {};
   const layers = await subprojectLayers(root, config, warn);
-  for (const { pack } of selected) {
-    Object.assign(defaults, (await packMeta(pack.directory)).vars);
+  for (const pack of selected) {
+    Object.assign(defaults, pack.meta.vars);
     for (const item of await layerItems(pack.directory, packOrigin(pack))) {
       if (!excluded(item, config.exclude)) put(item);
     }
@@ -136,7 +148,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
     const pack = findPack(packs, match[1]);
     const item = (await layerItems(pack.directory, packOrigin(pack))).find((candidate) => candidate.id === `${match[2]}/${match[3]}`);
     if (!item) throw new Error(`Include not found: ${reference}`);
-    Object.assign(defaults, (await packMeta(pack.directory)).vars);
+    Object.assign(defaults, pack.meta.vars);
     put(item);
   }
   // Subprojects of a monorepo lend their local layer to the root, so tools started at the root see
