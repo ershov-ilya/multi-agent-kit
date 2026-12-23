@@ -267,10 +267,12 @@ Para registrar una decisión ya tomada, añade `--status accepted`.
 
 Usa `/brd` o pide a `brd-agent` que prepare los requisitos. Los nombres de paquete `decisions` y `mak:decisions` siguen funcionando. La clave de configuración y el comando siguen siendo `decisions`.
 
+En un chat nuevo, prueba `/dev Implementa TASKS-0042` o pide ayuda a [`dev-agent`](packs/development/agents/dev-agent.md). El agente implementa el cambio con pruebas de regresión, actualiza TESTS y documenta las decisiones en ADR y la experiencia en OPS. Los nuevos ADR y OPS conservan el número de la tarea o del RFC.
+
 | Pack | Contenido |
 |------|-----------|
 | `core` | flujo de trabajo de agent-kit, `/do`, `/refresh-context`, `/summary`, agente `search` |
-| `development` | proceso BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `brd-agent`, agente `decision-review` |
+| `development` | proceso BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, agente `decision-review` |
 | `thinking` | `exothinking` — compañero de pensamiento para problemas abiertos |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

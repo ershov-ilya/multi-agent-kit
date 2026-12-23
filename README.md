@@ -399,12 +399,22 @@ and closed tasks separately. See the [decision guide](packs/development/context/
 
 ## Packs in this package
 
-Use `/brd` where slash commands are available, or ask `brd-agent` to turn a feature idea into requirements. For example, “Write a BRD, a design task and a test plan for the new view.” Existing `decisions` and `mak:decisions` pack names still work. Keep the `decisions` configuration key and CLI command.
+Use `/brd` where slash commands are available, or ask `brd-agent` to turn a feature idea into requirements. For example, “Write a BRD, a design task and a test plan for the new view.” Ask `design-agent` to build a clickable prototype for a document, for example “Design TASK-0010”; it adds relative links to the prototype to the matching BRD, TASK and RFC. Existing `decisions` and `mak:decisions` pack names still work. Keep the `decisions` configuration key and CLI command.
+
+Ask `adr-agent` or use `/adr` to design a change from a TASK or RFC. The agent reviews the code and design, specifies storage, migrations, contracts and compatibility constraints, then updates the regression plan. Use `--from` with the exact source filename in the configured decisions directory to keep its number. Reuse an existing TESTS plan for the feature.
+
+```bash
+npx multi-agent-kit decisions create ADR web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create TESTS web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refunds.md
+```
+
+In a fresh chat, try `/dev Implement TASKS-0042` or ask [`dev-agent`](packs/development/agents/dev-agent.md) by name. It reads the project rules, implements the change with regression tests, updates TESTS and records architectural clarifications in ADR and practical lessons in OPS. New ADR and OPS files keep the task or RFC number. OPS can be created before an ADR exists.
 
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `brd-agent`, `decision-review` agent |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `/dev`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, `decision-review` agent |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

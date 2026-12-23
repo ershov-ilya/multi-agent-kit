@@ -435,6 +435,107 @@ test("git sources are cloned into the cache and refreshed with --update", async 
   }
 });
 
+test("ADR and TESTS inherit the exact TASK or RFC number without consuming the next ID", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    const sources = [
+      ["0003-TASK-web-checkout.md", "0003"], ["0011-RFC-web-cart.md", "0011"],
+      ["TASKS-0042.md", "0042"], ["TASK-0007-web-stock.md", "0007"], ["RFC-0080.md", "0080"],
+    ];
+    for (const [file] of sources) await write(dir, file, "# ref 9999\n");
+    for (const [file, id] of sources) {
+      for (const type of ["ADR", "TESTS"]) {
+        const args = ["decisions", "create", type, "web", "orders", "--from", file];
+        if (type === "ADR" && id === "0011") args.push("--status", "accepted");
+        run(args);
+        const doc = await read(`${id}-${type}-web-orders.md`);
+        assert.ok(doc.includes(`related:\n  - ${file}\n`));
+        assert.ok(doc.includes("status: " + (type === "TESTS" ? "planned" : id === "0011" ? "accepted" : "proposed")));
+        if (type === "ADR") assert.match(doc, /implementation: pending/);
+      }
+    }
+    run(["decisions", "create", "OPS", "web", "orders", "--adr", "0003"]);
+    run(["decisions", "create", "TASK", "web", "next"]);
+    const index = await read("ACTIVE.md");
+    assert.match(index, /0081-TASK-web-next/);
+    assert.match(index, /## Открытые задачи[\s\S]*TASKS-0042.md/);
+    assert.match(index, /## Покрытие тестами[\s\S]*0042-TESTS-web-orders/);
+    assert.match(index, /0011-ADR-web-orders.*accepted.*pending/);
+    run(["decisions", "index"]);
+    assert.equal(await read("ACTIVE.md"), index);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("decisions --from refuses missing, unsafe and unrelated sources and preserves existing work", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  try {
+    run(["decisions", "create", "BRD", "web", "checkout"]);
+    run(["decisions", "create", "TASK", "web", "checkout"]);
+    const source = "0002-TASK-web-checkout.md";
+    const adr = "0002-ADR-web-checkout.md";
+    await write(dir, adr, "# existing decision\n");
+    run(["decisions", "index"]);
+    const index = await readFile(path.join(dir, "ACTIVE.md"), "utf8");
+    for (const [type, ...options] of [
+      ["ADR", source], ["ADR", "../" + source], ["ADR", "RFC-1234.md"], ["TESTS", "0001-BRD-web-checkout.md"],
+      ["TASK", source], ["TESTS", source, "--from", source], ["ADR", "0042"], ["ADR"],
+    ]) run(["decisions", "create", type, "web", "checkout", "--from", ...options], false);
+    assert.equal(await readFile(path.join(dir, adr), "utf8"), "# existing decision\n");
+    assert.equal(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), index);
+    run(["decisions", "create", "TESTS", "web", "checkout", "--from", source]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("adr-agent and /adr resolve the design and regression workflow in a fresh project", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-adr-"));
+  const run = runner(root);
+  try {
+    await write(root, "multi-agent-kit.json", JSON.stringify({
+      name: "sample", packs: ["development"],
+      targets: ["codex", "claude", "cursor", "copilot", "opencode", "kimi", "hermes", "openclaw"],
+      decisions: { directory: "notes/current", scopes: ["web"] },
+    }));
+    run(["sync"]);
+    for (const file of [
+      ".codex/agents/adr-agent.toml", ".claude/agents/adr-agent.md", ".cursor/agents/adr-agent.md",
+      ".github/agents/adr-agent.agent.md", ".opencode/agents/adr-agent.md", ".kimi-code/agents/adr-agent.md",
+      ".agents/roles/adr-agent.md", ".agents/skills/adr/SKILL.md", ".claude/skills/adr/SKILL.md",
+      ".cursor/commands/adr.md", ".opencode/commands/adr.md",
+    ]) {
+      const content = await readFile(path.join(root, file), "utf8");
+      assert.match(content, /adr-agent/);
+      const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map(([, target]) => target);
+      assert.deepEqual(links.map((link) => path.basename(link)).sort(), ["adr-workflow.md", "decisions.md"], file);
+      for (const link of links) {
+        const full = path.resolve(root, path.dirname(file), link);
+        assert.ok(!path.isAbsolute(link) && full.startsWith(root + path.sep), file);
+        const text = await readFile(full, "utf8");
+        assert.doesNotMatch(content + text, /\{\{|\/Users\/|\/home\/|~\//);
+        assert.match(text, /notes\/current/);
+        assert.match(text, /--from 0042-TASK-web-refunds.md/);
+        if (link.endsWith("adr-workflow.md")) {
+          assert.match(text, /Миграции/);
+          assert.match(text, /Контракты/);
+          assert.match(text, /T-04/);
+        }
+      }
+    }
+    run(["sync"]);
+    run(["check", "--strict"]);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
 test("Development delivers the BRD role and chat workflow through current and legacy pack names", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-brd-"));
   const run = runner(root);
@@ -480,6 +581,37 @@ test("Development delivers the BRD role and chat workflow through current and le
     run(["sync"]);
     await access(path.join(root, ".agents/skills/adr/SKILL.md"));
     await assert.rejects(access(path.join(root, ".codex/agents/brd-agent.toml")), { code: "ENOENT" });
+    run(["check"]);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("Development delivers design-agent with links that resolve from every platform folder", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-design-"));
+  const run = runner(root);
+  try {
+    await write(root, "multi-agent-kit.json", JSON.stringify({
+      name: "sample", packs: ["development"],
+      decisions: { directory: "docs/changes", scopes: ["platform"] },
+    }));
+    run(["sync"]);
+    for (const file of [
+      ".codex/agents/design-agent.toml", ".claude/agents/design-agent.md", ".cursor/agents/design-agent.md",
+    ]) {
+      const content = await readFile(path.join(root, file), "utf8");
+      assert.match(content, /mak:development\/agents\/design-agent/);
+      assert.match(content, /sample/);
+      const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map(([, target]) => target);
+      assert.equal(links.length, 2, file);
+      assert.ok(links.every((target) => !path.isAbsolute(target)));
+      const target = links.find((link) => link.endsWith("design-workflow.md"));
+      const text = await readFile(path.resolve(root, path.dirname(file), target), "utf8");
+      assert.match(text, /docs\/changes/);
+      assert.match(text, /Макеты и решения/);
+      assert.match(text, /npx multi-agent-kit decisions index/);
+      assert.doesNotMatch(content + text, /\{\{|\/Users\//);
+    }
     run(["check"]);
   } finally {
     await rm(root, { recursive: true });
@@ -1124,5 +1256,83 @@ test("links between items are rewritten per tool and {{mak.root}} resolves at a 
     run(["check"]);
   } finally {
     await rm(base, { recursive: true });
+  }
+});
+
+test("OPS inherits a TASK or RFC number with or without a matching ADR", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    const task = "TASKS-0042-web-search.md", rfc = "RFC-0007.md";
+    await write(dir, task, "# See RFC-0007\n");
+    await write(dir, rfc, "# Search\n");
+    await write(dir, "0091-TASK-web-other.md", "# Another task\n");
+    await write(dir, "0042-ADR-platform-other.md", "# Unrelated decision\n");
+    run(["decisions", "create", "OPS", "web", "search", "--from", task]);
+    const ops = await read("0042-OPS-web-search.md");
+    assert.ok(ops.includes(`related:\n  - ${task}\n`));
+    assert.doesNotMatch(ops, /related_adr:/);
+    run(["decisions", "create", "ADR", "web", "search", "--from", rfc]);
+    for (const options of [["--adr", "0007", "--from", rfc], ["--from", rfc, "--adr", "0007"]]) {
+      assert.match(run(["decisions", "create", "OPS", "web", "search", ...options], false), /Usage:/);
+    }
+    run(["decisions", "create", "OPS", "web", "search", "--from", rfc]);
+    const paired = await read("0007-OPS-web-search.md");
+    assert.match(paired, /related_adr: 0007-ADR-web-search\.md/);
+    assert.ok(paired.includes(`related:\n  - ${rfc}\n`));
+    for (const options of [
+      ["--from", task], ["--from", "../" + task], ["--from", "RFC-0099.md"],
+    ]) run(["decisions", "create", "OPS", "web", "search", ...options], false);
+    assert.equal(await read("0042-OPS-web-search.md"), ops);
+    run(["decisions", "create", "TASK", "web", "next"]);
+    const index = await read("ACTIVE.md");
+    assert.match(index, /0092-TASK-web-next/);
+    assert.match(index, /0042-OPS-web-search/);
+    assert.match(index, /0007-OPS-web-search/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("dev-agent and /dev load their guides in a clean project with custom decisions paths", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-dev-"));
+  const run = runner(root);
+  try {
+    await write(root, "multi-agent-kit.json", JSON.stringify({
+      name: "sample", packs: ["development"],
+      targets: ["codex", "claude", "cursor", "copilot", "opencode", "kimi", "hermes", "openclaw"],
+      decisions: { directory: "notes/current", scopes: ["client"] },
+    }));
+    run(["sync"]);
+    for (const file of [
+      ".codex/agents/dev-agent.toml", ".claude/agents/dev-agent.md", ".cursor/agents/dev-agent.md",
+      ".github/agents/dev-agent.agent.md", ".opencode/agents/dev-agent.md", ".kimi-code/agents/dev-agent.md",
+      ".agents/roles/dev-agent.md", ".agents/skills/dev/SKILL.md", ".claude/skills/dev/SKILL.md",
+      ".cursor/commands/dev.md", ".opencode/commands/dev.md",
+    ]) {
+      const content = await readFile(path.join(root, file), "utf8");
+      assert.match(content, /sample/);
+      const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map(([, target]) => target);
+      assert.deepEqual(links.map((link) => path.basename(link)).sort(), ["decisions.md", "dev-workflow.md"], file);
+      for (const link of links) {
+        const full = path.resolve(root, path.dirname(file), link);
+        assert.ok(!path.isAbsolute(link) && full.startsWith(root + path.sep), file);
+        const guide = await readFile(full, "utf8");
+        assert.doesNotMatch(content + guide, /\{\{|\/Users\/|\/home\/|~\//);
+        assert.match(guide, /notes\/current/);
+        assert.match(guide, /npx multi-agent-kit decisions index/);
+        if (link.endsWith("dev-workflow.md")) {
+          assert.match(guide, /TASKS-0042/);
+          assert.match(guide, /ADR и TESTS/);
+          assert.match(guide, /OPS с номером задачи/);
+        }
+      }
+    }
+    run(["sync"]);
+    run(["check", "--strict"]);
+  } finally {
+    await rm(root, { recursive: true });
   }
 });

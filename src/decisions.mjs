@@ -44,14 +44,23 @@ const BODIES = {
 };
 const types = Object.keys(BODIES).join("|");
 const pattern = new RegExp(`^(\\d{4})-(${types})-[a-z0-9-]+\\.md$`);
-export const DECISIONS_USAGE = `decisions create ${types} scope topic [--adr NNNN | --status proposed|accepted] | decisions index`;
+// Also accept task and RFC filenames used by projects before adopting Decisions.
+function identify(name) {
+  const match = name.match(pattern);
+  if (match) return { id: match[1], type: match[2] };
+  const alternate = name.match(/^(TASKS?|RFC)-(\d{4})(?:-[a-z0-9-]+)?\.md$/);
+  if (alternate) return { id: alternate[2], type: alternate[1] === "RFC" ? "RFC" : "TASK" };
+}
 
-function template(type, topic, related, status) {
+export const DECISIONS_USAGE = `decisions create ${types} scope topic [--adr NNNN | --from TASK_OR_RFC_FILENAME] [--status proposed|accepted] | decisions index`;
+
+function template(type, topic, related, status, from) {
   let metadata = "status: draft";
   if (type === "TESTS") metadata = "status: planned";
   if (type === "TASK") metadata = "status: todo";
   if (type === "ADR") metadata = `status: ${status ?? "proposed"}\nimplementation: pending\nsupersedes: []`;
-  if (type === "OPS") metadata = `related_adr: ${related ?? "TODO"}`;
+  if (type === "OPS") metadata = related || !from ? `related_adr: ${related ?? "TODO"}` : "";
+  if (from) metadata = [metadata, `related:\n  - ${from}`].filter(Boolean).join("\n");
   return `---\ntitle: ${topic}\n${metadata}\n---\n\n# ${type}: ${topic}\n\n${BODIES[type]}\n`;
 }
 
@@ -59,7 +68,7 @@ async function writeIndex(directory, files) {
   const rows = [], requirements = [], coverage = [], archivedCoverage = [];
   const open = [], closed = [];
   for (const name of files) {
-    const [, id, type] = name.match(pattern);
+    const { id, type } = identify(name);
     const content = await readFile(path.join(directory, name), "utf8");
     const { attributes } = parseFrontmatter(content.replaceAll("\r\n", "\n"));
     const status = attributes.status || "—";
@@ -97,15 +106,20 @@ export async function decisions(root, argv) {
   if (!directory.startsWith(root + path.sep) || !Array.isArray(config.scopes)) throw Error("Invalid decisions configuration");
   const [command, type, scope, topic, ...options] = argv;
   const usage = `Usage: ${DECISIONS_USAGE}\nScopes: ${config.scopes.join(", ")}`;
+  let adr, from, status;
   if (command === "create") {
     if (!Object.hasOwn(BODIES, type) || !config.scopes.includes(scope) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic || "")) {
       throw Error(usage);
     }
-    if (options.length) {
-      const pair = type === "OPS" && options[0] === "--adr" && /^\d{4}$/.test(options[1]);
-      const status = type === "ADR" && options[0] === "--status" && ["proposed", "accepted"].includes(options[1]);
-      if (options.length !== 2 || !(pair || status)) throw Error(usage);
+    for (let i = 0; i < options.length; i += 2) {
+      const key = options[i], value = options[i + 1];
+      if (!value) throw Error(usage);
+      if (key === "--adr" && type === "OPS" && !adr && /^\d{4}$/.test(value)) adr = value;
+      else if (key === "--status" && type === "ADR" && !status && ["proposed", "accepted"].includes(value)) status = value;
+      else if (key === "--from" && ["ADR", "TESTS", "OPS"].includes(type) && !from && ["TASK", "RFC"].includes(identify(value)?.type)) from = value;
+      else throw Error(usage);
     }
+    if (adr && from) throw Error(usage);
   } else if (command !== "index" || argv.length !== 1) throw Error(usage);
 
   await mkdir(directory, { recursive: true });
@@ -113,18 +127,28 @@ export async function decisions(root, argv) {
   await mkdir(lock); // Exclusive lock: concurrent allocation fails rather than reusing an ID.
   let created = null;
   try {
-    const files = (await readdir(directory)).filter((name) => pattern.test(name)).sort();
+    const files = (await readdir(directory, { withFileTypes: true }))
+      .filter((entry) => entry.isFile() && identify(entry.name)).map((entry) => entry.name).sort();
     if (command === "create") {
-      let number = Math.max(0, ...files.map((name) => Number(name.slice(0, 4)))) + 1;
-      let related;
-      if (options[0] === "--adr") {
-        related = `${options[1]}-ADR-${scope}-${topic}.md`;
+      let number, related;
+      if (adr) {
+        related = `${adr}-ADR-${scope}-${topic}.md`;
         if (!files.includes(related)) throw Error("Matching ADR not found");
-        number = Number(options[1]);
+        number = Number(adr);
+      } else if (from) {
+        if (!files.includes(from)) throw Error(`Source TASK or RFC not found: ${from}`);
+        const { id } = identify(from);
+        number = Number(id);
+        if (type === "OPS") {
+          const candidate = `${id}-ADR-${scope}-${topic}.md`;
+          if (files.includes(candidate)) related = candidate;
+        }
+      } else {
+        number = Math.max(0, ...files.map((name) => Number(identify(name).id))) + 1;
       }
       if (number > 9999) throw Error("Decision number range exhausted");
       const name = `${String(number).padStart(4, "0")}-${type}-${scope}-${topic}.md`;
-      const content = template(type, topic, related, options[1]);
+      const content = template(type, topic, related, status, from);
       await writeFile(path.join(directory, name), content, { flag: "wx" });
       files.push(name);
       files.sort();

@@ -354,12 +354,22 @@ npx multi-agent-kit decisions index
 
 ## Паки в этом npm-пакете
 
-Чтобы собрать требования в чате, вызовите `/brd` в клиентах с командами или попросите `brd-agent` оформить идею. Например, «Подготовь BRD, задачу дизайнеру и план проверок для нового экрана». Прежние имена пака `decisions` и `mak:decisions` поддерживаются. Ключ конфигурации и команда CLI по-прежнему называются `decisions`.
+Чтобы собрать требования в чате, вызовите `/brd` в клиентах с командами или попросите `brd-agent` оформить идею. Например, «Подготовь BRD, задачу дизайнеру и план проверок для нового экрана». Агент `design-agent` собирает кликабельный прототип по документу, например «Реализуй дизайн по TASK-0010», и вписывает относительные ссылки на него в BRD, TASK и RFC этого запроса. Прежние имена пака `decisions` и `mak:decisions` поддерживаются. Ключ конфигурации и команда CLI по-прежнему называются `decisions`.
+
+Попросите `adr-agent` или вызовите `/adr` для проектирования изменения по задаче или RFC. Агент сверит код и дизайн, опишет БД, миграции, контракты и ограничения для будущей разработки. Действующий план TESTS по теме он дополнит. Чтобы создать ADR и новый TESTS с номером исходника, укажите в `--from` точное имя файла из каталога Decisions.
+
+```bash
+npx multi-agent-kit decisions create ADR web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create TESTS web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refunds.md
+```
+
+В новом чате напишите `/dev Реализуй TASKS-0042` или обратитесь к [`dev-agent`](packs/development/agents/dev-agent.md) по имени. Агент изучит правила проекта, реализует изменение вместе с регрессионными тестами, дополнит TESTS, запишет уточнения архитектуры в ADR и опыт внедрения в OPS. Новые ADR и OPS сохраняют номер задачи или RFC. OPS можно создать до появления ADR.
 
 | Пак | Содержимое |
 |-----|------------|
 | `core` | рабочий процесс agent-kit, `/do`, `/refresh-context`, `/summary`, агент `search` |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `brd-agent`, агент `decision-review` |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `/dev`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, агент `decision-review` |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
