@@ -369,7 +369,7 @@ npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refund
 | Пак | Содержимое |
 |-----|------------|
 | `core` | рабочий процесс agent-kit, `/do`, `/refresh-context`, `/summary`, агент `search` |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `/dev`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, агент `decision-review` |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, `full-cycle-agent`, агент `decision-review` |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

@@ -273,7 +273,7 @@ Dans une nouvelle conversation, essayez `/dev Implémente TASKS-0042` ou sollici
 | Pack | Contenu |
 |------|---------|
 | `core` | processus agent-kit, `/do`, `/refresh-context`, `/summary`, agent `search` |
-| `development` | processus BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, agent `decision-review` |
+| `development` | processus BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, `full-cycle-agent`, agent `decision-review` |
 | `thinking` | `exothinking` — partenaire de réflexion pour les problèmes ouverts |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

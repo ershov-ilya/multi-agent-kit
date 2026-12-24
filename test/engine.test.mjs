@@ -1336,3 +1336,35 @@ test("dev-agent and /dev load their guides in a clean project with custom decisi
     await rm(root, { recursive: true });
   }
 });
+
+test("full-cycle-agent and /full-cycle ask for the design place and keep links out of the kit", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-full-cycle-"));
+  const run = runner(root);
+  try {
+    await write(root, "multi-agent-kit.json", JSON.stringify({
+      name: "sample", packs: ["development"], targets: ["codex", "claude"],
+      decisions: { directory: "notes/current", scopes: ["client"] },
+    }));
+    run(["sync"]);
+    for (const file of [
+      ".codex/agents/full-cycle-agent.toml", ".claude/agents/full-cycle-agent.md",
+      ".agents/skills/full-cycle/SKILL.md", ".claude/skills/full-cycle/SKILL.md",
+    ]) {
+      const content = await readFile(path.join(root, file), "utf8");
+      assert.match(content, /sample/);
+      const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map(([, target]) => target);
+      assert.deepEqual(links.map((link) => path.basename(link)).sort(), ["decisions.md", "full-cycle-workflow.md"], file);
+      const guide = await readFile(
+        path.resolve(root, path.dirname(file), links.find((link) => link.endsWith("full-cycle-workflow.md"))), "utf8");
+      assert.doesNotMatch(content + guide, /\{\{|\/Users\/|https?:\/\//);
+      assert.match(guide, /Где вести дизайн/);
+      assert.match(content + guide, /[Бб]анк памяти/);
+      assert.match(guide, /Синхронизируй документы с банком/);
+      assert.match(guide, /notes\/current/);
+      for (const agent of ["brd-agent", "design-agent", "adr-agent", "dev-agent"]) assert.ok(guide.includes(agent), agent);
+    }
+    run(["check", "--strict"]);
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});

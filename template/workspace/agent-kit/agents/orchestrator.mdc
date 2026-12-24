@@ -24,6 +24,7 @@ alwaysApply: true
 | Дизайн и прототип интерфейса по BRD, TASK или RFC | `design-agent` |
 | Проектирование ADR по задаче или RFC, миграций, контрактов и TESTS | `adr-agent` |
 | Реализация задачи или RFC вместе с автотестами, TESTS, ADR и OPS | `dev-agent` |
+| Запрос целиком, от идеи до проверенного кода | `full-cycle-agent` |
 | Проверка BRD, TASK, TESTS, RFC, ADR, OPS | `decision-review` |
 | Факты из сети | `search` |
 
