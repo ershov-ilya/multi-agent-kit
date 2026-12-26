@@ -661,6 +661,9 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
       assert.match(guide, /регрессионный автотест/);
       assert.match(guide, /Устаревшее поведение — `deprecated`/);
       assert.match(skill, /свайп/);
+      assert.match(skill, /decisions pending/);
+      assert.match(guide, /H-01 \[open\]/);
+      assert.match(guide, /ASK-HUMAN web refunds --from 0042-TASK-web-refunds.md/);
       assert.match(guide, /workspace\/docs\/decisions/);
     }
     assert.match(await readFile(path.join(project, ".claude/agents/web-subagent.md"), "utf8"), /`web-subagent` проекта `my-app`/);
@@ -1366,5 +1369,85 @@ test("full-cycle-agent and /full-cycle ask for the design place and keep links o
     run(["check", "--strict"]);
   } finally {
     await rm(root, { recursive: true });
+  }
+});
+
+test("ASK-HUMAN keeps one journal per source and finds unfinished items without rewriting anything", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (file) => readFile(path.join(dir, file), "utf8");
+  try {
+    assert.match(run(["decisions", "pending"]), /Нет открытых/);
+    await assert.rejects(access(dir), { code: "ENOENT" });
+    const source = "TASKS-0042-web-mail.md";
+    const file = "0042-ASK-HUMAN-web-mail.md";
+    const create = ["decisions", "create", "ASK-HUMAN", "web", "mail", "--from", source];
+    await write(dir, source, "---\nstatus: done\n---\n");
+    await write(dir, "0091-RFC-web-other.md", "# Other");
+    run(create);
+    const initial = await read(file);
+    assert.ok(initial.includes("related:\n  - " + source));
+    assert.match(initial, /## H-01 \[open\].*\n[\s\S]*Контекст[\s\S]*продакшен[\s\S]*Проверка[\s\S]*История/);
+    assert.match(await read("ACTIVE.md"), /0042-ASK-HUMAN-web-mail.*\| 1 \|/);
+    const journal = `---\ntitle: mail\nrelated:\n  - ${source}\n---\n
+## H-01 [done] Configure
+- 2026-01-01. Verified.
+## H-02 [open] Confirm sender
+### История
+- 2026-01-02. Asked.
+## H-03 [deferred] Revisit limits
+## H-04 [answered] Choose region
+## H-05 [declined] Optional feature
+## H-06 [cancelled] Obsolete
+`;
+    await write(dir, file, journal + "\n~~~md\n## H-99 [open] Fenced example\n~~~\n");
+    const original = await read(file);
+    run(create, false);
+    run([...create.slice(0, 4), "another", "--from", source], false);
+    assert.equal(await read(file), original);
+    run(["decisions", "index"]);
+    const index = await read("ACTIVE.md");
+    assert.match(index, /0042-ASK-HUMAN-web-mail.*\| 2 \|/);
+    await write(dir, "old/0001-ASK-HUMAN-web-first.md", "## H-01 [unknown] Check manually\r\n");
+    await write(dir, "old/0002-ASK-HUMAN-web-broken.md", "# Empty");
+    await write(dir, "old/0003-ASK-HUMAN-web-closed.md", "## H-01 [done] Verified");
+    const result = run(["decisions", "pending"]);
+    assert.match(result, /0042-ASK-HUMAN-web-mail.md:\d+.*H-02.*Confirm sender/);
+    assert.match(result, /H-03.*Revisit limits/);
+    assert.match(result, /old\/0001-ASK-HUMAN-web-first.md.*Check manually/);
+    assert.match(result, /old\/0002-ASK-HUMAN-web-broken.md/);
+    assert.doesNotMatch(result, /Configure|Choose region|Optional feature|Obsolete|Verified|Fenced example/);
+    assert.equal(await read("ACTIVE.md"), index);
+    assert.equal(await read(file), original);
+    run(["decisions", "create", "TASK", "web", "next"]);
+    await access(path.join(dir, "0092-TASK-web-next.md"));
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("ASK-HUMAN supports a BRD or RFC source and preserves a manual project index", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  try {
+    await write(dir, "ACTIVE.md", "# Manual index\n");
+    for (const source of ["0003-BRD-web-theme.md", "RFC-0004.md", "0004-TASK-web-other.md"]) {
+      await write(dir, source, "# Source");
+      const topic = source.includes("TASK") ? "other" : "theme";
+      run(["decisions", "create", "ASK-HUMAN", "web", topic, "--from", source]);
+    }
+    assert.equal(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), "# Manual index\n");
+    const result = run(["decisions", "pending"]);
+    assert.match(result, /0003-ASK-HUMAN-web-theme/);
+    assert.match(result, /0004-ASK-HUMAN-web-theme/);
+    assert.match(result, /0004-ASK-HUMAN-web-other/);
+    for (const name of ["../RFC-0004.md", "RFC-0021.md", "0003-ASK-HUMAN-web-theme.md"]) {
+      run(["decisions", "create", "ASK-HUMAN", "web", "bad", "--from", name], false);
+    }
+    run(["decisions", "pending", "unexpected"], false);
+  } finally {
+    await rm(base, { recursive: true });
   }
 });

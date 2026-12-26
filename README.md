@@ -221,7 +221,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | single items from other packs / items to drop |
 | `local` | the project's own layer |
 | `vars` | values for `{{vars.name}}` in pack files (defaults come from `pack.json`) |
-| `decisions` | enables the BRD / TASK / TESTS / RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
+| `decisions` | enables the BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS workflow and `multi-agent-kit decisions` |
 | `cli` | how agents in this project should call the tool (default `npx multi-agent-kit`) |
 | `commitPrivate` | commit files from private sources too (default: keep them out of git) |
 | `autoAdopt` | `"local"` or `"source:pack"`: move items added by hand into that layer on every `sync` |
@@ -371,7 +371,8 @@ follow [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `adopt --new [--to local\|source:pack] [--from .claude]` | move skills/agents/rules added by hand into a layer and generate them for every tool |
 | `delete <item> [--yes]` | remove an item from writable sources, outputs and hand-made copies (preview without `--yes`) |
 | `lint [dir] [--deny file]` | validate packs: metadata, links, secrets, denied words |
-| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / TESTS / RFC / ADR / OPS documents |
+| `decisions pending` | list open and deferred ASK-HUMAN items without changing files |
+| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents |
 | `init` | create `multi-agent-kit.json` (reuses a legacy `agent-kit/` folder) |
 | `create <dir> [--name] [--install] [--no-git]` | start a project from the template (what `create-multi-agent-project` calls) |
 | `new-kit <dir> [--public]` | start a private or team source of packs |
@@ -407,14 +408,21 @@ Ask `adr-agent` or use `/adr` to design a change from a TASK or RFC. The agent r
 npx multi-agent-kit decisions create ADR web refunds --from 0042-TASK-web-refunds.md
 npx multi-agent-kit decisions create TESTS web refunds --from 0042-TASK-web-refunds.md
 npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create ASK-HUMAN web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions pending
 ```
+
+Ask `/adr` what still needs human attention before release. One ASK-HUMAN journal per request
+keeps questions, manual steps, production impact and dated responses alongside the chat.
+`decisions pending` reads item headings in the configured directory and its subdirectories,
+including journals for completed tasks.
 
 In a fresh chat, try `/dev Implement TASKS-0042` or ask [`dev-agent`](packs/development/agents/dev-agent.md) by name. It reads the project rules, implements the change with regression tests, updates TESTS and records architectural clarifications in ADR and practical lessons in OPS. New ADR and OPS files keep the task or RFC number. OPS can be created before an ADR exists.
 
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review` agent, skill `threat-review` |
+| `development` | BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review` agent, skill `threat-review` |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

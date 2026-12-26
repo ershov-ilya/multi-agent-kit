@@ -379,8 +379,8 @@ async function main() {
   }
 
   if (command === "decisions") {
-    const created = await decisions(root, args);
-    if (created) console.log(created);
+    const output = await decisions(root, args);
+    if (output) console.log(output);
     return;
   }
 

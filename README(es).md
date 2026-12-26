@@ -217,7 +217,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | elementos sueltos de otros packs / elementos que hay que descartar |
 | `local` | la capa propia del proyecto |
 | `vars` | valores de `{{vars.name}}` en los archivos de los packs (los valores por defecto salen de `pack.json`) |
-| `decisions` | activa el proceso BRD / TASK / TESTS / RFC / ADR / OPS y el comando `multi-agent-kit decisions` |
+| `decisions` | activa el proceso BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS y el comando `multi-agent-kit decisions` |
 | `cli` | cómo deben llamar a la herramienta los agentes de este proyecto (por defecto `npx multi-agent-kit`) |
 | `commitPrivate` | hacer commit también de los archivos de fuentes privadas (por defecto se quedan fuera de git) |
 | `autoSync` | cualquiera de `"session"`, `"commit"`, `"watch"`: regenerar sin ejecutar `sync` a mano ([detalles](README.md#automatic-regeneration)) |
@@ -251,7 +251,8 @@ sigue [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `adopt --new [--to local\|source:pack] [--from .claude]` | mueve a una capa los skills, agentes y reglas añadidos a mano y los genera para cada herramienta |
 | `delete <item> [--yes]` | quita un elemento de las fuentes con permiso de escritura, de las salidas y de las copias hechas a mano (sin `--yes`, vista previa) |
 | `lint [dir] [--deny file]` | valida los packs: metadatos, enlaces, secretos, palabras prohibidas |
-| `decisions create TYPE scope topic` / `decisions index` | documentos BRD / TASK / TESTS / RFC / ADR / OPS numerados |
+| `decisions pending` | lista los puntos de ASK-HUMAN abiertos o aplazados sin modificar archivos |
+| `decisions create TYPE scope topic` / `decisions index` | documentos BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS numerados |
 | `init` | crea `multi-agent-kit.json` (reutiliza una carpeta `agent-kit/` heredada) |
 | `create <dir> [--name] [--install] [--no-git]` | empieza un proyecto desde la plantilla (lo que llama `create-multi-agent-project`) |
 | `new-kit <dir> [--public]` | empieza una fuente de packs privada o de equipo |
@@ -272,7 +273,7 @@ En un chat nuevo, prueba `/dev Implementa TASKS-0042` o pide ayuda a [`dev-agent
 | Pack | Contenido |
 |------|-----------|
 | `core` | flujo de trabajo de agent-kit, `/do`, `/refresh-context`, `/summary`, agente `search` |
-| `development` | proceso BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, agente `decision-review`, skill `threat-review` |
+| `development` | proceso BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, agente `decision-review`, skill `threat-review` |
 | `thinking` | `exothinking` — compañero de pensamiento para problemas abiertos |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

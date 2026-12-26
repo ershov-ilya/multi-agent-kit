@@ -222,7 +222,7 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 | `include` / `exclude` | отдельные элементы из других паков / элементы, которые нужно отбросить |
 | `local` | собственный слой проекта |
 | `vars` | значения для `{{vars.name}}` в файлах паков (значения по умолчанию берутся из `pack.json`) |
-| `decisions` | включает процесс BRD / TASK / TESTS / RFC / ADR / OPS и команду `multi-agent-kit decisions` |
+| `decisions` | включает процесс BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS и команду `multi-agent-kit decisions` |
 | `cli` | как агенты в этом проекте должны вызывать инструмент (по умолчанию `npx multi-agent-kit`) |
 | `commitPrivate` | коммитить и файлы из приватных источников (по умолчанию они остаются вне git) |
 | `autoAdopt` | `"local"` или `"source:pack"`: при каждом `sync` переносить элементы, добавленные вручную, в этот слой |
@@ -325,7 +325,8 @@ MCP-описания в слое коммитятся, поэтому в них 
 | `adopt --new [--to local\|source:pack] [--from .claude]` | переносит скиллы/агентов/правила, добавленные вручную, в слой и генерирует их для каждого инструмента |
 | `delete <item> [--yes]` | удаляет элемент из записываемых источников, выходных файлов и ручных копий (без `--yes` — предпросмотр) |
 | `lint [dir] [--deny file]` | проверяет паки: метаданные, ссылки, секреты, запрещённые слова |
-| `decisions create TYPE scope topic` / `decisions index` | нумерованные документы BRD / TASK / TESTS / RFC / ADR / OPS |
+| `decisions pending` | открытые и отложенные пункты ASK-HUMAN без изменения файлов |
+| `decisions create TYPE scope topic` / `decisions index` | нумерованные документы BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS |
 | `init` | создаёт `multi-agent-kit.json` (переиспользует устаревшую папку `agent-kit/`) |
 | `create <dir> [--name] [--install] [--no-git]` | начинает проект из шаблона (это вызывает `create-multi-agent-project`) |
 | `new-kit <dir> [--public]` | начинает приватный или командный источник паков |
@@ -354,6 +355,11 @@ npx multi-agent-kit decisions index
 
 ## Паки в этом npm-пакете
 
+Спросите у `/adr` «Что я забыл сделать перед выпуском?». Журнал ASK-HUMAN хранит вопросы
+из чата, ручные шаги, последствия для продакшена и историю ответов в одном файле на постановку.
+Команда `decisions pending` проверяет заголовки пунктов в настроенном каталоге и его подпапках,
+даже если задача закрыта. См. [формат и статусы](packs/development/context/decisions.md#ask-human--вопросы-и-действия-человека).
+
 Чтобы собрать требования в чате, вызовите `/brd` в клиентах с командами или попросите `brd-agent` оформить идею. Например, «Подготовь BRD, задачу дизайнеру и план проверок для нового экрана». Агент `design-agent` собирает кликабельный прототип по документу, например «Реализуй дизайн по TASK-0010», и вписывает относительные ссылки на него в BRD, TASK и RFC этого запроса. Прежние имена пака `decisions` и `mak:decisions` поддерживаются. Ключ конфигурации и команда CLI по-прежнему называются `decisions`.
 
 Попросите `adr-agent` или вызовите `/adr` для проектирования изменения по задаче или RFC. Агент сверит код и дизайн, опишет БД, миграции, контракты и ограничения для будущей разработки. Действующий план TESTS по теме он дополнит. Чтобы создать ADR и новый TESTS с номером исходника, укажите в `--from` точное имя файла из каталога Decisions.
@@ -362,6 +368,8 @@ npx multi-agent-kit decisions index
 npx multi-agent-kit decisions create ADR web refunds --from 0042-TASK-web-refunds.md
 npx multi-agent-kit decisions create TESTS web refunds --from 0042-TASK-web-refunds.md
 npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions create ASK-HUMAN web refunds --from 0042-TASK-web-refunds.md
+npx multi-agent-kit decisions pending
 ```
 
 В новом чате напишите `/dev Реализуй TASKS-0042` или обратитесь к [`dev-agent`](packs/development/agents/dev-agent.md) по имени. Агент изучит правила проекта, реализует изменение вместе с регрессионными тестами, дополнит TESTS, запишет уточнения архитектуры в ADR и опыт внедрения в OPS. Новые ADR и OPS сохраняют номер задачи или RFC. OPS можно создать до появления ADR.
@@ -369,7 +377,7 @@ npx multi-agent-kit decisions create OPS web refunds --from 0042-TASK-web-refund
 | Пак | Содержимое |
 |-----|------------|
 | `core` | рабочий процесс agent-kit, `/do`, `/refresh-context`, `/summary`, агент `search` |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, агент `decision-review`, скилл `threat-review` |
+| `development` | BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS и необязательная STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, агент `decision-review`, скилл `threat-review` |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

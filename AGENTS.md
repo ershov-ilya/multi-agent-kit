@@ -106,6 +106,7 @@ Rules for agents running the CLI in a project:
 | A new skill/agent/rule was created in `.claude/`, `.cursor/` or `.agents/` | `adopt --new` | into the local layer; `--to source:pack` for a kit — ask first, it affects other projects |
 | "Remove X everywhere" | `delete X` | shows the plan; `--yes` only after the user agrees |
 | Team or personal kit | `new-kit <dir>` | then push to a private repo and add it to `sources` |
+| Find outstanding questions and manual actions | `decisions pending` | read-only scan of ASK-HUMAN journals under the configured directory |
 | Record an accepted decision | `decisions create ADR <scope> <topic> --status accepted` | then `decisions index` |
 | Monorepo root | `sync` / `check` at the root | runs every subproject, then the root; `adopt` paths are relative to the current folder |
 
@@ -165,7 +166,7 @@ own folder → generated files for each tool.
 | `src/discover.mjs` | items added by hand to platform folders, with no source and no marker |
 | `src/manage.mjs` | config edits: `enable`, `disable`, `adopt --new`, `delete` |
 | `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults |
-| `src/decisions.mjs` | numbered BRD / TASK / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
+| `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
 | `packs/` | public packs: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety` |
 | `template/` | project scaffold: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
@@ -184,7 +185,7 @@ node bin/multi-agent-kit.mjs <command>    # run the CLI from a checkout
 CLI: `sync [--check] [--update] [--take-over] [--quiet] [--from-hook]`, `check [--strict]`, `watch`,
 `hooks install|uninstall`, `list [--long] [--json]`, `enable`, `disable`,
 `adopt <file>…`, `adopt --new [--to]`, `delete <item> [--yes]`,
-`lint [dir] [--deny file]`, `decisions create|index`, `init`, `create <dir>`, `new-kit <dir> [--public]`.
+`lint [dir] [--deny file]`, `decisions create|index|pending`, `init`, `create <dir>`, `new-kit <dir> [--public]`.
 
 ## Typical tasks
 
