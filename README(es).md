@@ -272,7 +272,7 @@ En un chat nuevo, prueba `/dev Implementa TASKS-0042` o pide ayuda a [`dev-agent
 | Pack | Contenido |
 |------|-----------|
 | `core` | flujo de trabajo de agent-kit, `/do`, `/refresh-context`, `/summary`, agente `search` |
-| `development` | proceso BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, `full-cycle-agent`, agente `decision-review` |
+| `development` | proceso BRD / TASK / TESTS / RFC / ADR / OPS / STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, agente `decision-review`, skill `threat-review` |
 | `thinking` | `exothinking` — compañero de pensamiento para problemas abiertos |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |

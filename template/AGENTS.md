@@ -40,6 +40,7 @@
 | `brd-agent` | требования из разговора, задачи и план проверок | `workspace/docs/decisions/` |
 | `design-agent` | прототипы интерфейса и ссылки на них в документах | папка макетов, `workspace/docs/decisions/` |
 | `adr-agent` | архитектурное решение по задаче или RFC и план регрессий | `workspace/docs/decisions/` |
+| `security-agent` | анализ внешних угроз в RFC и ADR до разработки | `workspace/docs/decisions/` |
 | `dev-agent` | реализация задачи или RFC, регрессионные тесты, уточнения ADR и OPS | код и тесты задачи, `workspace/docs/decisions/` |
 | `full-cycle-agent` | проводит запрос через постановку, дизайн, архитектуру и разработку | назначает исполнителей, `workspace/docs/decisions/` |
 | `decision-review` | проверка BRD, TASK, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |

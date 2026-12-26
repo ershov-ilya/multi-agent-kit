@@ -414,7 +414,7 @@ In a fresh chat, try `/dev Implement TASKS-0042` or ask [`dev-agent`](packs/deve
 | Pack | Contents |
 |------|----------|
 | `core` | agent-kit workflow, `/do`, `/refresh-context`, `/summary`, `search` agent |
-| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `dev-agent`, `full-cycle-agent`, `decision-review` agent |
+| `development` | BRD / TASK / TESTS / RFC / ADR / OPS and optional STRATEGY, `/adr`, `/brd`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review` agent, skill `threat-review` |
 | `thinking` | `exothinking` — thinking partner for open-ended problems |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
