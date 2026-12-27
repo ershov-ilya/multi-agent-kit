@@ -2201,3 +2201,584 @@ test("the reserved locale key is accepted as a language code (ADR-0010)", async 
     await rm(base, { recursive: true });
   }
 });
+
+// --- Locales (ADR-0010) --------------------------------------------------------------------------------
+
+const skillFile = (name, description, body, version = "1.0.0") => `---\nname: ${name}\ndescription: ${description}\nmetadata:\n  version: "${version}"\n---\n\n${body}\n`;
+
+// A base kit in English with a Russian locale in a folder of its own, a private kit without locales and
+// a project that uses both. The locale is connected the way a checkout does it: by "path" in the
+// declaration of the base source.
+async function localeFixture({ locale } = {}) {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-locale-"));
+  const project = path.join(base, "project");
+  const kit = path.join(base, "kit");
+  const kitRu = path.join(kit, "locale-ru");
+  const privateKit = path.join(base, "private-kit");
+  await write(kit, "multi-agent-kit.source.json", '{ "id": "kit", "locales": { "ru": { "package": "kit-ru", "path": "locale-ru" } } }');
+  await write(kit, "packs/core/pack.json", '{ "description": "Core", "vars": { "tone": "neutral", "host": "base.example" } }');
+  await write(kit, "packs/core/skills/guide/SKILL.md", skillFile("guide", "Guide in English", "English guide, see [notes](references/notes.md)."));
+  await write(kit, "packs/core/skills/guide/references/notes.md", "# Notes\n\nEnglish notes.\n");
+  await write(kit, "packs/core/skills/guide/references/english-only.md", "Only the English edition has this file.\n");
+  await write(kit, "packs/core/skills/plain/SKILL.md", skillFile("plain", "Not translated", "Plain English, see [guide](../guide/SKILL.md)."));
+  await write(kit, "packs/core/rules/tone.mdc", "---\ndescription: Tone\nalwaysApply: true\n---\n\nTone {{vars.tone}} on {{vars.host}}.\n");
+  await write(kitRu, "multi-agent-kit.source.json", '{ "id": "kit-ru", "localeOf": "kit", "locale": "ru" }');
+  await write(kitRu, "packs/core/pack.json", '{ "description": "Ядро", "vars": { "tone": "дружелюбный" } }');
+  await write(kitRu, "packs/core/skills/guide/SKILL.md", skillFile("guide", "Руководство", "Русское руководство, см. [заметки](references/notes.md)."));
+  await write(kitRu, "packs/core/skills/guide/references/notes.md", "# Заметки\n\nРусские заметки.\n");
+  await write(kitRu, "packs/extra/pack.json", '{ "description": "Только на русском" }');
+  await write(kitRu, "packs/extra/skills/only-ru/SKILL.md", skillFile("only-ru", "Только на русском", "Этот скилл есть только в русской редакции."));
+  await write(privateKit, "multi-agent-kit.source.json", '{ "id": "me", "private": true }');
+  await write(privateKit, "packs/personal/skills/founder/SKILL.md", "---\nname: founder\ndescription: Founder context\n---\n\nSecret plans.\n");
+  const config = {
+    name: "demo",
+    ...(locale ? { locale } : {}),
+    targets: ["claude", "codex"],
+    sources: [{ path: "../kit" }, { path: "../private-kit" }],
+    packs: ["core", "personal"],
+  };
+  const setConfig = (patch = {}) => write(project, "multi-agent-kit.json", `${JSON.stringify({ ...config, ...patch }, null, 2)}\n`);
+  await setConfig();
+  spawnSync("git", ["init", "-q"], { cwd: project });
+  const read = (relative) => readFile(path.join(project, relative), "utf8");
+  const present = (relative) => access(path.join(project, relative)).then(() => true, () => false);
+  const readConfig = async () => JSON.parse(await read("multi-agent-kit.json"));
+  return { base, project, kit, kitRu, privateKit, config, setConfig, read, present, readConfig, run: runner(project) };
+}
+
+// Every generated file of the project with its content, to compare two states.
+async function snapshot(project) {
+  const files = {};
+  const walk = async (directory) => {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.name === ".git" || entry.name === ".cache" || entry.name === "multi-agent-kit.json") continue;
+      if (entry.isDirectory()) await walk(absolute);
+      else files[path.relative(project, absolute)] = await readFile(absolute, "utf8");
+    }
+  };
+  await walk(project);
+  return files;
+}
+
+test("without a locale the kit is English: a locale on disk changes nothing and its own packs are named, not installed", async () => {
+  const { base, project, kitRu, run, read, present, readConfig, setConfig } = await localeFixture();
+  try {
+    run(["sync"]);
+    const guide = await read(".claude/skills/guide/SKILL.md");
+    assert.match(guide, /Source: kit:core\/skills\/guide\/SKILL\.md/);
+    assert.match(guide, /English guide/);
+    assert.ok(await present(".claude/skills/guide/references/english-only.md"));
+    assert.match(await read(".claude/rules/tone.md"), /Tone neutral on base\.example/);
+    assert.equal(await present(".claude/skills/only-ru"), false);
+    const english = await snapshot(project);
+    for (const [file, text] of Object.entries(english)) assert.doesNotMatch(text, /[\u0400-\u04FF]/, file);
+
+    // The same output as with no locale folder at all.
+    await rename(kitRu, `${kitRu}-away`);
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+    assert.doesNotMatch(run(["list"]), /more pack/);
+    assert.deepEqual(JSON.parse(run(["list", "--json"])).localeOnly, []);
+    await rename(`${kitRu}-away`, kitRu);
+
+    const list = run(["list"]);
+    assert.doesNotMatch(list, /extra|only-ru/);
+    assert.match(list, /1 more pack with locale "ru" \(multi-agent-kit locale ru\)/);
+    const json = JSON.parse(run(["list", "--json"]));
+    assert.deepEqual(json.localeOnly, [{ source: "kit", name: "extra", locale: "ru" }]);
+    assert.equal(json.locale, null);
+    assert.equal(json.entries.find((entry) => entry.id === "skills/guide").language, "en");
+
+    // A pack or an item that exists only in the locale: an error that names the command, nothing written.
+    const before = await read("multi-agent-kit.json");
+    for (const name of ["extra", "only-ru", "kit:extra/skills/only-ru"]) {
+      assert.match(run(["enable", name], false), /exists only in locale "ru": run "multi-agent-kit locale ru"/, name);
+      assert.equal(await read("multi-agent-kit.json"), before);
+    }
+    await setConfig({ packs: ["core", "personal", "extra"] });
+    assert.match(run(["sync"], false), /pack "extra" exists only in locale "ru": run "multi-agent-kit locale ru"/);
+    await setConfig({ include: ["kit:extra/skills/only-ru"] });
+    assert.match(run(["sync"], false), /exists only in locale "ru"/);
+    // The locale source is an overlay, never a source to select from.
+    await setConfig({ packs: ["kit-ru:core"] });
+    assert.match(run(["sync"], false), /kit-ru/);
+    await setConfig({ sources: [{ path: "../kit" }, { path: "../kit/locale-ru" }] });
+    assert.match(run(["sync"], false), /is the locale "ru" of kit: do not list it in "sources", set "locale": "ru"/);
+    await setConfig();
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+    assert.deepEqual(await snapshot(project), english);
+    assert.equal((await readConfig()).locale, undefined);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("locale ru puts translated items over the English ones, keeps the rest English and adds locale-only packs", async () => {
+  const { base, project, kitRu, run, read, present, readConfig, setConfig } = await localeFixture();
+  try {
+    run(["sync"]);
+    const english = await snapshot(project);
+    const founder = await read(".claude/skills/founder/SKILL.md");
+
+    const switched = run(["locale", "ru"]);
+    assert.match(switched, /locale set to "ru" in multi-agent-kit\.json/);
+    // A private kit without a locale is not mentioned and not touched.
+    assert.doesNotMatch(switched, /\bme\b|private|warning/);
+    assert.equal(await read(".claude/skills/founder/SKILL.md"), founder);
+    assert.match(await read(".git/info/exclude"), /founder/);
+    assert.deepEqual(Object.keys(await readConfig()).slice(0, 2), ["name", "locale"]);
+
+    for (const folder of [".claude/skills", ".agents/skills"]) {
+      const guide = await read(`${folder}/guide/SKILL.md`);
+      assert.match(guide, /Source: kit-ru:core\/skills\/guide\/SKILL\.md/);
+      assert.match(guide, /Русское руководство/);
+      assert.match(await read(`${folder}/guide/references/notes.md`), /Русские заметки/);
+      // All files of the translated item, none of the original.
+      assert.equal(await present(`${folder}/guide/references/english-only.md`), false);
+      const plain = await read(`${folder}/plain/SKILL.md`);
+      assert.match(plain, /Source: kit:core\/skills\/plain\/SKILL\.md/);
+      assert.match(plain, /Plain English/);
+    }
+    // Defaults of the locale pack win over the base pack; the project wins over both.
+    assert.match(await read(".claude/rules/tone.md"), /Tone дружелюбный on base\.example/);
+
+    const json = JSON.parse(run(["list", "--json"]));
+    assert.equal(json.locale, "ru");
+    assert.equal(json.sources[0].locale.id, "kit-ru");
+    const entry = (id) => json.entries.find((candidate) => candidate.id === id && candidate.source === "kit");
+    assert.deepEqual([entry("skills/guide").language, entry("skills/guide").fallback, entry("skills/guide").version], ["ru", undefined, "1.0.0"]);
+    assert.deepEqual([entry("skills/plain").language, entry("skills/plain").fallback], ["en", true]);
+    assert.deepEqual(json.localeOnly, []);
+    assert.ok(json.packs.some((pack) => pack.label === "kit:extra" && pack.locale === "ru"));
+    const list = run(["list", "--long"]);
+    assert.match(list, /skills\/guide \[ru v1\.0\.0\]/);
+    assert.match(list, /skills\/plain \[en, not translated v1\.0\.0\]/);
+    assert.doesNotMatch(list, /more pack/);
+
+    // Selectors name the base source; the locale-only pack and its item are ordinary now.
+    assert.match(run(["enable", "only-ru"]), /enabled kit:extra\/skills\/only-ru/);
+    assert.deepEqual((await readConfig()).include, ["kit:extra/skills/only-ru"]);
+    assert.match(await read(".claude/skills/only-ru/SKILL.md"), /Source: kit-ru:extra\/skills\/only-ru\/SKILL\.md/);
+    run(["disable", "only-ru"]);
+    assert.match(run(["enable", "extra"]), /enabled pack kit:extra/);
+    assert.ok(await present(".agents/skills/only-ru/SKILL.md"));
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+    run(["check", "--strict"]);
+
+    // English is refused while something enabled exists only in the locale; nothing changes.
+    const before = await read("multi-agent-kit.json");
+    assert.match(run(["locale", "en"], false), /pack "extra" exists only in locale "ru"/);
+    assert.equal(await read("multi-agent-kit.json"), before);
+    assert.ok(await present(".claude/skills/only-ru/SKILL.md"));
+    run(["disable", "extra"]);
+    assert.equal(await present(".claude/skills/only-ru"), false);
+
+    // include and exclude of single items work on the merged list.
+    await setConfig({ locale: "ru", exclude: ["guide"], vars: { tone: "строгий" } });
+    run(["sync"]);
+    assert.equal(await present(".claude/skills/guide"), false);
+    assert.ok(await present(".claude/skills/plain/SKILL.md"));
+    assert.match(await read(".claude/rules/tone.md"), /Tone строгий on base\.example/);
+    await setConfig({ locale: "ru" });
+    run(["sync"]);
+    const russian = await snapshot(project);
+
+    // ru → en → ru: the same files both ways, and a file the kit does not own survives.
+    await write(project, ".claude/skills/mine/SKILL.md", "---\nname: mine\ndescription: Mine\n---\n\nMine.\n");
+    assert.match(run(["locale", "en"]), /locale set to "en"/);
+    assert.equal((await readConfig()).locale, "en");
+    const backToEnglish = await snapshot(project);
+    delete backToEnglish[".claude/skills/mine/SKILL.md"];
+    assert.deepEqual(backToEnglish, english);
+    assert.match(run(["locale", "ru"]), /locale set to "ru"/);
+    assert.match(run(["locale", "ru"]), /locale is already "ru"/);
+    const again = await snapshot(project);
+    assert.equal(again[".claude/skills/mine/SKILL.md"], "---\nname: mine\ndescription: Mine\n---\n\nMine.\n");
+    delete again[".claude/skills/mine/SKILL.md"];
+    assert.deepEqual(again, russian);
+    await rm(path.join(project, ".claude/skills/mine"), { recursive: true });
+
+    // An edit of a Russian file goes back to the locale source, an edit of an English one to the base.
+    const generated = path.join(project, ".claude/skills/guide/SKILL.md");
+    await writeFile(generated, (await readFile(generated, "utf8")).replace("Русское руководство", "Исправленное руководство"));
+    run(["adopt", ".claude/skills/guide/SKILL.md"]);
+    assert.match(await readFile(path.join(kitRu, "packs/core/skills/guide/SKILL.md"), "utf8"), /Исправленное руководство/);
+    assert.match(await readFile(path.join(base, "kit/packs/core/skills/guide/SKILL.md"), "utf8"), /English guide/);
+    run(["sync"]);
+    run(["check", "--strict"]);
+
+    assert.match(run(["locale", "none"]), /locale removed/);
+    assert.equal((await readConfig()).locale, undefined);
+    assert.deepEqual(await snapshot(project), english);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("a declared locale that is not on disk stops with the install command; an optional source only warns", async () => {
+  const { base, kitRu, run, read, setConfig, readConfig } = await localeFixture();
+  try {
+    run(["sync"]);
+    await rm(kitRu, { recursive: true });
+    const before = await read("multi-agent-kit.json");
+    const refused = run(["locale", "ru"], false);
+    assert.match(refused, /locale "ru" of source kit is not installed: install it \("npm i -D kit-ru"\) or run the kit as "npx -y kit-ru@\d+ <command>"/);
+    assert.equal(await read("multi-agent-kit.json"), before);
+    assert.match(run(["locale", "de"], false), /no source of this project has locale "de"; available: ru/);
+    assert.match(run(["locale", "Russian"], false), /locale needs a language code/);
+    assert.match(run(["locale"], false), /usage: multi-agent-kit locale/);
+    await setConfig({ locale: "ru" });
+    assert.match(run(["sync"], false), /locale "ru" of source kit is not installed/);
+    assert.match(run(["enable", "extra"], false), /not installed/);
+    await setConfig({ locale: "ru", sources: [{ path: "../kit", optional: true }, { path: "../private-kit" }] });
+    const output = run(["sync"]);
+    assert.match(output, /locale "ru" of source kit is not installed[\s\S]*using the default language/);
+    assert.match(await read(".claude/skills/guide/SKILL.md"), /English guide/);
+    // A source entry may point at the locale itself: a path relative to the project.
+    await write(base, "elsewhere/multi-agent-kit.source.json", '{ "id": "kit-ru", "localeOf": "kit", "locale": "ru" }');
+    await write(base, "elsewhere/packs/core/skills/guide/SKILL.md", skillFile("guide", "Руководство", "Руководство из другой папки."));
+    await setConfig({ locale: "ru", sources: [{ path: "../kit", locales: { ru: { path: "../elsewhere" } } }, { path: "../private-kit" }] });
+    run(["sync"]);
+    assert.match(await read(".claude/skills/guide/SKILL.md"), /Руководство из другой папки/);
+    assert.equal((await readConfig()).locale, "ru");
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("the locale of a source is found next to the source, not next to the running engine", async () => {
+  // A project whose "cli" runs the engine from one place and whose kit source is a checkout elsewhere:
+  // the Russian edition is the folder inside that checkout.
+  const { base, kit, run, read } = await localeFixture({ locale: "ru" });
+  try {
+    run(["sync"]);
+    assert.match(await read(".claude/skills/guide/SKILL.md"), /Source: kit-ru:core\/skills\/guide\/SKILL\.md/);
+    assert.match(run(["list"]), /kit — public, path \S+\/kit, locale ru from \S+\/kit\/locale-ru\n/);
+    assert.ok(kit);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("engine strings are English by default and Russian under locale ru; journals are read in either", async () => {
+  const { base, project, config } = await fixture();
+  const run = runner(project);
+  const dir = path.join(project, "docs/decisions");
+  const read = (relative) => readFile(path.join(project, relative), "utf8");
+  const setLocale = (locale) => writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify({ ...config, locale, targets: ["codex", "openclaw"] }));
+  try {
+    await write(project, "agent-kit/rules/scoped.mdc", "---\ndescription: Scoped\nglobs: \"*.py\"\n---\n\nPython.\n");
+    await setLocale("ru");
+    run(["sync"]);
+    const russian = await read("AGENTS.md");
+    assert.match(russian, /### Правила[\s\S]*— всегда: Deploy to prod\.example[\s\S]*— для файлов `\*\.py`: Scoped[\s\S]*### Роли субагентов[\s\S]*Файловых субагентов у OpenClaw нет/);
+    assert.match(run(["decisions", "pending"]), /Нет открытых/);
+    run(["decisions", "create", "TASK", "web", "first"]);
+    run(["decisions", "create", "ASK-HUMAN", "web", "first", "--from", "0001-TASK-web-first.md"]);
+    assert.match(await readFile(path.join(dir, "0001-ASK-HUMAN-web-first.md"), "utf8"), /## H-01 \[open\] Что нужно решить или сделать[\s\S]*### История/);
+    assert.match(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), /# Индекс решений[\s\S]*## Открытые задачи/);
+
+    // The same project in English: no "locale" key warns once that the language changed.
+    const { locale: _removed, ...withoutLocale } = { ...config, targets: ["codex", "openclaw"] };
+    await writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify(withoutLocale));
+    assert.match(run(["check"], false), /generated files will switch from Russian to English/);
+    const first = run(["sync"]);
+    assert.equal(first.match(/generated files switched from Russian to English; run "multi-agent-kit locale ru" to keep Russian, or "multi-agent-kit locale en" to confirm English/g).length, 1);
+    assert.doesNotMatch(run(["sync"]), /switched from Russian/);
+    const english = await read("AGENTS.md");
+    assert.doesNotMatch(english.slice(english.indexOf("agent-kit-rules:start")), /[\u0400-\u04FF]/);
+    assert.match(english, /### Rules[\s\S]*— always: Deploy to prod\.example[\s\S]*— for files `\*\.py`: Scoped[\s\S]*### Subagent roles[\s\S]*OpenClaw/);
+    // An explicit choice of English is not warned about.
+    await setLocale("ru");
+    run(["sync"]);
+    await setLocale("en");
+    assert.doesNotMatch(run(["sync"]), /switched from Russian/);
+
+    // The Russian journal is found under English, and new documents are English.
+    const pending = run(["decisions", "pending"]);
+    assert.match(pending, /0001-ASK-HUMAN-web-first\.md/);
+    assert.doesNotMatch(pending, /[\u0400-\u04FF]{4,} ASK-HUMAN/);
+    run(["decisions", "create", "BRD", "web", "second"]);
+    run(["decisions", "create", "TESTS", "web", "second"]);
+    run(["decisions", "create", "ASK-HUMAN", "web", "second", "--from", "0002-BRD-web-second.md"]);
+    for (const file of ["0002-BRD-web-second.md", "0003-TESTS-web-second.md", "0002-ASK-HUMAN-web-second.md"]) {
+      assert.doesNotMatch(await readFile(path.join(dir, file), "utf8"), /[\u0400-\u04FF]/, file);
+    }
+    assert.match(await readFile(path.join(dir, "0002-ASK-HUMAN-web-second.md"), "utf8"), /## H-01 \[open\] What has to be decided or done[\s\S]*### History/);
+    assert.match(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), /# Decisions index[\s\S]*## Open tasks/);
+    // And the English journal under Russian.
+    await setLocale("ru");
+    assert.match(run(["decisions", "pending"]), /0002-ASK-HUMAN-web-second\.md/);
+    await rm(dir, { recursive: true });
+    await setLocale("en");
+    assert.match(run(["decisions", "pending"]), /No open ASK-HUMAN items/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("a project that only has sources without a locale is not warned about the language of their files", async () => {
+  const { base, project, run, setConfig, read } = await localeFixture();
+  try {
+    await write(base, "private-kit/packs/personal/skills/founder/SKILL.md", "---\nname: founder\ndescription: Контекст основателя\n---\n\nСекретные планы.\n");
+    await setConfig({ sources: [{ path: "../private-kit" }], packs: ["personal"], targets: ["claude"] });
+    assert.doesNotMatch(run(["sync"]), /switched|locale/);
+    assert.doesNotMatch(run(["sync"]), /switched|locale/);
+    // Setting a locale no source has is refused by the command, and harmless in the config.
+    assert.match(run(["locale", "ru"], false), /no source of this project has locale "ru"/);
+    await setConfig({ locale: "ru", sources: [{ path: "../private-kit" }], packs: ["personal"], targets: ["claude"] });
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+    assert.match(await read(".claude/skills/founder/SKILL.md"), /Секретные планы/);
+    assert.ok(project);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("locale at a monorepo root sets the subprojects that have no key of their own", async () => {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-locale-mono-"));
+  const run = runner(base);
+  const localeOf = async (relative) => JSON.parse(await readFile(path.join(base, relative, "multi-agent-kit.json"), "utf8")).locale;
+  try {
+    await write(base, "kit/multi-agent-kit.source.json", '{ "id": "kit", "locales": { "ru": { "path": "ru" } } }');
+    await write(base, "kit/packs/core/skills/guide/SKILL.md", skillFile("guide", "Guide", "English."));
+    await write(base, "kit/ru/multi-agent-kit.source.json", '{ "id": "kit-ru", "localeOf": "kit", "locale": "ru" }');
+    await write(base, "kit/ru/packs/core/skills/guide/SKILL.md", skillFile("guide", "Руководство", "По-русски."));
+    await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", targets: ["claude"], sources: [{ path: "kit" }], packs: ["core"], subprojects: ["web", "api"] }));
+    await write(base, "web/multi-agent-kit.json", JSON.stringify({ name: "web", targets: ["cursor"], sources: [{ path: "../kit" }], packs: ["core"], local: "agent-kit" }));
+    await write(base, "api/multi-agent-kit.json", JSON.stringify({ name: "api", locale: "en", targets: ["cursor"], sources: [{ path: "../kit" }], packs: ["core"], local: "agent-kit" }));
+    for (const sub of ["web", "api"]) await write(base, `${sub}/agent-kit/rules/${sub}-own.mdc`, "---\ndescription: Own\nalwaysApply: true\n---\n\nOwn.\n");
+    const output = run(["locale", "ru"]);
+    assert.match(output, /locale set to "ru" in multi-agent-kit\.json, web\/multi-agent-kit\.json/);
+    assert.deepEqual([await localeOf("."), await localeOf("web"), await localeOf("api")], ["ru", "ru", "en"]);
+    assert.match(await readFile(path.join(base, "web/.cursor/skills/guide/SKILL.md"), "utf8"), /По-русски/);
+    assert.match(await readFile(path.join(base, "api/.cursor/skills/guide/SKILL.md"), "utf8"), /English\./);
+    run(["check"]);
+    run(["locale", "none"]);
+    assert.deepEqual([await localeOf("."), await localeOf("web"), await localeOf("api")], [undefined, undefined, undefined]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("add in an empty folder is English with the kit and Russian with --locale or the locale package", async () => {
+  const english = await emptyProject(cli);
+  const flagged = await emptyProject(cli);
+  const viaPackage = await emptyProject();
+  const major = bundledVersion.split(".")[0];
+  try {
+    const output = english.run(["add", "exothinking"]);
+    assert.match(output, /created multi-agent-kit\.json for project \(targets: cursor, claude, codex\)/);
+    assert.deepEqual(await english.config(), {
+      name: "project", targets: ["cursor", "claude", "codex"], sources: ["multi-agent-kit"], packs: [],
+      cli: `npx -y multi-agent-kit@${major}`, include: ["mak:thinking/skills/exothinking"],
+    });
+    const skill = await english.read(".claude/skills/exothinking/SKILL.md");
+    assert.match(skill, /Source: mak:thinking\/skills\/exothinking\/SKILL\.md/);
+    assert.doesNotMatch(skill, /[\u0400-\u04FF]/);
+    // A Russian-only skill is not installed silently in another language, and nothing is left behind.
+    const refused = await emptyProject(cli);
+    assert.match(refused.run(["add", "seogeo"], false), /"seogeo" exists only in locale "ru": run "multi-agent-kit locale ru"/);
+    assert.deepEqual(await readdir(refused.project), []);
+    await rm(refused.base, { recursive: true });
+    // In a project that is already English, --locale switches it and adds the skill in one sync.
+    const switched = english.run(["add", "seogeo", "--locale", "ru"]);
+    assert.match(switched, /enabled mak:growth\/skills\/seogeo/);
+    assert.equal((await english.config()).locale, "ru");
+    assert.equal((await english.config()).cli, `npx -y multi-agent-kit-ru@${major}`);
+    assert.match(await english.read(".claude/skills/exothinking/SKILL.md"), /Source: mak-ru:thinking\/skills\/exothinking\/SKILL\.md/);
+    english.run(["check", "--strict"]);
+    english.run(["remove", "seogeo"]);
+    english.run(["locale", "en"]);
+    assert.equal((await english.config()).cli, `npx -y multi-agent-kit@${major}`);
+
+    assert.match(flagged.run(["add", "seogeo", "--locale", "ru"]), /locale: ru/);
+    viaPackage.run(["add", "seogeo"]);
+    assert.deepEqual(await flagged.config(), await viaPackage.config());
+    assert.equal((await flagged.config()).locale, "ru");
+    assert.match(await flagged.read(".agents/skills/seogeo/SKILL.md"), /Source: mak-ru:growth\/skills\/seogeo\/SKILL\.md/);
+    assert.match(flagged.run(["add", "x", "--locale", "Русский"], false), /--locale needs a language code/);
+    // The locale package as a command respects a config that chose English.
+    const chosen = await emptyProject();
+    await write(chosen.project, "multi-agent-kit.json", JSON.stringify({ name: "chosen", locale: "en", targets: ["claude"], sources: ["multi-agent-kit"], packs: [] }));
+    chosen.run(["add", "exothinking"]);
+    assert.doesNotMatch(await chosen.read(".claude/skills/exothinking/SKILL.md"), /[\u0400-\u04FF]/);
+    await rm(chosen.base, { recursive: true });
+  } finally {
+    for (const { base } of [english, flagged, viaPackage]) await rm(base, { recursive: true });
+  }
+});
+
+test("create, init and new-kit are English by default and take the templates of the locale with --locale", async () => {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-create-locale-"));
+  const run = runner(base);
+  try {
+    run(["create", "en-app", "--no-git"]);
+    const project = path.join(base, "en-app");
+    const config = JSON.parse(await readFile(path.join(project, "multi-agent-kit.json"), "utf8"));
+    assert.equal(config.locale, undefined);
+    assert.deepEqual(config.packs, ["core", "development", "thinking"]);
+    for (const file of ["AGENTS.md", "workspace/README.md", ".claude/skills/adr/SKILL.md", ".claude/agents/web-subagent.md", "workspace/agent-kit/context/project.md", "workspace/docs/decisions/ACTIVE.md"]) {
+      assert.doesNotMatch(await readFile(path.join(project, file), "utf8"), /[\u0400-\u04FF]/, file);
+    }
+    assert.match(await readFile(path.join(project, ".claude/rules/agent-kit-workflow.md"), "utf8"), /Language of the kit[\s\S]*locale ru/);
+    runner(project)(["check"]);
+
+    run(["create", "ru-app", "--no-git", "--locale", "ru"]);
+    const russian = path.join(base, "ru-app");
+    const russianConfig = JSON.parse(await readFile(path.join(russian, "multi-agent-kit.json"), "utf8"));
+    assert.equal(russianConfig.locale, "ru");
+    assert.ok(russianConfig.packs.includes("product"));
+    assert.match(await readFile(path.join(russian, "package.json"), "utf8"), /"multi-agent-kit-ru": "\^\d+\.\d+\.\d+"/);
+    assert.match(await readFile(path.join(russian, "workspace/agent-kit/context/project.md"), "utf8"), /[\u0400-\u04FF]/);
+    assert.match(await readFile(path.join(russian, ".claude/skills/nudge/SKILL.md"), "utf8"), /Source: mak-ru:product\/skills\/nudge\/SKILL\.md/);
+    runner(russian)(["check"]);
+
+    run(["new-kit", "ru-kit", "--no-git", "--locale", "ru"]);
+    assert.match(await readFile(path.join(base, "ru-kit/packs/team/skills/team-conventions/SKILL.md"), "utf8"), /Как мы работаем/);
+    assert.deepEqual(JSON.parse(await readFile(path.join(base, "ru-kit/multi-agent-kit.source.json"), "utf8")), { id: "ru-kit", private: true });
+
+    await write(base, "plain/package.json", '{ "name": "plain" }');
+    runner(path.join(base, "plain"))(["init", "--locale", "ru"]);
+    assert.equal(JSON.parse(await readFile(path.join(base, "plain/multi-agent-kit.json"), "utf8")).locale, "ru");
+    run(["create", "bad", "--locale", "russian"], false);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("lint keeps translations in step by version and checks a locale source against its original", async () => {
+  const { base, kit, kitRu } = await localeFixture();
+  const run = runner(base);
+  const setVersion = async (file, version) => writeFile(file, (await readFile(file, "utf8")).replace(/version: "[^"]+"/, `version: "${version}"`));
+  const englishGuide = path.join(kit, "packs/core/skills/guide/SKILL.md");
+  const russianGuide = path.join(kitRu, "packs/core/skills/guide/SKILL.md");
+  try {
+    // A translation has the same files as its original.
+    await rm(path.join(kit, "packs/core/skills/guide/references/english-only.md"));
+    // Now the fixture is clean; the locale lint lists what is not translated without counting it.
+    assert.match(run(["lint", "kit"]), /0 errors, 0 warnings/);
+    const clean = run(["lint", "kit/locale-ru"]);
+    assert.match(clean, /info\s+kit\/locale-ru\/packs\/core: no ru translation, the English item is used: skills\/plain, rules\/tone/);
+    assert.match(clean, /0 errors, 0 warnings/);
+
+    // PATCH does not count; a newer Russian MINOR means the translation is behind.
+    await setVersion(russianGuide, "1.0.3");
+    assert.match(run(["lint", "kit", "--strict-translations"]), /0 errors, 0 warnings/);
+    await setVersion(russianGuide, "1.1.0");
+    for (const directory of ["kit", "kit/locale-ru"]) {
+      const behind = run(["lint", directory]);
+      assert.match(behind, /warning\s+kit\/packs\/core\/skills\/guide\/SKILL\.md: guide: translation is behind \(ru 1\.1, en 1\.0\); update .*packs\/core\/skills\/guide/, directory);
+      assert.match(behind, /0 errors, 1 warnings/);
+    }
+    assert.match(run(["lint", "kit", "--strict-translations"], false), /error\s+.*translation is behind[\s\S]*1 errors, 0 warnings/);
+    await setVersion(englishGuide, "1.2.0");
+    assert.match(run(["lint", "kit", "--strict-translations"]), /warning\s+.*the English text is ahead of its source \(en 1\.2, ru 1\.1\)[\s\S]*0 errors, 1 warnings/);
+    await setVersion(englishGuide, "1.1.0");
+    // A skill without a version, or with a malformed one, in a source that has locales.
+    await write(kit, "packs/core/skills/plain/SKILL.md", "---\nname: plain\ndescription: Not translated\n---\n\nPlain.\n");
+    assert.match(run(["lint", "kit"]), /warning\s+kit\/packs\/core\/skills\/plain\/SKILL\.md: no version: add metadata\.version/);
+    await write(kit, "packs/core/skills/plain/SKILL.md", skillFile("plain", "Not translated", "Plain.", "two"));
+    assert.match(run(["lint", "kit"]), /metadata\.version "two" must look like "1\.2\.0"/);
+    await write(kit, "packs/core/skills/plain/SKILL.md", skillFile("plain", "Not translated", "Plain."));
+    assert.match(run(["lint", "kit"]), /0 errors, 0 warnings/);
+
+    // A locale source: the same files, the same name, no external skills, links with real anchors.
+    await write(kitRu, "packs/core/skills/guide/references/extra.md", "Лишний файл.\n");
+    assert.match(run(["lint", "kit/locale-ru"], false), /error\s+kit\/locale-ru\/packs\/core\/skills\/guide: the file list differs from the original core\/skills\/guide/);
+    await rm(path.join(kitRu, "packs/core/skills/guide/references/extra.md"));
+    await write(kitRu, "packs/core/pack.json", '{ "external": [{ "git": "https://example.org/x", "skill": "skills/x", "as": "x" }] }');
+    assert.match(run(["lint", "kit/locale-ru"], false), /error\s+kit\/locale-ru\/packs\/core\/pack\.json: a locale pack may not declare "external"/);
+    await write(kitRu, "packs/core/pack.json", '{ "description": "Ядро" }');
+    await write(kitRu, "packs/core/skills/guide/SKILL.md", skillFile("guide", "Руководство", "См. [заметки](references/notes.md#notes).", "1.1.0"));
+    assert.match(run(["lint", "kit/locale-ru"], false), /error\s+.*link references\/notes\.md#notes: no heading for #notes/);
+    await write(kitRu, "packs/core/skills/guide/SKILL.md", skillFile("guide", "Руководство", "См. [заметки](references/notes.md#заметки).", "1.1.0"));
+    assert.match(run(["lint", "kit/locale-ru"]), /0 errors, 0 warnings/);
+    await write(kitRu, "packs/core/skills/guide/SKILL.md", skillFile("guidebook", "Руководство", "Текст.", "1.1.0"));
+    assert.match(run(["lint", "kit/locale-ru"], false), /error\s+.*guide\/SKILL\.md/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("the bundled kit: English packs and templates carry no Cyrillic, both editions are in step", async () => {
+  const repository = path.dirname(path.dirname(cli));
+  const run = runner(repository);
+  const cyrillic = [];
+  const walk = async (directory) => {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) await walk(absolute);
+      else if (/\.(md|mdc|json|yml|toml)$/.test(entry.name) && /[\u0400-\u04FF]/.test(await readFile(absolute, "utf8"))) cyrillic.push(path.relative(repository, absolute));
+    }
+  };
+  for (const folder of ["packs", "template", "kit-template", "src", "bin"]) await walk(path.join(repository, folder));
+  // The message table of the engine is the one place where Russian lives outside the locale package.
+  assert.deepEqual(cyrillic, []);
+  assert.match(run(["lint", "packs", "--strict-translations"]), /0 errors, 0 warnings/);
+  assert.match(run(["lint", "multi-agent-kit-ru", "--strict-translations"]), /0 errors, 0 warnings/);
+  const kitPackage = JSON.parse(await readFile(path.join(repository, "package.json"), "utf8"));
+  const localePackage = JSON.parse(await readFile(path.join(repository, "multi-agent-kit-ru/package.json"), "utf8"));
+  assert.ok(!kitPackage.files.some((entry) => entry.startsWith("multi-agent-kit-ru")), "the Russian edition is a package of its own");
+  assert.equal(localePackage.version, kitPackage.version);
+  assert.equal(localePackage.dependencies["multi-agent-kit"], `^${kitPackage.version}`);
+  assert.deepEqual(JSON.parse(await readFile(path.join(repository, "multi-agent-kit.source.json"), "utf8")).locales, { ru: { package: "multi-agent-kit-ru", path: "multi-agent-kit-ru" } });
+  // Every Russian skill and every English one has a version.
+  for (const root of ["packs", "multi-agent-kit-ru/packs"]) {
+    for (const pack of await readdir(path.join(repository, root))) {
+      for (const name of await readdir(path.join(repository, root, pack, "skills")).catch(() => [])) {
+        const file = path.join(repository, root, pack, "skills", name, "SKILL.md");
+        assert.match(await readFile(file, "utf8"), /^metadata:\n {2}version: "\d+\.\d+\.\d+"$/m, file);
+      }
+    }
+  }
+});
+
+test("the design pack keeps its external skills in the base pack under a locale", async () => {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-locale-external-"));
+  const git = (await upstreamRepository(base)).directory;
+  const run = runner(path.join(base, "project"));
+  try {
+    await write(base, "kit/multi-agent-kit.source.json", '{ "id": "kit", "locales": { "ru": { "path": "ru" } } }');
+    await write(base, "kit/packs/design/pack.json", JSON.stringify({ description: "Design", external: [{ git, skill: "skills/alpha", as: "alpha" }] }));
+    await write(base, "kit/packs/design/skills/design/SKILL.md", skillFile("design", "Router", "See [alpha](../alpha/SKILL.md)."));
+    await write(base, "kit/ru/multi-agent-kit.source.json", '{ "id": "kit-ru", "localeOf": "kit", "locale": "ru" }');
+    await write(base, "kit/ru/packs/design/pack.json", '{ "description": "Дизайн" }');
+    await write(base, "kit/ru/packs/design/skills/design/SKILL.md", skillFile("design", "Маршрутизатор", "См. [alpha](../alpha/SKILL.md)."));
+    await write(base, "project/multi-agent-kit.json", JSON.stringify({ name: "demo", locale: "ru", targets: ["claude"], sources: [{ path: "../kit" }], packs: ["design"] }));
+    spawnSync("git", ["init", "-q"], { cwd: path.join(base, "project") });
+    run(["sync"]);
+    const read = (relative) => readFile(path.join(base, "project", relative), "utf8");
+    assert.match(await read(".claude/skills/design/SKILL.md"), /Маршрутизатор[\s\S]*Source: kit-ru:design\/skills\/design\/SKILL\.md/);
+    await access(path.join(base, "project/.claude/skills/alpha/SKILL.md"));
+    assert.match(run(["list"]), /\[x\] design — Дизайн/);
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+    run(["check", "--strict"]);
+    assert.match(runner(base)(["lint", "kit"]), /0 errors/);
+    assert.match(runner(base)(["lint", "kit/ru"]), /0 errors/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("Codex gets the headers of a URL MCP server: a bearer token from the environment and other headers", async () => {
+  const { base, project, config } = await fixture();
+  const run = runner(project);
+  try {
+    await write(project, "agent-kit/mcp/remote.json", JSON.stringify({ mcpServers: {
+      hosted: { url: "https://mcp.example/mcp", headers: { Authorization: "Bearer ${HOSTED_TOKEN}", "X-Workspace": "${WORKSPACE_ID}", "X-Client": "kit" } },
+      plain: { url: "https://plain.example/mcp" },
+    } }));
+    await writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify({ ...config, targets: ["codex", "claude"] }));
+    run(["sync"]);
+    const toml = await readFile(path.join(project, ".codex/config.toml"), "utf8");
+    assert.match(toml, /\[mcp_servers\."hosted"\]\nurl = "https:\/\/mcp\.example\/mcp"\nbearer_token_env_var = "HOSTED_TOKEN"\nhttp_headers = \{ "X-Client" = "kit" \}\nenv_http_headers = \{ "X-Workspace" = "WORKSPACE_ID" \}\n/);
+    assert.match(toml, /\[mcp_servers\."plain"\]\nurl = "https:\/\/plain\.example\/mcp"\n(\n|$)/);
+    assert.match(toml, /\[mcp_servers\."memory"\]\nurl = "http:\/\/127\.0\.0\.1:1\/mcp"\n/);
+    // The other tools keep the headers as they were written.
+    assert.deepEqual(JSON.parse(await readFile(path.join(project, ".mcp.json"), "utf8")).mcpServers.hosted.headers, { Authorization: "Bearer ${HOSTED_TOKEN}", "X-Workspace": "${WORKSPACE_ID}", "X-Client": "kit" });
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});

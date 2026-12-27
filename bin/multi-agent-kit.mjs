@@ -166,6 +166,8 @@ const reportSynced = (synced) => {
   for (const entry of synced || []) reportExternal(entry.result, entry.label ? `${entry.label}: ` : "");
 };
 
+const LANGUAGE_SWITCHED = 'generated files switched from Russian to English; run "multi-agent-kit locale ru" to keep Russian, or "multi-agent-kit locale en" to confirm English';
+
 // Syncs or checks one project and prints its report; returns false when something needs attention.
 async function syncProject(root, label, { check, update, takeOver, strict = false, quiet = false }) {
   const warn = quiet ? () => {} : console.warn;
@@ -173,7 +175,7 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
   const adoption = { adopted: [], skipped: [] };
   if (!check && result.config.autoAdopt && result.discovered.length) {
     Object.assign(adoption, await adoptNew(root, { to: result.config.autoAdopt }));
-    result = { ...await sync(root, { check, takeOver, warn }), externalEvents: result.externalEvents };
+    result = { ...await sync(root, { check, takeOver, warn }), externalEvents: result.externalEvents, languageSwitched: result.languageSwitched };
   }
   if (quiet) {
     // One line, and only when something happened.
@@ -183,6 +185,7 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
     for (const event of result.externalEvents) if (event.line) console.log(`${label}multi-agent-kit: external skill ${event.line}`);
     if (result.changed.length || result.stale.length) parts.push(`${result.changed.length} files updated, ${result.stale.length} removed`);
     if (result.gitHooks.length) parts.push(`git hooks ${result.gitHooks.join(", ")} installed`);
+    if (result.languageSwitched) parts.push(LANGUAGE_SWITCHED);
     if (result.discovered.length) {
       parts.push(`${result.discovered.length} item(s) added by hand: ${result.discovered.map((item) => item.id).join(", ")}; move them with "${result.config.cli} adopt --new"`);
     }
@@ -191,6 +194,7 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
   }
   reportAdoption(adoption);
   if (result.takenOver.length && !check) console.log(`${label}took over ${result.takenOver.length} hand-made copies that equal their source`);
+  if (result.languageSwitched && !check) console.warn(`${label}${LANGUAGE_SWITCHED}`);
   reportDiscovered(result.discovered, result.config);
   for (const shadow of result.shadows) console.log(`${label}overrides ${shadow.id}: ${shadow.by} replaces ${shadow.from}`);
   for (const note of result.hookNotes) console.log(`${label}${note}`);
@@ -209,6 +213,7 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
     if (result.changed.length || result.stale.length) {
       problems.push(`agent files are out of date: ${[...result.changed, ...result.stale].join(", ")}`);
       problems.push(`run "multi-agent-kit sync"; if you edited a generated file by hand, run "multi-agent-kit adopt <file>" first`);
+      if (result.languageSwitched) problems.push(LANGUAGE_SWITCHED.replace("switched", "will switch"));
     }
     if (strict && result.discovered.length) {
       problems.push(`items added by hand are not in any layer: ${result.discovered.map((item) => item.id).join(", ")}; run "multi-agent-kit adopt --new"`);

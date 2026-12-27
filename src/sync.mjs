@@ -484,6 +484,22 @@ export async function plan(root, options = {}) {
         if (server.env && typeof server.env === "object") {
           toml.push("env = { " + Object.entries(server.env).map(([key, value]) => `${key} = "${escapeToml(value)}"`).join(", ") + " }");
         }
+        if (server.url && server.headers && typeof server.headers === "object") {
+          // Codex takes headers of a URL server in three keys: a bearer token read from the environment,
+          // headers whose whole value is an environment variable, and literal headers.
+          const literal = [];
+          const fromEnv = [];
+          for (const [key, value] of Object.entries(server.headers)) {
+            const text = String(value);
+            const bearer = key.toLowerCase() === "authorization" && text.match(/^Bearer \$\{([A-Za-z_][A-Za-z0-9_]*)\}$/);
+            const variable = text.match(/^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/);
+            if (bearer) toml.push(`bearer_token_env_var = "${bearer[1]}"`);
+            else if (variable) fromEnv.push(`"${escapeToml(key)}" = "${variable[1]}"`);
+            else literal.push(`"${escapeToml(key)}" = "${escapeToml(text)}"`);
+          }
+          if (literal.length) toml.push(`http_headers = { ${literal.join(", ")} }`);
+          if (fromEnv.length) toml.push(`env_http_headers = { ${fromEnv.join(", ")} }`);
+        }
       }
       emit(".codex/config.toml", `${toml.join("\n")}\n`, mcpMeta);
     }
@@ -907,9 +923,16 @@ export async function sync(root, { check = false, update = false, takeOver = fal
   const changed = [];
   const conflicts = [];
   const takenOver = [];
+  // A project that updates the kit without a "locale" key gets English where it had Russian: said
+  // once, with both ways out (ADR-0010, section 5.2). No state: after the rewrite it is false.
+  let languageSwitched = false;
+  const cyrillic = /[\u0400-\u04FF]/;
   for (const [relative, output] of outputs) {
     const destination = path.join(root, relative);
     const present = await exists(destination);
+    if (present && !config.locale && !languageSwitched && !output.verbatim && isMarkdown(relative) && !cyrillic.test(output.content)) {
+      languageSwitched = cyrillic.test(await readFile(destination, "utf8"));
+    }
     const same = present && (output.verbatim
       ? (await readFile(destination)).equals(output.content) && (!output.executable || Boolean((await stat(destination)).mode & 0o111))
       : await readFile(destination, "utf8") === output.content);
@@ -965,7 +988,7 @@ export async function sync(root, { check = false, update = false, takeOver = fal
   const lockOnDisk = await exists(path.join(root, LOCK_FILE)) ? await readFile(path.join(root, LOCK_FILE), "utf8") : null;
   if (publicLock !== lockOnDisk) (publicLock === null ? stale : changed).push(LOCK_FILE);
   const externalEvents = externalReport(result.externalSkills, changed, stale);
-  const report = { ...result, changed, stale, trackedPrivate, takenOver, discovered, hookNotes, externalEvents, gitHooks: [] };
+  const report = { ...result, changed, stale, trackedPrivate, takenOver, discovered, hookNotes, externalEvents, languageSwitched, gitHooks: [] };
 
   if (check) return { ...report, written: false };
 
