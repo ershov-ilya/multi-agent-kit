@@ -23,6 +23,9 @@ const HELP = `multi-agent-kit ${ownPackage.version}
 Usage:
   multi-agent-kit sync [--check] [--update] [--take-over] [--quiet]
                                               generate agent files from multi-agent-kit.json;
+                                              --update fetches git sources and moves external skills
+                                              (pack.json "external") to the head of their branch; without
+                                              it they stay on the commit in multi-agent-kit.lock.json;
                                               --take-over adopts hand-made copies equal to their source;
                                               --quiet prints one line only when something changed and
                                               never fails (for hooks)
@@ -95,7 +98,8 @@ function printCatalog({ sources, packs, entries }, discovered, { enabledOnly, lo
       if (enabledOnly && !pack.enabled && !items.length) continue;
       console.log(`  [${pack.enabled ? "x" : " "}] ${pack.name}${pack.description ? ` — ${truncate(pack.description, 90)}` : ""}`);
       for (const entry of items) {
-        const note = entry.status === "overridden" ? ` (replaced by ${entry.overriddenBy})` : "";
+        const origin = entry.external ? ` [external: ${entry.external.repository}${entry.external.sha ? ` @${entry.external.sha.slice(0, 7)}` : ""}${entry.external.commit ? "" : ", not committed"}${entry.external.named ? "" : ", name known after the first sync"}]` : "";
+        const note = `${origin}${entry.status === "overridden" ? ` (replaced by ${entry.overriddenBy})` : ""}`;
         const description = long && entry.description ? ` — ${truncate(entry.description, 110)}` : "";
         console.log(`        ${mark[entry.status]} ${entry.id}${note}${description}`);
       }
@@ -135,6 +139,19 @@ function reportAdoption({ adopted, skipped }) {
   for (const item of skipped) console.log(`skipped  ${item.id}: ${item.reason}`);
 }
 
+// External skills (RFC-0007) that were installed or moved to another commit in this run, with what a
+// person should know about the third-party files that came with them.
+function reportExternal(result, label = "") {
+  for (const event of result.externalEvents) {
+    console.log(`${label}external skill ${event.line ?? `${event.name}: installed from ${event.repository} at ${event.to.slice(0, 7)} (${event.label})`}`);
+    for (const warning of event.warnings) console.warn(`${label}warning: external skill ${event.name}: ${warning}`);
+  }
+}
+
+const reportSynced = (synced) => {
+  for (const entry of synced || []) reportExternal(entry.result, entry.label ? `${entry.label}: ` : "");
+};
+
 // Syncs or checks one project and prints its report; returns false when something needs attention.
 async function syncProject(root, label, { check, update, takeOver, strict = false, quiet = false }) {
   const warn = quiet ? () => {} : console.warn;
@@ -142,12 +159,14 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
   const adoption = { adopted: [], skipped: [] };
   if (!check && result.config.autoAdopt && result.discovered.length) {
     Object.assign(adoption, await adoptNew(root, { to: result.config.autoAdopt }));
-    result = await sync(root, { check, takeOver, warn });
+    result = { ...await sync(root, { check, takeOver, warn }), externalEvents: result.externalEvents };
   }
   if (quiet) {
     // One line, and only when something happened.
     const parts = [];
     if (adoption.adopted.length) parts.push(`adopted ${adoption.adopted.map((item) => item.id).join(", ")}`);
+    // The only signal that new third-party text has entered the project (RFC-0007).
+    for (const event of result.externalEvents) if (event.line) console.log(`${label}multi-agent-kit: external skill ${event.line}`);
     if (result.changed.length || result.stale.length) parts.push(`${result.changed.length} files updated, ${result.stale.length} removed`);
     if (result.gitHooks.length) parts.push(`git hooks ${result.gitHooks.join(", ")} installed`);
     if (result.discovered.length) {
@@ -161,6 +180,8 @@ async function syncProject(root, label, { check, update, takeOver, strict = fals
   reportDiscovered(result.discovered, result.config);
   for (const shadow of result.shadows) console.log(`${label}overrides ${shadow.id}: ${shadow.by} replaces ${shadow.from}`);
   for (const note of result.hookNotes) console.log(`${label}${note}`);
+  for (const note of result.externalNotes) console.log(`${label}${note}`);
+  if (!check) reportExternal(result, label);
   // One warning per source item, not per generated copy.
   const broken = new Map();
   for (const link of result.brokenLinks) if (!broken.has(`${link.label} ${link.link}`)) broken.set(`${link.label} ${link.link}`, link);
@@ -242,8 +263,9 @@ async function main() {
       try {
         if (fromHook && await editedOutsideLayers(root)) return;
         const projects = await projectsOf(root);
-        // No network at session start: git sources are not fetched.
-        for (const project of projects) await syncProject(project, labelFor(root, project, projects.length > 1), { check: false, update: false, takeOver: false, quiet: true });
+        // No network at session start: hooks never pass --update, so git sources are not fetched and
+        // external skills stay on their pinned commits.
+        for (const project of projects) await syncProject(project, labelFor(root, project, projects.length > 1), { check: false, update, takeOver: false, quiet: true });
       } catch (error) {
         console.error(`multi-agent-kit: ${error.message}`);
       }
@@ -320,6 +342,7 @@ async function main() {
     const result = await add(root, args, { targets });
     if (result.created) console.log(`created ${CONFIG_FILE} for ${result.config.name} (targets: ${result.config.targets.join(", ")})`);
     console.log(result.message);
+    reportSynced(result.synced);
     if (result.created) {
       console.log(`installed into: ${result.places.join(", ") || "nothing to generate for these targets"}`);
       console.log(`see what else is available: ${result.cli} list --long`);
@@ -336,6 +359,7 @@ async function main() {
     if (!args.length) throw new Error(`${command} needs at least one pack or item, see "multi-agent-kit list"`);
     const result = await (command === "enable" ? enable : disable)(root, args);
     console.log(result.message);
+    reportSynced(result.synced);
     return;
   }
 
@@ -345,8 +369,8 @@ async function main() {
     if (args.length !== 1) throw new Error("delete needs one item, see \"multi-agent-kit list\"");
     const result = await remove(root, args[0], { yes });
     for (const action of result.actions) {
-      const verb = action.type === "exclude" ? "" : action.type === "delete-source" ? "delete source " : "delete copy   ";
-      console.log(`${result.dryRun ? "would " : ""}${verb}${action.label}${action.target ? ` (${path.relative(root, action.target) || action.target})` : ""}`);
+      const verb = action.type === "exclude" ? "" : action.type === "delete-source" ? "delete source " : action.type === "delete-external" ? "remove external " : "delete copy   ";
+      console.log(`${result.dryRun ? "would " : ""}${verb}${action.label}${action.packFile ? ` (${path.relative(root, action.packFile) || action.packFile})` : ""}${action.target ? ` (${path.relative(root, action.target) || action.target})` : ""}`);
     }
     const shared = result.actions.filter((action) => action.shared);
     if (shared.length) {

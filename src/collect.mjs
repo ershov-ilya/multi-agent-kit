@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { CONFIG_FILE, loadConfig } from "./config.mjs";
+import { externalItems, externalSession, nameConflicts, validateExternal } from "./external.mjs";
 import { exists, filesRecursively, isDirectory, subdirectories, toPosix } from "./util.mjs";
 
 // pack.json may hold defaults for {{vars.*}}: the project's multi-agent-kit.json overrides them.
@@ -12,6 +13,7 @@ export async function packMeta(directory) {
     !meta.aliases.every((name) => typeof name === "string" && /^[a-z0-9][a-z0-9-]*$/.test(name)))) {
     throw new Error(`${file}: aliases must be an array of pack names`);
   }
+  validateExternal(meta.external, file);
   return { ...meta, vars: meta.vars || {} };
 }
 
@@ -113,8 +115,20 @@ export async function subprojectLayers(root, config, warn = console.warn) {
 
 // Later layers win: packs follow source order, then config order; single includes, subprojects and
 // the local layer come last.
-export async function collect(root, config, sources, { warn = console.warn } = {}) {
+export async function collect(root, config, sources, { warn = console.warn, update = false, check = false } = {}) {
   const packs = await indexPacks(sources);
+  const session = await externalSession(root, { update, check, warn });
+  // A pack's own skills and its external ones (RFC-0007) are one list; a name may be taken only once.
+  const packItems = async (pack, wanted) => {
+    const origin = packOrigin(pack);
+    const own = await layerItems(pack.directory, origin);
+    const external = await externalItems(pack, origin, session, wanted);
+    const conflicts = nameConflicts(origin.label, own.filter((item) => item.kind === "skills").map((item) => item.name),
+      external.map((item) => ({ name: item.name, entry: item.external.entry })));
+    if (conflicts.length) throw new Error(conflicts.join("\n"));
+    return [...own, ...external];
+  };
+  const excludedName = (name) => excluded({ id: `skills/${name}`, name }, config.exclude);
   // Keep the last occurrence in config order when both names select the same pack.
   const selected = config.packs.map((reference) => findPack(packs, reference))
     .filter((pack, index, all) => all.lastIndexOf(pack) === index)
@@ -138,7 +152,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
   const layers = await subprojectLayers(root, config, warn);
   for (const pack of selected) {
     Object.assign(defaults, pack.meta.vars);
-    for (const item of await layerItems(pack.directory, packOrigin(pack))) {
+    for (const item of await packItems(pack, (name) => !excludedName(name))) {
       if (!excluded(item, config.exclude)) put(item);
     }
   }
@@ -146,7 +160,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
     const match = reference.match(/^(.+?)\/(skills|agents|commands|rules|context|mcp)\/(.+)$/);
     if (!match) throw new Error(`Include must look like pack/kind/name: ${reference}`);
     const pack = findPack(packs, match[1]);
-    const item = (await layerItems(pack.directory, packOrigin(pack))).find((candidate) => candidate.id === `${match[2]}/${match[3]}`);
+    const item = (await packItems(pack, (name) => match[2] === "skills" && name === match[3])).find((candidate) => candidate.id === `${match[2]}/${match[3]}`);
     if (!item) throw new Error(`Include not found: ${reference}`);
     Object.assign(defaults, pack.meta.vars);
     put(item);
@@ -169,7 +183,7 @@ export async function collect(root, config, sources, { warn = console.warn } = {
     if (!await isDirectory(localRoot)) throw new Error(`Local layer not found: ${config.local}`);
     for (const item of await layerItems(localRoot, localOrigin(root, config))) put(item);
   }
-  return { items, shadows, defaults, layers };
+  return { items, shadows, defaults, layers, externals: [...session.records.values()], externalNotes: session.notes, locks: session.locks };
 }
 
 export const packOrigin = (pack) => ({
@@ -186,5 +200,7 @@ export function localOrigin(root, config) {
 }
 
 export function fileLabel(item, file) {
+  // An external file names the pack and its first-party source; the commit lives only in the lock.
+  if (item.external) return `${item.origin.label} ← ${file.upstream}`;
   return `${item.origin.label}/${item.kind}/${file.relative}`;
 }

@@ -14,6 +14,16 @@ export async function adopt(root, files) {
       results.push({ file: relative, status: "error", message: "not a generated file" });
       continue;
     }
+    if (output.external) {
+      const { item } = output.origin;
+      results.push({
+        file: relative,
+        status: "error",
+        message: `${item.name} is an external skill of ${item.origin.label} (${item.external.repository}): its text belongs to the first-party source and "sync --update" would replace an edit.`
+          + ` To change it, override it: put your own skills/${item.name}/ into the local layer`,
+      });
+      continue;
+    }
     const present = await exists(path.join(root, relative));
     const actual = present ? await readFile(path.join(root, relative), output.verbatim ? undefined : "utf8") : null;
     if (actual === null || (output.verbatim ? actual.equals(output.content) : actual === output.content)) {

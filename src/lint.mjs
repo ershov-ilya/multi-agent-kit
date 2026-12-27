@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { KINDS, layerItems, packMeta } from "./collect.mjs";
+import { nameConflicts } from "./external.mjs";
 import { SKILLS_MANIFEST, manifestProblems, sourceRootOf } from "./skills-manifest.mjs";
 import { exists, isDirectory, isMarkdown, parseFrontmatter, subdirectories, toPosix } from "./util.mjs";
 
@@ -51,14 +52,31 @@ export async function lint(directory, { deny = [] } = {}) {
   }
   // Skills from every pack end up side by side in skills/, so links to sibling skills resolve after sync.
   const skillNames = new Set();
-  for (const layer of allLayers) for (const name of await subdirectories(path.join(layer.root, "skills"))) skillNames.add(name);
+  // pack.json is read once per layer; a broken one is a problem of that pack, not a crash of the run.
+  const metas = new Map();
+  for (const layer of allLayers) {
+    const own = await subdirectories(path.join(layer.root, "skills"));
+    for (const name of own) skillNames.add(name);
+    try {
+      metas.set(layer, await packMeta(layer.root));
+    } catch (error) {
+      metas.set(layer, { vars: {} });
+      report("error", path.join(layer.root, "pack.json"), error.message.replace(/^.*pack\.json: /, ""));
+      continue;
+    }
+    // External skills (RFC-0007) land next to the own ones. lint never asks the network, so it knows the
+    // name of an external skill only from "as": a link to it and a name clash are checked only then.
+    const named = (metas.get(layer).external || []).filter((entry) => entry.as).map((entry) => ({ name: entry.as, entry }));
+    for (const { name } of named) skillNames.add(name);
+    for (const problem of nameConflicts(layer.name, own, named)) report("error", path.join(layer.root, "pack.json"), problem);
+  }
   const siblingSkill = (target) => {
     const match = target.match(/^(?:\.\.\/)+([a-z0-9-]+)\/SKILL\.md$/);
     return match && skillNames.has(match[1]);
   };
 
   for (const layer of allLayers) {
-    const { vars } = await packMeta(layer.root);
+    const { vars } = metas.get(layer);
     for (const item of await layerItems(layer.root, { label: layer.name })) {
       if (item.kind === "skills") {
         const skillFile = item.files.find((file) => file.relative === `${item.name}/SKILL.md`);
@@ -103,7 +121,14 @@ export async function lint(directory, { deny = [] } = {}) {
         for (const match of prose.matchAll(/\]\(([^)\s]+)\)/g)) {
           const target = match[1];
           if (/^([a-z]+:|#|\{\{)/i.test(target) || siblingSkill(target)) continue;
-          const resolved = path.resolve(path.dirname(file.absolute), decodeURI(target.split("#")[0]));
+          let resolved;
+          try {
+            resolved = path.resolve(path.dirname(file.absolute), decodeURI(target.split("#")[0]));
+          } catch {
+            // A stray "%" in third-party text is not a reason to stop the whole run.
+            report("warning", file.absolute, `link ${target} cannot be decoded (a "%" that is not an escape)`);
+            continue;
+          }
           if (!await exists(resolved)) report("warning", file.absolute, `broken link ${target}`);
           // Generated copies live in other folders: only links inside the layer are rewritten by sync.
           else if (!resolved.startsWith(`${layer.root}${path.sep}`)) report("warning", file.absolute, `link ${target} leaves ${layer.name}; start links to project files with {{mak.root}}`);

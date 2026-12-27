@@ -245,7 +245,12 @@ export async function remove(root, reference, { yes = false } = {}) {
   const actions = [];
   const readOnly = [];
   for (const entry of matches) {
-    if (entry.writable) {
+    if (entry.external) {
+      // Only the reference in pack.json is ours to remove; the third-party repository is never touched.
+      if (entry.writable) {
+        actions.push({ type: "delete-external", label: `${entry.layer}/${entry.id} (the entry in pack.json; ${entry.external.repository} itself is not touched)`, packFile: path.join(entry.root, "pack.json"), external: entry.external, shared: true });
+      } else readOnly.push(entry);
+    } else if (entry.writable) {
       const target = entry.kind === "skills" ? path.join(entry.root, "skills", entry.name) : entry.files[0].absolute;
       actions.push({ type: "delete-source", label: `${entry.layer}/${entry.id}`, target, shared: !["local", "sub"].includes(entry.source) });
     } else {
@@ -265,6 +270,12 @@ export async function remove(root, reference, { yes = false } = {}) {
   if (!yes) return { dryRun: true, actions };
   for (const action of actions) {
     if (action.target) await rm(action.target, { recursive: true, force: true });
+    if (action.packFile) {
+      const meta = JSON.parse(await readFile(action.packFile, "utf8"));
+      meta.external = (meta.external || []).filter((entry) => !(entry.git === action.external.git && entry.skill === action.external.skill && (entry.ref || null) === action.external.ref));
+      if (!meta.external.length) delete meta.external;
+      await writeFile(action.packFile, `${format(meta)}\n`, "utf8");
+    }
   }
   await editConfig(root, (raw) => {
     raw.include = raw.include.filter((candidate) => !candidate.endsWith(`/${id}`));

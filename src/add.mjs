@@ -82,6 +82,7 @@ export async function add(root, references, { targets } = {}) {
     return {
       created: true,
       ...result,
+      synced,
       config,
       places: placesOf(synced.at(-1).result.outputs),
       cli: config.cli ?? "npx multi-agent-kit",
