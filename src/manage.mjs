@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { catalog, matchEntries } from "./catalog.mjs";
 import { findPack, indexPacks, packOrigin, subprojectLayers } from "./collect.mjs";
@@ -9,7 +9,7 @@ import { plan, syncTree } from "./sync.mjs";
 import { exists, parseFrontmatter } from "./util.mjs";
 
 // JSON with short arrays and flat objects on one line, the way people write multi-agent-kit.json by hand.
-function format(value, indent = "") {
+export function format(value, indent = "") {
   const inner = `${indent}  `;
   if (Array.isArray(value)) {
     if (!value.length) return "[]";
@@ -69,41 +69,38 @@ function single(entries, reference, verb) {
   return candidates[0];
 }
 
-// Turns a pack or a single item on in multi-agent-kit.json, then syncs.
-export async function enable(root, reference) {
+// Turns one pack or item on in multi-agent-kit.json; the caller syncs.
+async function enableOne(root, reference) {
   const { config, packs } = await packsOf(root);
   const pack = !reference.includes("/") && tryPack(packs, reference);
   if (pack) {
     const labels = config.packs.map(sameLabel(packs));
-    if (labels.includes(packLabel(pack))) return { message: `pack ${packLabel(pack)} is already enabled` };
+    if (labels.includes(packLabel(pack))) return { changed: false, message: `pack ${packLabel(pack)} is already enabled` };
     await editConfig(root, (raw) => raw.packs.push(reference));
-    await syncTree(root);
-    return { message: `enabled pack ${packLabel(pack)}` };
+    return { changed: true, message: `enabled pack ${packLabel(pack)}` };
   }
   const { entries } = await catalog(root);
   const entry = single(matchEntries(entries, reference), reference, "enable");
-  if (entry.status === "on") return { message: `${entry.layer}/${entry.id} is already on` };
+  if (entry.status === "on") return { changed: false, message: `${entry.layer}/${entry.id} is already on` };
   const packEnabled = config.packs.map(sameLabel(packs)).includes(entry.layer);
   await editConfig(root, (raw) => {
     raw.exclude = raw.exclude.filter((pattern) => pattern !== entry.id && pattern !== entry.name);
     if (!packEnabled) raw.include.push(`${entry.layer}/${entry.id}`);
   });
-  await syncTree(root);
-  return { message: `enabled ${entry.layer}/${entry.id}` };
+  return { changed: true, message: `enabled ${entry.layer}/${entry.id}` };
 }
 
-// Turns a pack or a single item off in multi-agent-kit.json, then syncs.
-export async function disable(root, reference) {
+// Turns one pack or item off in multi-agent-kit.json; the caller syncs.
+async function disableOne(root, reference) {
   const { config, packs } = await packsOf(root);
   const pack = !reference.includes("/") && tryPack(packs, reference);
   if (pack) {
     const label = packLabel(pack);
-    if (!config.packs.map(sameLabel(packs)).includes(label)) return { message: `pack ${label} is not enabled` };
+    if (!config.packs.map(sameLabel(packs)).includes(label)) return { changed: false, message: `pack ${label} is not enabled` };
     await editConfig(root, (raw) => {
       raw.packs = raw.packs.filter((candidate) => sameLabel(packs)(candidate) !== label);
     });
-    await syncTree(root);
-    return { message: `disabled pack ${label}` };
+    return { changed: true, message: `disabled pack ${label}` };
   }
   const { entries } = await catalog(root);
   const matches = matchEntries(entries, reference);
@@ -119,9 +116,37 @@ export async function disable(root, reference) {
     });
     if (raw.include.length === before && !raw.exclude.includes(entry.id)) raw.exclude.push(entry.id);
   });
-  await syncTree(root);
-  return { message: `disabled ${entry.layer}/${entry.id}` };
+  return { changed: true, message: `disabled ${entry.layer}/${entry.id}` };
 }
+
+// Applies every reference to the config, then syncs once. A reference that cannot be resolved leaves the
+// config exactly as it was. Packs go first when enabling (an item of a pack enabled in the same call needs
+// no "include") and last when disabling (their items are still on while the items are handled).
+async function applyAll(root, references, one, packsFirst) {
+  if (!references.length) throw new Error('name at least one pack or item, see "multi-agent-kit list"');
+  const file = path.join(root, CONFIG_FILE);
+  const { packs } = await packsOf(root);
+  const before = await readFile(file, "utf8");
+  const isPack = (reference) => !reference.includes("/") && Boolean(tryPack(packs, reference));
+  const unique = [...new Set(references)];
+  const ordered = [...unique.filter((reference) => isPack(reference) === packsFirst), ...unique.filter((reference) => isPack(reference) !== packsFirst)];
+  const results = [];
+  try {
+    for (const reference of ordered) results.push(await one(root, reference));
+  } catch (error) {
+    await writeFile(file, before, "utf8");
+    throw error;
+  }
+  const messages = results.map((result) => result.message);
+  const synced = results.some((result) => result.changed) ? await syncTree(root) : null;
+  return { message: messages.join("\n"), messages, synced };
+}
+
+// Turns packs or single items on in multi-agent-kit.json, then syncs once.
+export const enable = (root, references) => applyAll(root, [references].flat(), enableOne, true);
+
+// Turns packs or single items off in multi-agent-kit.json, then syncs once.
+export const disable = (root, references) => applyAll(root, [references].flat(), disableOne, false);
 
 async function resolveLayer(root, config, target) {
   if (!target || target === "local") {
@@ -185,8 +210,12 @@ export async function adoptNew(root, { to, from, names = [] } = {}) {
       await writeFile(target, copy.contents[file.relative], "utf8");
     }
     for (const other of item.copies) {
-      if (item.kind === "skills") await rm(path.join(root, other.location, item.name), { recursive: true, force: true });
-      else for (const file of other.files) await rm(file.absolute, { force: true });
+      if (item.kind === "skills") {
+        // For a linked copy this removes the link; the folder it points to goes too when it is inside
+        // the project (the copy another installer keeps in .agents/skills/).
+        await rm(path.join(root, other.location, item.name), { recursive: true, force: true });
+        if (other.real && other.real.startsWith(`${await realpath(root)}${path.sep}`)) await rm(other.real, { recursive: true, force: true });
+      } else for (const file of other.files) await rm(file.absolute, { force: true });
     }
     adopted.push({ id: item.id, from: copy.location, to: layer.label });
   }

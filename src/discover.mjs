@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { exists, filesRecursively, isDirectory, toPosix } from "./util.mjs";
 import { isOwned } from "./sync.mjs";
@@ -51,11 +51,13 @@ async function newest(files) {
 // Items present in platform folders that no source produced and that carry no generated marker.
 export async function discover(root, outputs, targets) {
   const found = new Map();
-  const add = async (kind, name, location, files) => {
+  const add = async (kind, name, location, files, real = null) => {
     const id = `${kind}/${name}`;
     const copy = {
       location,
       files,
+      // Set when the copy is reached through a symbolic link: the folder that really holds the files.
+      real,
       modified: await newest(files.map((file) => file.absolute)),
       contents: Object.fromEntries(await Promise.all(files.map(async (file) => [file.relative, await readFile(file.absolute, "utf8")]))),
     };
@@ -72,8 +74,10 @@ export async function discover(root, outputs, targets) {
       if (!await isDirectory(directory)) continue;
       if (location.kind === "skills") {
         for (const entry of await readdir(directory, { withFileTypes: true })) {
-          if (!entry.isDirectory()) continue;
           const skillDirectory = path.join(directory, entry.name);
+          // Other installers (for example "npx skills") link a skill folder to their own copy.
+          const linked = entry.isSymbolicLink() && await isDirectory(skillDirectory);
+          if (!entry.isDirectory() && !linked) continue;
           if (!await exists(path.join(skillDirectory, "SKILL.md"))) continue;
           const files = (await filesRecursively(skillDirectory)).map((file) => ({
             absolute: file,
@@ -82,7 +86,7 @@ export async function discover(root, outputs, targets) {
           }));
           if (files.some((file) => outputs.has(file.output))) continue;
           if (await isOwned(path.join(skillDirectory, "SKILL.md"))) continue;
-          await add("skills", entry.name, location.directory, files);
+          await add("skills", entry.name, location.directory, files, linked ? await realpath(skillDirectory) : null);
         }
       } else {
         for (const entry of await readdir(directory, { withFileTypes: true })) {

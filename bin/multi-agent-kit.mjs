@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { add } from "../src/add.mjs";
 import { adopt } from "../src/adopt.mjs";
 import { catalog } from "../src/catalog.mjs";
 import { discover } from "../src/discover.mjs";
@@ -34,8 +35,14 @@ Usage:
   multi-agent-kit list [--enabled] [--long] [--json]
                                               catalog of all sources (public, team, private), packs and
                                               items with their state in this project
-  multi-agent-kit enable <pack|item>          turn a pack or a single skill/agent/rule on, then sync
-  multi-agent-kit disable <pack|item>         turn it off, then sync
+  multi-agent-kit add <pack|item>... [--targets cursor,claude,...]
+                                              install packs or single skills/agents/rules with one command:
+                                              without multi-agent-kit.json it creates a minimal one
+                                              ("packs": [], tools found in the project) and syncs; with a
+                                              config it equals enable
+  multi-agent-kit remove <pack|item>...       same as disable
+  multi-agent-kit enable <pack|item>...       turn packs or single skills/agents/rules on, then sync once
+  multi-agent-kit disable <pack|item>...      turn them off, then sync once
   multi-agent-kit adopt <file>...             copy hand edits of generated files back to their source
   multi-agent-kit adopt --new [name...] [--to local|source:pack] [--from .claude]
                                               move skills/agents/rules added by hand into a layer and
@@ -306,10 +313,28 @@ async function main() {
     return;
   }
 
-  if (command === "enable" || command === "disable") {
+  if (command === "add") {
+    const targets = takeOption(args, "--targets");
     assertNoOptions(args);
-    if (args.length !== 1) throw new Error(`${command} needs one pack or item, see "multi-agent-kit list"`);
-    const result = await (command === "enable" ? enable : disable)(root, args[0]);
+    if (!args.length) throw new Error('add needs at least one pack or item, for example "multi-agent-kit add seogeo"');
+    const result = await add(root, args, { targets });
+    if (result.created) console.log(`created ${CONFIG_FILE} for ${result.config.name} (targets: ${result.config.targets.join(", ")})`);
+    console.log(result.message);
+    if (result.created) {
+      console.log(`installed into: ${result.places.join(", ") || "nothing to generate for these targets"}`);
+      console.log(`see what else is available: ${result.cli} list --long`);
+      console.log(`add a whole pack: ${result.cli} add <pack>`);
+      if (result.suggestDependency) {
+        console.log('package.json has no multi-agent-kit dependency: "npm i -D multi-agent-kit" pins one version for the team (then drop "cli" from the config)');
+      }
+    }
+    return;
+  }
+
+  if (["enable", "disable", "remove"].includes(command)) {
+    assertNoOptions(args);
+    if (!args.length) throw new Error(`${command} needs at least one pack or item, see "multi-agent-kit list"`);
+    const result = await (command === "enable" ? enable : disable)(root, args);
     console.log(result.message);
     return;
   }

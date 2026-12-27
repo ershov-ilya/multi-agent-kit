@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { access, chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { access, chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -1447,6 +1447,309 @@ test("ASK-HUMAN supports a BRD or RFC source and preserves a manual project inde
       run(["decisions", "create", "ASK-HUMAN", "web", "bad", "--from", name], false);
     }
     run(["decisions", "pending", "unexpected"], false);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+// A folder with nothing in it: "add" runs against the packs bundled with this checkout.
+async function emptyProject() {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-add-"));
+  const project = path.join(base, "project");
+  await mkdir(project);
+  const read = async (relative) => readFile(path.join(project, relative), "utf8");
+  const config = async () => JSON.parse(await read("multi-agent-kit.json"));
+  const present = (relative) => access(path.join(project, relative)).then(() => true, () => false);
+  return { base, project, run: runner(project), read, config, present };
+}
+
+const bundledVersion = JSON.parse(await readFile(path.resolve(path.dirname(cli), "../package.json"), "utf8")).version;
+
+test("add installs one skill into an empty folder with a minimal config and footprint", async () => {
+  const { base, project, run, config, present } = await emptyProject();
+  try {
+    const output = run(["add", "seogeo"]);
+    assert.match(output, /created multi-agent-kit\.json[\s\S]*enabled mak:growth\/skills\/seogeo[\s\S]*installed into: \.agents\/skills, \.claude\/skills/);
+    assert.match(output, /list --long[\s\S]*add <pack>/);
+    assert.deepEqual(await config(), {
+      name: "project",
+      targets: ["cursor", "claude", "codex"],
+      sources: ["multi-agent-kit"],
+      packs: [],
+      cli: `npx -y multi-agent-kit@${bundledVersion.split(".")[0]}`,
+      include: ["mak:growth/skills/seogeo"],
+    });
+    for (const file of [".claude/skills/seogeo/SKILL.md", ".agents/skills/seogeo/SKILL.md", ".claude/skills/seogeo/references/glossary.md"]) {
+      assert.ok(await present(file), file);
+    }
+    // Nothing of "core", no AGENTS.md blocks, no folders of tools that got no files.
+    for (const file of [".claude/agents", ".claude/rules", ".cursor", ".codex", "AGENTS.md", ".mcp.json", "package.json"]) {
+      assert.equal(await present(file), false, file);
+    }
+    assert.deepEqual((await readdir(project)).sort(), [".agents", ".claude", ".multi-agent-kit", "multi-agent-kit.json"]);
+    assert.match(run(["sync"]), /\(0 changed, 0 removed\)/);
+    run(["check", "--strict"]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("add takes packs and several arguments, and fails without leaving anything behind", async () => {
+  const { base, project, run, config, present } = await emptyProject();
+  try {
+    assert.match(run(["add", "nope", "seogeo"], false), /Nothing called "nope"/);
+    assert.match(run(["add"], false), /at least one pack or item/);
+    assert.match(run(["add", "seogeo", "--targets", "cursor,vim"], false), /--targets: unknown vim/);
+    assert.deepEqual(await readdir(project), []);
+
+    run(["add", "growth"]);
+    assert.deepEqual((await config()).packs, ["growth"]);
+    assert.equal((await config()).include, undefined);
+    for (const name of ["seogeo", "micro-markup", "internet-marketing", "social-media-and-personal-brand"]) {
+      assert.ok(await present(`.claude/skills/${name}/SKILL.md`), name);
+    }
+    // A pack and items in one call: the pack goes first, so its own item needs no "include".
+    const output = run(["add", "legal", "seogeo", "safety/skills/secure-by-design", "product"]);
+    assert.match(output, /enabled pack mak:product[\s\S]*enabled mak:safety\/skills\/legal[\s\S]*seogeo is already on/);
+    assert.deepEqual((await config()).packs, ["growth", "product"]);
+    assert.deepEqual((await config()).include, ["mak:safety/skills/legal", "mak:safety/skills/secure-by-design"]);
+    assert.ok(await present(".agents/skills/nudge/SKILL.md"));
+    assert.ok(await present(".agents/skills/legal/SKILL.md"));
+    assert.match(run(["add", "nudge", "--targets", "claude"], false), /--targets only applies when "add" creates/);
+    const before = await readFile(path.join(project, "multi-agent-kit.json"), "utf8");
+    assert.match(run(["add", "exothinking", "nope"], false), /Nothing called "nope"/);
+    assert.equal(await readFile(path.join(project, "multi-agent-kit.json"), "utf8"), before);
+    assert.match(run(["remove", "legal", "product"]), /disabled mak:safety\/skills\/legal[\s\S]*disabled pack mak:product/);
+    assert.equal(await present(".agents/skills/nudge/SKILL.md"), false);
+    run(["check", "--strict"]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("add picks the tools found in the project, honours --targets and writes cli only without the dependency", async () => {
+  const one = await emptyProject();
+  const two = await emptyProject();
+  const three = await emptyProject();
+  try {
+    await mkdir(path.join(one.project, ".claude"));
+    await write(one.project, "package.json", '{ "name": "@acme/shop", "devDependencies": { "multi-agent-kit": "^1.0.0" } }');
+    one.run(["add", "seogeo"]);
+    assert.deepEqual((await one.config()).targets, ["claude"]);
+    assert.equal((await one.config()).name, "shop");
+    assert.equal((await one.config()).cli, undefined);
+    assert.equal(await one.present(".agents"), false);
+
+    await write(two.project, "package.json", '{ "name": "plain" }');
+    await write(two.project, "AGENTS.md", "# Plain\n\nOwn text.\n");
+    await mkdir(path.join(two.project, ".opencode"));
+    const output = two.run(["add", "seogeo"]);
+    assert.match(output, /npm i -D multi-agent-kit/);
+    assert.deepEqual((await two.config()).targets, ["codex", "opencode"]);
+    assert.match((await two.config()).cli, /^npx -y multi-agent-kit@\d+$/);
+    // Nothing to show in AGENTS.md: the file keeps the project's own text only.
+    assert.equal(await two.read("AGENTS.md"), "# Plain\n\nOwn text.\n");
+    two.run(["check", "--strict"]);
+
+    three.run(["add", "seogeo", "--targets", "cursor"]);
+    assert.deepEqual((await three.config()).targets, ["cursor"]);
+    assert.ok(await three.present(".cursor/skills/seogeo/SKILL.md"));
+    assert.equal(await three.present(".claude"), false);
+  } finally {
+    for (const { base } of [one, two, three]) await rm(base, { recursive: true });
+  }
+});
+
+test("add keeps the full output of core and leaves no config when a foreign file is in the way", async () => {
+  const one = await emptyProject();
+  const two = await emptyProject();
+  try {
+    one.run(["add", "core"]);
+    assert.deepEqual((await one.config()).packs, ["core"]);
+    assert.match(await one.read("AGENTS.md"), /<!-- agent-kit-workflow:start -->/);
+    for (const file of [".cursor/.agent-kit-manifest.json", ".codex/.agent-kit-manifest.json", ".claude/rules/agent-kit-workflow.md", ".cursor/rules/agent-kit-workflow.mdc"]) {
+      assert.ok(await one.present(file), file);
+    }
+    one.run(["check"]);
+
+    await write(two.project, ".claude/skills/seogeo/SKILL.md", "My own notes.\n");
+    const output = two.run(["add", "seogeo"], false);
+    assert.match(output, /Refusing to overwrite 1 unowned files[\s\S]*\.claude\/skills\/seogeo\/SKILL\.md[\s\S]*multi-agent-kit\.json was not kept[\s\S]*sync --take-over[\s\S]*adopt --new/);
+    assert.deepEqual(await readdir(two.project), [".claude"]);
+    assert.equal(await two.read(".claude/skills/seogeo/SKILL.md"), "My own notes.\n");
+  } finally {
+    for (const { base } of [one, two]) await rm(base, { recursive: true });
+  }
+});
+
+test("with a config add equals enable, remove equals disable, and both take several names", async () => {
+  const { base, project, publicKit } = await fixture();
+  const run = runner(project);
+  const config = async () => JSON.parse(await readFile(path.join(project, "multi-agent-kit.json"), "utf8"));
+  const skill = (name) => path.join(project, ".claude/skills", name, "SKILL.md");
+  try {
+    run(["sync"]);
+    assert.match(run(["add", "octalysis"]), /enabled pub:product\/skills\/octalysis/);
+    await access(skill("octalysis"));
+    assert.equal((await config()).exclude, undefined);
+    assert.match(run(["remove", "seogeo"]), /disabled pub:growth\/skills\/seogeo/);
+    await assert.rejects(access(skill("seogeo")));
+    assert.equal((await config()).include, undefined);
+    assert.match(run(["enable", "seogeo", "growth"]), /enabled pack pub:growth\n.*seogeo is already on/);
+    assert.deepEqual((await config()).packs, ["core", "product", "personal", "growth"]);
+    assert.match(run(["disable", "octalysis", "growth"]), /disabled pub:product\/skills\/octalysis\ndisabled pack pub:growth/);
+    assert.deepEqual((await config()).exclude, ["skills/octalysis"]);
+    await assert.rejects(access(skill("seogeo")));
+
+    // The same name in two packs is ambiguous: the message lists both and the config stays as it was.
+    await write(publicKit, "packs/growth/skills/octalysis/SKILL.md", "---\nname: octalysis\ndescription: Copy\n---\n\nCopy.\n");
+    const before = await readFile(path.join(project, "multi-agent-kit.json"), "utf8");
+    assert.match(run(["add", "growth", "octalysis"], false), /"octalysis" exists in several packs; enable one of: pub:growth\/skills\/octalysis, pub:product\/skills\/octalysis/);
+    assert.equal(await readFile(path.join(project, "multi-agent-kit.json"), "utf8"), before);
+    run(["check"]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("skills.sh.json lists every bundled pack with skills and matches the generator", async () => {
+  const repository = path.dirname(path.dirname(cli));
+  const check = spawnSync(process.execPath, [path.join(repository, "scripts/skills-manifest.mjs"), "--check"], { cwd: repository, encoding: "utf8" });
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+  const { paths } = JSON.parse(await readFile(path.join(repository, "skills.sh.json"), "utf8"));
+  assert.deepEqual(paths, [...paths].sort());
+  for (const entry of paths) {
+    assert.match(entry, /^\.\/packs\/[a-z0-9-]+\/skills$/);
+    assert.ok((await stat(path.join(repository, entry))).isDirectory(), entry);
+  }
+  const expected = [];
+  for (const pack of await readdir(path.join(repository, "packs"))) {
+    const skills = await readdir(path.join(repository, "packs", pack, "skills")).catch(() => []);
+    const found = await Promise.all(skills.map((name) => access(path.join(repository, "packs", pack, "skills", name, "SKILL.md")).then(() => true, () => false)));
+    if (found.some(Boolean)) expected.push(`./packs/${pack}/skills`);
+  }
+  assert.deepEqual(paths, expected.sort());
+});
+
+test("lint checks skills.sh.json only where it exists and warns about variables in such skills", async () => {
+  const { base, publicKit, privateKit } = await fixture();
+  const run = runner(base);
+  try {
+    await write(publicKit, "packs/core/skills/guide/SKILL.md", "---\nname: guide\ndescription: Guide\n---\n\nRun `{{mak.cli}} sync` on {{vars.host}}.\n");
+    await write(publicKit, "packs/core/pack.json", '{ "vars": { "host": "example.org" } }');
+    // No manifest: neither the check nor the warning applies (private and team kits).
+    assert.match(run(["lint", "public-kit"]), /0 errors, 0 warnings/);
+    assert.match(run(["lint", "private-kit/packs"]), /0 errors, 0 warnings/);
+
+    await write(publicKit, "skills.sh.json", '{ "paths": ["./packs/product/skills", "./packs/gone/skills"] }');
+    for (const directory of ["public-kit", "public-kit/packs"]) {
+      const stale = run(["lint", directory], false);
+      assert.match(stale, /error\s+public-kit\/skills\.sh\.json: packs with skills are not listed: \.\/packs\/core\/skills, \.\/packs\/growth\/skills/);
+      assert.match(stale, /paths that are not a pack with skills: \.\/packs\/gone\/skills/);
+    }
+    await write(publicKit, "skills.sh.json", `${JSON.stringify({ paths: ["./packs/core/skills", "./packs/growth/skills", "./packs/product/skills"] }, null, 2)}\n`);
+    const output = run(["lint", "public-kit"]);
+    assert.match(output, /0 errors, 2 warnings/);
+    assert.match(output, /warning\s+public-kit\/packs\/core\/skills\/guide\/SKILL\.md: \{\{mak\.cli\}\}: the skill will not work when installed with "npx skills"/);
+    assert.match(output, /\{\{vars\.host\}\}: the skill will not work/);
+    assert.match(run(["lint", "private-kit"]), /0 errors, 0 warnings/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+// What "npx skills add" leaves in a project: its own copy in .agents/skills/ and a link for Claude Code.
+async function thirdPartySkill(project, name, text) {
+  await write(project, `.agents/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: From another installer\n---\n\n${text}\n`);
+  await write(project, `.agents/skills/${name}/references/notes.md`, "Notes.\n");
+  await mkdir(path.join(project, ".claude/skills"), { recursive: true });
+  await rm(path.join(project, ".claude/skills", name), { recursive: true, force: true });
+  await symlink(path.join("..", "..", ".agents", "skills", name), path.join(project, ".claude/skills", name));
+}
+
+test("skills put there by another installer are left alone, listed and adopted through their link", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const isLink = async (relative) => (await lstat(path.join(project, relative))).isSymbolicLink();
+  try {
+    run(["sync"]);
+    await thirdPartySkill(project, "foreign", "Foreign skill.");
+    const original = await readFile(path.join(project, ".agents/skills/foreign/SKILL.md"), "utf8");
+    assert.match(run(["sync"]), /found 1 item\(s\) added by hand: skills\/foreign/);
+    assert.equal(await readFile(path.join(project, ".agents/skills/foreign/SKILL.md"), "utf8"), original);
+    assert.equal(await readFile(path.join(project, ".claude/skills/foreign/references/notes.md"), "utf8"), "Notes.\n");
+    assert.ok(await isLink(".claude/skills/foreign"));
+    assert.match(run(["list"]), /new skills\/foreign — \.claude\/skills, \.agents\/skills/);
+    run(["check"]);
+    assert.match(run(["check", "--strict"], false), /skills\/foreign/);
+
+    assert.match(run(["adopt", "--new"]), /adopted  skills\/foreign: \.claude\/skills -> local:agent-kit/);
+    assert.equal(await readFile(path.join(project, "agent-kit/skills/foreign/SKILL.md"), "utf8"), original);
+    assert.ok((await lstat(path.join(project, "agent-kit/skills/foreign/references/notes.md"))).isFile());
+    assert.equal(await isLink(".claude/skills/foreign"), false);
+    assert.match(await readFile(path.join(project, ".claude/skills/foreign/SKILL.md"), "utf8"), /Generated by multi-agent-kit[\s\S]*Foreign skill/);
+    assert.match(await readFile(path.join(project, ".agents/skills/foreign/SKILL.md"), "utf8"), /Generated by multi-agent-kit/);
+    run(["check", "--strict"]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("a Claude-only project sees a linked skill and adoption removes the copy behind the link", async () => {
+  const { base, project, config } = await fixture();
+  const run = runner(project);
+  try {
+    await write(project, "multi-agent-kit.json", JSON.stringify({ ...config, targets: ["claude"] }));
+    run(["sync"]);
+    await thirdPartySkill(project, "foreign", "Foreign skill.");
+    assert.match(run(["list"]), /new skills\/foreign — \.claude\/skills\n/);
+    run(["adopt", "--new", "foreign"]);
+    assert.equal((await lstat(path.join(project, ".claude/skills/foreign"))).isSymbolicLink(), false);
+    await assert.rejects(access(path.join(project, ".agents/skills/foreign")));
+    await access(path.join(project, "agent-kit/skills/foreign/references/notes.md"));
+    run(["check", "--strict"]);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("sync never writes through a link and explains a name taken by another installer", async () => {
+  const { base, project } = await fixture();
+  const run = runner(project);
+  const read = (relative) => readFile(path.join(project, relative), "utf8");
+  try {
+    run(["sync"]);
+    // A link where the kit has to put a skill, pointing at a folder that lacks the file.
+    await rm(path.join(project, ".claude/skills/seogeo"), { recursive: true });
+    await mkdir(path.join(project, "vendor/seogeo"), { recursive: true });
+    await symlink(path.join("..", "..", "vendor", "seogeo"), path.join(project, ".claude/skills/seogeo"));
+    for (const args of [["sync"], ["check"], ["sync", "--take-over"]]) {
+      const output = run(args, false);
+      assert.match(output, /Refusing to write through 1 symbolic link\(s\)[\s\S]*\.claude\/skills\/seogeo -> \.\.\/\.\.\/vendor\/seogeo \(needed for pub:growth\/skills\/seogeo\)/);
+      assert.match(output, /npx skills remove[\s\S]*disable <name>[\s\S]*adopt --new/);
+    }
+    assert.deepEqual(await readdir(path.join(project, "vendor/seogeo")), []);
+
+    // The usual layout of the other installer: its copy replaces ours, the link points to it.
+    await rm(path.join(project, ".agents/skills/seogeo"), { recursive: true });
+    await thirdPartySkill(project, "seogeo", "Their SEO.");
+    const theirs = await read(".agents/skills/seogeo/SKILL.md");
+    assert.match(run(["sync"], false), /symbolic link[\s\S]*\.claude\/skills\/seogeo -> \.\.\/\.\.\/\.agents\/skills\/seogeo/);
+    assert.equal(await read(".agents/skills/seogeo/SKILL.md"), theirs);
+
+    // The same name without a link (a copy made with --copy): the ownership check names the file.
+    await rm(path.join(project, ".claude/skills/seogeo"));
+    const output = run(["sync"], false);
+    assert.match(output, /Refusing to overwrite 1 unowned files[\s\S]*npx skills[\s\S]*collide with pub:growth\/skills\/seogeo[\s\S]*adopt --new[\s\S]*\n  \.agents\/skills\/seogeo\/SKILL\.md/);
+    assert.equal(await read(".agents/skills/seogeo/SKILL.md"), theirs);
+
+    // Following the hint keeps their copy: the kit item goes off, the copy moves into the local layer.
+    run(["disable", "seogeo"]);
+    assert.equal(await read(".agents/skills/seogeo/SKILL.md"), theirs);
+    run(["adopt", "--new", "seogeo"]);
+    assert.equal(await read("agent-kit/skills/seogeo/SKILL.md"), theirs);
+    assert.match(await read(".claude/skills/seogeo/SKILL.md"), /Generated by multi-agent-kit\. Source: local:agent-kit[\s\S]*Their SEO/);
+    run(["check", "--strict"]);
   } finally {
     await rm(base, { recursive: true });
   }
