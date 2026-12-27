@@ -2168,3 +2168,13 @@ test("sync warns once about a large external skill, with the size per tool folde
     await rm(base, { recursive: true });
   }
 });
+
+test("the design pack ships a router skill and references to external skills, no third-party files", async () => {
+  const packs = path.resolve(path.dirname(cli), "../packs");
+  const pack = JSON.parse(await readFile(path.join(packs, "design/pack.json"), "utf8"));
+  assert.deepEqual(pack.external.map((entry) => entry.as), ["design-taste-frontend", "emil-design-eng"]);
+  assert.equal(pack.external[0].commit, false);
+  assert.ok(pack.external.every((entry) => entry.hooks !== true && /^https:\/\/github\.com\//.test(entry.git)));
+  assert.deepEqual(await readdir(path.join(packs, "design")), ["pack.json", "skills"]);
+  assert.deepEqual(await readdir(path.join(packs, "design/skills")), ["design"]);
+});
