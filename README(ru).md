@@ -145,6 +145,7 @@ npx skills add ershov-ilya/multi-agent-kit --skill seogeo        # сторон�
 | Пак | Скилл | Для чего |
 |-----|-------|----------|
 | `core` | `design-agent-pack` | проектирование, сборка и ревью паков на базе Agent Skills и MCP |
+| `design` | `design` | какой дизайн-скилл применять и в каком порядке: направление и вкус, реализация, анимации, критика |
 | `development` | `threat-review` | проход по RFC, ADR, TASK или BRD глазами атакующего до разработки |
 | `growth` | `seogeo` | SEO и GEO: Google, Яндекс, Bing и видимость в AI-поиске |
 | `growth` | `internet-marketing` | интернет-маркетинг для цифровых продуктов, сайтов и лендингов |
@@ -314,6 +315,34 @@ multi-agent-kit.json ──► sources ──► packs ──► local layer ─
 с публичным, поэтому один и тот же путь не бывает публичным в одном чекауте и приватным в другом. У коллег
 без доступа к источнику с `"optional": true` будет предупреждение, а не ошибка.
 
+### Внешние скиллы
+
+Пак может перечислить отдельные скиллы, которые лежат в чужом git-репозитории. В kit-е хранится только
+ссылка; `sync` скачивает файлы и ставит их рядом со своими скиллами пака:
+
+```json
+{
+  "description": "…",
+  "external": [
+    { "git": "https://github.com/emilkowalski/skills", "skill": "skills/emil-design-eng", "as": "emil-design-eng" },
+    { "git": "https://github.com/Leonxlnx/taste-skill", "skill": "skills/taste-skill", "as": "design-taste-frontend", "commit": false }
+  ]
+}
+```
+
+- Коммит каждого скилла закреплён в `multi-agent-kit.lock.json` (коммитьте его). `sync` его не двигает;
+  `sync --update` берёт голову ветки и печатает `имя: старый → новый, files changed: N`.
+- Сторонний текст копируется как есть (без переменных и без переписывания ссылок), с обычным маркером
+  владения. Блок `hooks:` из frontmatter вырезается, если в записи нет `"hooks": true`.
+- При установке и при каждом обновлении `sync` перечисляет исполняемые файлы и скрипты скилла и
+  предупреждает, если он больше 5 МБ или 500 файлов. `"exclude": ["assets/photos/**"]` отбрасывает файлы;
+  `"commit": false` держит скилл вне git (как приватные файлы: `sync` восстанавливает их на каждой машине).
+- `enable`, `disable`, `exclude`, `include` и `list` работают с внешним скиллом как с любым другим;
+  `adopt` править его отказывается: перекройте его своим скиллом с тем же именем в локальном слое.
+
+Так устроен встроенный пак `design`: `npx multi-agent-kit add design`. Подробности:
+[docs/pack-format.md](docs/pack-format.md#external-skills).
+
 ### Свои kit-ы
 
 Командные процессы, внутренние сервисы и личные заметки живут в kit-ах: отдельных (обычно приватных)
@@ -461,6 +490,7 @@ npx multi-agent-kit decisions pending
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
 | `safety` | `secure-by-design`, `legal` (российское и международное право для цифровых продуктов) |
+| `design` | `design` (скилл-маршрутизатор) и два внешних скилла из репозиториев их авторов: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) и `emil-design-eng` ([Эмиль Ковальски](https://github.com/emilkowalski/skills)) |
 
 ## Участие
 

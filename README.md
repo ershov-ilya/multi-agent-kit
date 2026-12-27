@@ -144,6 +144,7 @@ Public skills (the texts are mostly in Russian; agents answer in the user's lang
 | Pack | Skill | What it is for |
 |------|-------|----------------|
 | `core` | `design-agent-pack` | designing, building and reviewing packs of Agent Skills and MCP servers |
+| `design` | `design` | which design skill to use and in what order: direction and taste, build, motion, critique |
 | `development` | `threat-review` | reading an RFC, ADR, TASK or BRD as an attacker would, before development |
 | `growth` | `seogeo` | SEO and GEO: Google, Yandex, Bing and visibility in AI search |
 | `growth` | `internet-marketing` | internet marketing for digital products, sites and landing pages |
@@ -429,6 +430,34 @@ Files generated from it are listed in `.git/info/exclude`, never in committed ma
 public one, so the same path is never public in one checkout and private in another. Teammates without
 access to a source marked `"optional": true` get a warning instead of an error.
 
+### External skills
+
+A pack may list single skills that live in somebody else's git repository. The kit stores only the
+reference; `sync` fetches the files and installs them next to the pack's own skills:
+
+```json
+{
+  "description": "…",
+  "external": [
+    { "git": "https://github.com/emilkowalski/skills", "skill": "skills/emil-design-eng", "as": "emil-design-eng" },
+    { "git": "https://github.com/Leonxlnx/taste-skill", "skill": "skills/taste-skill", "as": "design-taste-frontend", "commit": false }
+  ]
+}
+```
+
+- The commit of each skill is pinned in `multi-agent-kit.lock.json` (commit it). `sync` never moves it;
+  `sync --update` takes the head of the branch and prints `name: old → new, files changed: N`.
+- Third-party text is copied as it is (no variables, no link rewriting) with the usual ownership marker.
+  The `hooks:` block of its frontmatter is removed unless the entry says `"hooks": true`.
+- On install and on every update `sync` lists executable files and scripts the skill brings and warns
+  when it is larger than 5 MB or 500 files. `"exclude": ["assets/photos/**"]` drops files;
+  `"commit": false` keeps the skill out of git (like private files: restored by `sync` on each machine).
+- `enable`, `disable`, `exclude`, `include` and `list` treat an external skill like any other;
+  `adopt` refuses to edit it: override it with your own skill of the same name in the local layer.
+
+The bundled pack `design` works this way: `npx multi-agent-kit add design`. Details:
+[docs/pack-format.md](docs/pack-format.md#external-skills).
+
 ### Your own kits
 
 Team process, internal services and personal notes live in kits: separate (usually private)
@@ -506,6 +535,7 @@ In a fresh chat, try `/dev Implement TASKS-0042` or ask [`dev-agent`](packs/deve
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
 | `safety` | `secure-by-design`, `legal` (Russian and international law for digital products) |
+| `design` | `design` (router skill) plus two external skills fetched from their authors' repositories: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) and `emil-design-eng` ([Emil Kowalski](https://github.com/emilkowalski/skills)) |
 
 ## Contributing
 

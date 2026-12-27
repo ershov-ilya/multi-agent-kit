@@ -143,6 +143,7 @@ Skills públicos (los textos están sobre todo en ruso; el agente responde en el
 | Pack | Skill | Para qué sirve |
 |------|-------|----------------|
 | `core` | `design-agent-pack` | diseñar, construir y revisar packs de Agent Skills y servidores MCP |
+| `design` | `design` | qué skill de diseño usar y en qué orden: dirección y gusto, construcción, animación, crítica |
 | `development` | `threat-review` | leer un RFC, ADR, TASK o BRD con ojos de atacante antes de desarrollar |
 | `growth` | `seogeo` | SEO y GEO: Google, Yandex, Bing y visibilidad en la búsqueda con IA |
 | `growth` | `internet-marketing` | marketing en internet para productos digitales, sitios y landings |
@@ -315,6 +316,34 @@ Los procesos de equipo, los servicios internos y las notas personales viven en k
 aparte (normalmente privados) con el mismo formato. Empieza uno con `npx multi-agent-kit new-kit acme-team-kit` y
 sigue [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 
+### Skills externos
+
+Un pack puede listar skills sueltos que viven en el repositorio git de otra persona. El kit solo guarda
+la referencia; `sync` descarga los archivos y los instala junto a los skills propios del pack:
+
+```json
+{
+  "description": "…",
+  "external": [
+    { "git": "https://github.com/emilkowalski/skills", "skill": "skills/emil-design-eng", "as": "emil-design-eng" },
+    { "git": "https://github.com/Leonxlnx/taste-skill", "skill": "skills/taste-skill", "as": "design-taste-frontend", "commit": false }
+  ]
+}
+```
+
+- El commit de cada skill queda fijado en `multi-agent-kit.lock.json` (haz commit de él). `sync` no lo
+  mueve; `sync --update` toma la cabeza de la rama e imprime `nombre: viejo → nuevo, files changed: N`.
+- El texto de terceros se copia tal cual (sin variables ni reescritura de enlaces), con el marcador de
+  propiedad habitual. El bloque `hooks:` de su frontmatter se elimina salvo que la entrada diga `"hooks": true`.
+- Al instalar y en cada actualización `sync` lista los archivos ejecutables y scripts que trae el skill
+  y avisa si supera 5 MB o 500 archivos. `"exclude": ["assets/photos/**"]` descarta archivos;
+  `"commit": false` lo deja fuera de git (como los archivos privados: `sync` los restaura en cada máquina).
+- `enable`, `disable`, `exclude`, `include` y `list` tratan un skill externo como cualquier otro;
+  `adopt` se niega a editarlo: sustitúyelo con un skill propio del mismo nombre en la capa local.
+
+El pack incluido `design` funciona así: `npx multi-agent-kit add design`. Detalles:
+[docs/pack-format.md](docs/pack-format.md#external-skills).
+
 ## Todos los comandos
 
 | Comando | Qué hace |
@@ -357,6 +386,7 @@ En un chat nuevo, prueba `/dev Implementa TASKS-0042` o pide ayuda a [`dev-agent
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup` (Open Graph, JSON-LD) |
 | `safety` | `secure-by-design`, `legal` (derecho ruso e internacional para productos digitales) |
+| `design` | `design` (skill enrutador) y dos skills externos tomados de los repositorios de sus autores: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) y `emil-design-eng` ([Emil Kowalski](https://github.com/emilkowalski/skills)) |
 
 ## Contribuir
 

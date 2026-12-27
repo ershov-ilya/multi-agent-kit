@@ -96,7 +96,7 @@ Rules for agents running the CLI in a project:
 | Situation | Command | Note |
 |-----------|---------|------|
 | Sources changed (a skill edited in a kit or the local layer) | `sync` | uses what is on disk and in the git cache |
-| User wants fresh team / private kits | `sync --update` | fetches git sources first |
+| User wants fresh team / private kits or fresh external skills | `sync --update` | fetches git sources first; moves external skills (`external` in `pack.json`) to the head of their branch and prints `name: old → new, files changed: N` — third-party text changed, look at the diff |
 | Before committing, in CI | `check --strict` | writes nothing, exit 1 when stale, private files are tracked or (with `--strict`) items were added by hand |
 | Keep files fresh without thinking | `"autoSync": ["session", "commit"]`, or `watch` | session hooks and git hooks run `sync --quiet`; `watch` is a process the user starts |
 | First run in a project with hand-copied skills | `sync --take-over` | identical copies become managed, the rest are listed |
@@ -162,8 +162,9 @@ own folder → generated files for each tool.
 |------|------|
 | `bin/multi-agent-kit.mjs` | CLI: argument parsing and output only |
 | `src/config.mjs` | reads and validates `multi-agent-kit.json` |
-| `src/sources.mjs` | resolves sources: `path` → installed `package` → `git` clone in `~/.cache/multi-agent-kit` |
-| `src/collect.mjs` | lists pack items, applies `packs` / `include` / `exclude` / local layer, `pack.json` var defaults |
+| `src/sources.mjs` | resolves sources: `path` → installed `package` → `git` clone in `~/.cache/multi-agent-kit`; fetches external skills by commit or branch head into `~/.cache/multi-agent-kit/external/<repository>` |
+| `src/collect.mjs` | lists pack items (own and external), applies `packs` / `include` / `exclude` / local layer, `pack.json` var defaults |
+| `src/external.mjs` | external skills (RFC-0007): the `external` key of `pack.json`, items from the git cache, `multi-agent-kit.lock.json` and `.multi-agent-kit/lock.json`, hook stripping, `exclude` globs, licence copy |
 | `src/sync.mjs` | renders `{{mak.*}}` / `{{vars.*}}`, maps items to platform files, rewrites links, merges hook entries, manifests, stale files, private exclude, lock, `check` |
 | `src/hooks.mjs` | git hooks: a marked block chained into `pre-commit`, `post-merge`, `post-checkout` |
 | `src/watch.mjs` | what to watch (config, local layer, `path` sources of every project), the watcher, the `--from-hook` filter |
@@ -177,7 +178,7 @@ own folder → generated files for each tool.
 | `skills.sh.json` | generated list of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` (RFC-0006); not part of the npm package |
 | `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
-| `packs/` | public packs: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety` |
+| `packs/` | public packs: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
 | `template/` | project scaffold: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
 | `kit-template/` | scaffold of a private or team kit |
 | `docs/` | `pack-format.md`, `private-and-team-kits.md`, `decisions/` (RFCs about the kit itself) |
@@ -217,6 +218,16 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
    `skills.sh.json`; lint and a test fail while it is out of date.
 7. `npm run lint && npm test`.
 
+### Add an external skill to a pack
+
+1. Add `{ "git", "skill", "as" }` to `external` in `packs/<pack>/pack.json` (format: `docs/pack-format.md`,
+   "External skills"). Always state `as`: `lint` and `list` learn a name offline only from it.
+2. Never copy third-party files into `packs/`: the kit holds the reference, `sync` fetches the files.
+3. Read the skill first. Keep hooks stripped (no `"hooks": true`) unless the user asks; a skill over
+   5 MB or 500 files gets `"commit": false` or `"exclude"`; a skill that needs a downloaded binary to
+   work does not belong in a public pack.
+4. Say in the pack's own skill what the external ones ask an agent to run.
+
 ### Change the engine
 
 - Keep zero runtime dependencies and Node.js 20+ compatibility.
@@ -225,6 +236,9 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
 - Never write or delete through a symbolic link: other installers link `.claude/skills/<name>` to their
   own copy.
 - Add a test in `test/engine.test.mjs` for every behaviour change; tests drive the real CLI in temp dirs.
+- Tests stay offline: an external repository is a local git repository the test creates.
+- Files of external skills are third-party text: never render variables in them, rewrite their links or
+  let `adopt` write them back.
 
 ### Change the project template
 

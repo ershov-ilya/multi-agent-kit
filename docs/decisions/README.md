@@ -10,3 +10,6 @@ Proposals (RFC) and decisions (ADR) about multi-agent-kit itself.
 | 0004 | [OPS: social-media review and integration](0004-OPS-growth-social-media-review.md) | full review pass and source audit done; live pilot and quarterly refresh (Feb 2027) pending |
 | 0005 | [RFC: eight target tools, automatic regeneration, rules index](0005-RFC-engine-more-targets-and-auto-sync.md) | implemented, not released; field check and open questions pending |
 | 0006 | [RFC: install one skill with one command — `add` and `npx skills`](0006-RFC-engine-single-skill-install.md) | implemented, not released; `skills` CLI checked on a local copy, install from GitHub pending |
+| 0007 | [RFC: external skills in packs and the `design` pack](0007-RFC-engine-external-skills.md) | implemented, not released; `design` ships two external skills (Impeccable left out) |
+| 0008 | [RFC: packs as Claude Code plugins](0008-RFC-engine-claude-code-plugins.md) | draft |
+| 0009 | [RFC: optional MCPgram connection](0009-RFC-engine-mcpgram-connect.md) | draft |
