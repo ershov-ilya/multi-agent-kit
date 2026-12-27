@@ -2,7 +2,8 @@
 
 Entry point for coding agents (Claude Code, Cursor, Codex) working **on** this repository, and for
 agents in other projects that need to understand or explain multi-agent-kit to a user. Answer users
-in their language; the bundled skills are in Russian.
+in their language. The kit is in English by default and has a Russian edition, the locale `ru`
+(section "Languages and locales").
 
 ## What this is
 
@@ -60,6 +61,46 @@ Say it in the user's terms, not in terms of layers:
 - **One-line pitch:** "write a skill once, use it in every project and every AI tool, keep private
   things private".
 
+## Languages and locales
+
+Decided in [ADR-0010](docs/decisions/0010-ADR-engine-locales.md).
+
+- **English is the default.** `packs/`, `template/` and `kit-template/` hold English text only. The
+  Russian edition is the locale package `multi-agent-kit-ru/` in this repository: the same tree
+  (`packs/`, `template/`, `kit-template/`), released with the kit under the same version.
+- **A locale is an overlay, not a source.** A project sets `"locale": "ru"` (or runs
+  `multi-agent-kit locale ru`); the engine then lays `multi-agent-kit-ru/packs/<pack>` over
+  `packs/<pack>`: an item with the same kind and name is replaced with all its files, an item
+  without a Russian version stays English. Pack names and selectors do not change
+  (`mak:growth/skills/seogeo`); only the `Source:` marker names the layer (`mak-ru:…`).
+- **Locale-only packs.** `product`, `growth` and `safety` exist only in `multi-agent-kit-ru/packs/`
+  until they are translated. Without the locale they are not listed, and a config that names one
+  stops `sync` with `… exists only in locale "ru": run "multi-agent-kit locale ru"`.
+- **Russian is the original, English is the translation.** A skill is written or changed in
+  `multi-agent-kit-ru/packs/…` first, then translated to `packs/…`. Never edit only the English
+  text of a translated item.
+- **Versions keep the two in step.** Every `SKILL.md` has `metadata.version` in its frontmatter
+  (`"1.0.0"`). **Changed the meaning of a Russian skill — bump its version** (MINOR for a change of
+  content, MAJOR for a rewrite, PATCH for typos). The translator sets the English version to the
+  Russian one. `lint` compares `MAJOR.MINOR` of each pair and warns `translation is behind`;
+  `lint --strict-translations` makes it an error. PATCH is not compared.
+- **Engine strings** (the `AGENTS.md` index, Decisions templates, `ACTIVE.md`, `decisions pending`)
+  come from the table in `src/messages.mjs` by the `locale` key. Messages of the CLI itself are
+  always English.
+- **Private and team kits have no locale** and are not affected by the key: no warnings, the same
+  files. A kit of your own may declare one with `"locales"` in its `multi-agent-kit.source.json`.
+- **The locale package is also a command**: `npx -y multi-agent-kit-ru@2 <command>` is the same
+  engine with `ru` as the default locale of a new config. A project without `package.json` that
+  uses the Russian edition has `"cli": "npx -y multi-agent-kit-ru@2"`.
+
+**Language of the kit — the rule for agents in projects.** The skills, agents and rules of
+multi-agent-kit are in English by default; a Russian edition exists. If the user writes to you in
+Russian and `multi-agent-kit.json` has no `locale` key, tell them in one sentence that the kit can
+be switched to Russian and run `<cli> locale ru`, unless they object. Do it once: when the key is
+present — `"en"` included — never change it on your own. In a shared repository (other authors in
+`git log`, or project documents in another language) ask before switching: the change rewrites the
+generated files for everyone. Whatever the locale, answer the user in their language.
+
 ## Two packages, two jobs
 
 | | `create-multi-agent-project` | `multi-agent-kit` |
@@ -82,12 +123,12 @@ or the user ran `npm link`.
 Rules for agents running the CLI in a project:
 
 1. **Use the command the project declares.** The managed block in the project's `AGENTS.md` and the
-   `cli` key of `multi-agent-kit.json` say how to call the tool (for example `npx -y multi-agent-kit@1`).
+   `cli` key of `multi-agent-kit.json` say how to call the tool (for example `npx -y multi-agent-kit@2`).
    If the project has npm scripts (`agents:sync`, `agents:check`, `agents:update`), prefer them.
 2. **With `package.json` and the dev dependency**, `npx multi-agent-kit …` runs the pinned version —
    the same for the whole team. Do not add `@latest` there.
 3. **Without `package.json`**, always pass `-y` (agents cannot answer the prompt) and a version range:
-   `npx -y multi-agent-kit@1 …`. Plain `npx -y multi-agent-kit` may reuse an old cached copy.
+   `npx -y multi-agent-kit@2 …`. Plain `npx -y multi-agent-kit` may reuse an old cached copy.
 4. Use `@latest` only when the user asks for the newest release or for one-off commands like
    `create-multi-agent-project@latest`.
 
@@ -102,12 +143,14 @@ Rules for agents running the CLI in a project:
 | First run in a project with hand-copied skills | `sync --take-over` | identical copies become managed, the rest are listed |
 | "What can I use?" | `list --long` (`--json` to parse) | `[x]` enabled packs; `on` / `ex` excluded / `ovr` replaced per item |
 | "Turn X on / off" | `enable X…` / `disable X…` | edits the config and syncs once; several names allowed |
-| "Just give me skill X", a project without a config | `add X…` (`npx -y multi-agent-kit@1 add seogeo`) | creates a minimal config (`"packs": []`, tools found in the project, `cli`) and syncs; nothing of `core` is installed. With a config `add` = `enable`, `remove` = `disable` |
+| "Just give me skill X", a project without a config | `add X…` (`npx -y multi-agent-kit@2 add exothinking`) | creates a minimal config (`"packs": []`, tools found in the project, `cli`) and syncs; nothing of `core` is installed. With a config `add` = `enable`, `remove` = `disable` |
 | A skill installed by `npx skills` is in the way | remove that copy, or `disable X` then `adopt --new X` | the kit never writes through a symbolic link or over a file it did not generate |
 | User edited a generated file | `adopt <file>` | then `sync`; writes only into sources connected by `path` |
 | A new skill/agent/rule was created in `.claude/`, `.cursor/` or `.agents/` | `adopt --new` | into the local layer; `--to source:pack` for a kit — ask first, it affects other projects |
 | "Remove X everywhere" | `delete X` | shows the plan; `--yes` only after the user agrees |
 | Team or personal kit | `new-kit <dir>` | then push to a private repo and add it to `sources` |
+| The user writes in Russian, the config has no `locale` | `locale ru` | once, after one sentence to the user; ask first in a shared repository. `locale en` records English as chosen, `locale none` removes the key |
+| A pack or skill "exists only in locale ru" | `locale ru`, then `add` / `enable` again | `product`, `growth`, `safety` are not translated yet; without `package.json` run `npx -y multi-agent-kit-ru@2 add <name>` |
 | Find outstanding questions and manual actions | `decisions pending` | read-only scan of ASK-HUMAN journals under the configured directory |
 | Record an accepted decision | `decisions create ADR <scope> <topic> --status accepted` | then `decisions index` |
 | Monorepo root | `sync` / `check` at the root | runs every subproject, then the root; `adopt` paths are relative to the current folder |
@@ -124,17 +167,19 @@ npx multi-agent-kit watch                         # regenerate on every change
 npx multi-agent-kit hooks install                 # git hooks: check before commit, sync after merge
 npx multi-agent-kit sync --take-over              # adopt hand-made copies equal to their source
 npx multi-agent-kit list --long                   # catalog with states
-npx -y multi-agent-kit@1 add seogeo               # one skill in any folder, no init needed
-npx multi-agent-kit add growth legal              # a pack and a skill, one sync
-npx multi-agent-kit remove legal                  # same as disable
-npx multi-agent-kit enable growth                 # a pack
-npx multi-agent-kit enable seogeo                 # one skill
-npx multi-agent-kit disable octalysis             # drop one skill
+npx -y multi-agent-kit@2 add exothinking          # one skill in any folder, no init needed
+npx -y multi-agent-kit-ru@2 add seogeo            # the same from the Russian edition
+npx multi-agent-kit add design threat-review      # a pack and a skill, one sync
+npx multi-agent-kit remove threat-review          # same as disable
+npx multi-agent-kit enable design                 # a pack
+npx multi-agent-kit enable exothinking            # one skill
+npx multi-agent-kit disable emil-design-eng       # drop one skill
+npx multi-agent-kit locale ru                     # Russian edition (locale en | none to go back)
 npx multi-agent-kit adopt .claude/skills/x/SKILL.md   # keep an edit of a generated file
 npx multi-agent-kit adopt --new [--to kit:pack]   # take items created by hand
 npx multi-agent-kit delete x [--yes]              # remove everywhere (preview first)
 npx multi-agent-kit new-kit acme-team-kit         # start a team / private kit
-npx -y multi-agent-kit@1 <command>                # in a folder without package.json
+npx -y multi-agent-kit@2 <command>                # in a folder without package.json
 ```
 
 ## Helping a user adopt multi-agent-kit
@@ -142,12 +187,12 @@ npx -y multi-agent-kit@1 <command>                # in a folder without package.
 | Situation | What to do |
 |-----------|------------|
 | New project | `npx create-multi-agent-project my-app`, then fill `workspace/agent-kit/context/project.md` and `vars` |
-| "I only want one skill" (any folder, with or without `package.json`) | `npx -y multi-agent-kit@1 add <skill>…`: writes a config with `"packs": []` and the skill for the tools found in the project (`--targets` to choose). Later `add <pack>` or `add core` grows it into a full kit project. `npx skills add ershov-ilya/multi-agent-kit --skill <skill>` also works but brings skills only and leaves no config |
+| "I only want one skill" (any folder, with or without `package.json`) | `npx -y multi-agent-kit@2 add <skill>…`: writes a config with `"packs": []` and the skill for the tools found in the project (`--targets` to choose). Later `add <pack>` or `add core` grows it into a full kit project. `npx skills add ershov-ilya/multi-agent-kit --skill <skill>` also works but brings skills only and leaves no config |
 | Existing project, no agent files yet | `npm i -D multi-agent-kit && npx multi-agent-kit init && npx multi-agent-kit sync` |
 | Existing project with hand-copied skills | write the config, then `npx multi-agent-kit sync --take-over`: copies equal to the source are taken over, the rest are listed — for each, keep the project version with `adopt` or delete the file to take the source version |
 | Monorepo with several Cursor roots | a config per root with `"targets": ["cursor"]` and its own `local`; the repository root lists them in `subprojects` and targets `claude` / `codex`; do not open the root as an extra Cursor folder (see README, "Monorepos") |
 | Project with the old `sync-agent-kit.mjs` | `npx multi-agent-kit init` reuses `workspace/agent-kit/` as the local layer and its `project.json` for decisions; old generated files are recognised by their marker |
-| A folder without `package.json` | `npx -y multi-agent-kit@1 init`, set `"cli": "npx -y multi-agent-kit@1"` in the config, then `sync` |
+| A folder without `package.json` | `npx -y multi-agent-kit@2 init`, set `"cli": "npx -y multi-agent-kit@2"` in the config, then `sync` |
 | Team or personal skills | `npx multi-agent-kit new-kit <dir>`, push to a private repo, add it to `sources` (see `docs/private-and-team-kits.md`) |
 | A teammate or a new laptop | `npm install`, then `npx multi-agent-kit sync --update` (needs read access to private kits; optional ones only warn) |
 | "Where does this file come from?" | the `Source:` part of its marker, or `npx multi-agent-kit list` |
@@ -162,8 +207,9 @@ own folder → generated files for each tool.
 |------|------|
 | `bin/multi-agent-kit.mjs` | CLI: argument parsing and output only |
 | `src/config.mjs` | reads and validates `multi-agent-kit.json` |
-| `src/sources.mjs` | resolves sources: `path` → installed `package` → `git` clone in `~/.cache/multi-agent-kit`; fetches external skills by commit or branch head into `~/.cache/multi-agent-kit/external/<repository>` |
-| `src/collect.mjs` | lists pack items (own and external), applies `packs` / `include` / `exclude` / local layer, `pack.json` var defaults |
+| `src/sources.mjs` | resolves sources: `path` → installed `package` → `git` clone in `~/.cache/multi-agent-kit`; finds the locale of a source (the `locales` key of its `multi-agent-kit.source.json`: a folder inside the source, or a package next to the project or next to the engine); fetches external skills by commit or branch head into `~/.cache/multi-agent-kit/external/<repository>` |
+| `src/messages.mjs` | strings the engine writes into project files, English and Russian, chosen by `locale` |
+| `src/collect.mjs` | lists pack items (own and external), lays the locale over each pack (`packOwnItems`), applies `packs` / `include` / `exclude` / local layer, `pack.json` var defaults |
 | `src/external.mjs` | external skills (RFC-0007): the `external` key of `pack.json`, items from the git cache, `multi-agent-kit.lock.json` and `.multi-agent-kit/lock.json`, hook stripping, `exclude` globs, licence copy |
 | `src/sync.mjs` | renders `{{mak.*}}` / `{{vars.*}}`, maps items to platform files, rewrites links, merges hook entries, manifests, stale files, private exclude, lock, `check` |
 | `src/hooks.mjs` | git hooks: a marked block chained into `pre-commit`, `post-merge`, `post-checkout` |
@@ -171,32 +217,34 @@ own folder → generated files for each tool.
 | `src/adopt.mjs` | copies a hand edit of a generated file back to its source |
 | `src/catalog.mjs` | everything the sources offer and the state of each item (`list`) |
 | `src/discover.mjs` | items added by hand to platform folders, with no source and no marker |
-| `src/manage.mjs` | config edits: `enable`, `disable`, `adopt --new`, `delete` |
+| `src/manage.mjs` | config edits: `enable`, `disable`, `adopt --new`, `delete`, `locale` |
 | `src/add.mjs` | `add`: minimal config for a project without one (target detection, `cli`), then `enable` |
-| `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults, `skills.sh.json` and variables in skills of a source that has it |
+| `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults, `skills.sh.json` and variables in skills of a source that has it; in a source with locales: `metadata.version` of each skill, versions of en/ru pairs, and a locale source against its original (file lists, `external`, anchors of links) |
 | `src/skills-manifest.mjs`, `scripts/skills-manifest.mjs` | what `skills.sh.json` must contain; the script that writes it (`npm run skills:manifest`) |
-| `skills.sh.json` | generated list of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` (RFC-0006); not part of the npm package |
+| `skills.sh.json`, `multi-agent-kit-ru/skills.sh.json` | generated lists of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` and `…/multi-agent-kit/multi-agent-kit-ru` (RFC-0006); the root one lists English skills only |
 | `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
-| `packs/` | public packs: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
-| `template/` | project scaffold: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
-| `kit-template/` | scaffold of a private or team kit |
-| `docs/` | `pack-format.md`, `private-and-team-kits.md`, `decisions/` (RFCs about the kit itself) |
+| `packs/` | public packs, English: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
+| `template/` | project scaffold, English: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
+| `kit-template/` | scaffold of a private or team kit, English |
+| `multi-agent-kit-ru/` | the Russian edition, npm package `multi-agent-kit-ru`: `packs/` (the Russian originals of every pack, plus `product`, `growth`, `safety`, which exist only here), `template/`, `kit-template/`, `bin/multi-agent-kit-ru.mjs` (the engine with locale `ru` by default), its own `README.md` and `skills.sh.json` |
+| `docs/` | `pack-format.md`, `private-and-team-kits.md`, `reference.md`, `npx-and-versions.md`, `translation-glossary.md` (terms for translators), `decisions/` (RFCs and ADRs about the kit itself) |
 | `test/engine.test.mjs` | end-to-end tests through the CLI |
 
 ## Working on this repository
 
 ```bash
 npm test                                  # all tests (node:test, no dependencies)
-npm run lint                              # lint the public packs
+npm run lint                              # lint both editions: packs/ and multi-agent-kit-ru/
 node bin/multi-agent-kit.mjs <command>    # run the CLI from a checkout
 ```
 
 CLI: `sync [--check] [--update] [--take-over] [--quiet] [--from-hook]`, `check [--strict]`, `watch`,
-`hooks install|uninstall`, `list [--long] [--json]`, `add <name>… [--targets]`, `remove <name>…`,
-`enable <name>…`, `disable <name>…`,
+`hooks install|uninstall`, `list [--long] [--json]`, `add <name>… [--targets] [--locale]`, `remove <name>…`,
+`enable <name>…`, `disable <name>…`, `locale <code|en|none>`,
 `adopt <file>…`, `adopt --new [--to]`, `delete <item> [--yes]`,
-`lint [dir] [--deny file]`, `decisions create|index|pending`, `init`, `create <dir>`, `new-kit <dir> [--public]`.
+`lint [dir] [--deny file] [--strict-translations]`, `decisions create|index|pending`, `init [--locale]`,
+`create <dir> [--locale]`, `new-kit <dir> [--public] [--locale]`.
 
 ## Typical tasks
 
@@ -205,8 +253,16 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
 
 ### Add or change a skill in a public pack
 
+0. **Two places.** Write the Russian original in `multi-agent-kit-ru/packs/<pack>/skills/<name>/`
+   and its English translation in `packs/<pack>/skills/<name>/`: the same folder name, the same
+   `name`, the same list of files, the same `metadata.version`. A change of meaning starts in the
+   Russian file and bumps its version; then the English file is brought up and gets the same
+   version. A skill that is not translated yet lives only in `multi-agent-kit-ru/` and is
+   locale-only. Terms: `docs/translation-glossary.md`. A skill contributed in English only goes to
+   `packs/` and is used under every locale.
 1. `packs/<pack>/skills/<name>/SKILL.md`, folder name = `name`, description ≤ 1024 characters that
-   says **when** to use the skill. Details go to `references/`.
+   says **when** to use the skill, `metadata.version: "1.0.0"` in the frontmatter. Details go to
+   `references/`.
 2. Links to other skills: `../<skill>/SKILL.md` (all skills end up side by side after sync).
 3. No personal data, client names, hostnames, IPs or secrets; environment-specific values become
    `{{vars.name}}` with a neutral default in `pack.json`.
@@ -215,12 +271,14 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
    in skill files (lint warns), and a link to a sibling skill must read sensibly when the sibling is
    absent.
 6. A new pack with skills, or the first skill in a pack: `npm run skills:manifest` regenerates
-   `skills.sh.json`; lint and a test fail while it is out of date.
-7. `npm run lint && npm test`.
+   both `skills.sh.json` files; lint and a test fail while one is out of date.
+7. `npm run lint && npm test`. Before a release: `npm run lint:translations` (no lagging
+   translation).
 
 ### Add an external skill to a pack
 
-1. Add `{ "git", "skill", "as" }` to `external` in `packs/<pack>/pack.json` (format: `docs/pack-format.md`,
+1. Add `{ "git", "skill", "as" }` to `external` in `packs/<pack>/pack.json` (the base pack only: a
+   locale pack may not declare `external`) (format: `docs/pack-format.md`,
    "External skills"). Always state `as`: `lint` and `list` learn a name offline only from it.
 2. Never copy third-party files into `packs/`: the kit holds the reference, `sync` fetches the files.
 3. Read the skill first. Keep hooks stripped (no `"hooks": true`) unless the user asks; a skill over
@@ -241,6 +299,9 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
   let `adopt` write them back.
 
 ### Change the project template
+
+The template exists twice: `template/` (English) and `multi-agent-kit-ru/template/` (Russian, copied
+over the English one by `create --locale ru`); the same for `kit-template/`. Change both.
 
 `template/` is copied once by `create`; files there belong to the new project afterwards. Use
 `{{project.name}}` and `{{kit.version}}` (replaced at creation), `{{mak.*}}` / `{{vars.*}}` in

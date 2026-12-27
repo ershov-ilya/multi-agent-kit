@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Bumps multi-agent-kit and create-multi-agent-project together, commits and tags vX.Y.Z.
+// Bumps multi-agent-kit, its locale package multi-agent-kit-ru and create-multi-agent-project together,
+// commits and tags vX.Y.Z.
 // Usage: node scripts/bump.mjs major|minor|patch [--no-git]
 import { readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -29,9 +30,11 @@ if (useGit && git("status", "--porcelain")) {
 const files = {
   kit: path.join(root, "package.json"),
   create: path.join(root, "create-multi-agent-project", "package.json"),
+  locale: path.join(root, "multi-agent-kit-ru", "package.json"),
 };
 const kit = JSON.parse(await readFile(files.kit, "utf8"));
 const create = JSON.parse(await readFile(files.create, "utf8"));
+const locale = JSON.parse(await readFile(files.locale, "utf8"));
 
 const [major, minor, patch] = kit.version.split(".").map(Number);
 const version = level === "major" ? `${major + 1}.0.0` : level === "minor" ? `${major}.${minor + 1}.0` : `${major}.${minor}.${patch + 1}`;
@@ -40,11 +43,14 @@ kit.version = version;
 create.version = version;
 create.dependencies["multi-agent-kit"] = `^${version}`;
 await writeFile(files.kit, `${JSON.stringify(kit, null, 2)}\n`);
+locale.version = version;
+locale.dependencies["multi-agent-kit"] = `^${version}`;
 await writeFile(files.create, `${JSON.stringify(create, null, 2)}\n`);
+await writeFile(files.locale, `${JSON.stringify(locale, null, 2)}\n`);
 
 if (useGit) {
-  git("add", files.kit, files.create);
+  git("add", files.kit, files.create, files.locale);
   git("commit", "-q", "-m", `release: v${version}`);
   git("tag", "-a", `v${version}`, "-m", `v${version}`);
 }
-console.log(`multi-agent-kit and create-multi-agent-project: ${major}.${minor}.${patch} -> ${version}${useGit ? ` (commit and tag v${version}; push with: git push --follow-tags)` : ""}`);
+console.log(`multi-agent-kit, multi-agent-kit-ru and create-multi-agent-project: ${major}.${minor}.${patch} -> ${version}${useGit ? ` (commit and tag v${version}; push with: git push --follow-tags)` : ""}`);

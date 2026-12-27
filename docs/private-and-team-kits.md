@@ -15,6 +15,13 @@ project/multi-agent-kit.json
 
 Later sources win over earlier ones; the local layer wins over all of them.
 
+**Language.** The public package is English by default and has a Russian edition that a project
+turns on with `"locale": "ru"`. That key does not touch your kit: a kit without `locales` in its
+`multi-agent-kit.source.json` generates the same files under any locale, in the language it was
+written in, and nothing is printed about it. Write your kit in the language of your team. If you
+ever need two languages, see "Locales" in [pack-format.md](pack-format.md#locales); `new-kit
+--locale ru` starts a kit from the Russian template.
+
 ## 1. Create the kit
 
 ```bash
@@ -34,7 +41,7 @@ on GitHub, GitLab or Bitbucket and give the team read access.
     "multi-agent-kit",
     { "git": "git@github.com:acme/acme-team-kit.git", "ref": "main", "path": "~/code/acme-team-kit", "optional": true }
   ],
-  "packs": ["core", "development", "product", "acme-team-kit:team"],
+  "packs": ["core", "development", "design", "acme-team-kit:team"],
   "vars": { "tracker_url": "https://acme.atlassian.net/jira" }
 }
 ```

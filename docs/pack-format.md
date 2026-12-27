@@ -4,6 +4,7 @@ A **source** is a directory (npm package, git repository or local folder) with:
 
 ```
 multi-agent-kit.source.json   { "id": "my-kit", "private": false }
+                              optional "locales": other-language editions of this source, see "Locales"
 packs/
   <pack>/
     pack.json                 { "description": "…", "vars": { "name": "default" } }   optional;
@@ -37,6 +38,8 @@ name: my-skill                # must match the folder name
 description: >-
   What the skill knows and when to use it. Lists the words and situations that should
   trigger it. At most 1024 characters.
+metadata:
+  version: "1.0.0"            # optional; required in a source that has locales
 ---
 
 # Body: algorithm, maps, checklists. Long material goes to references/*.md.
@@ -44,6 +47,11 @@ description: >-
 
 Link sibling skills by relative path (`../other-skill/SKILL.md`): all skills end up side by side
 in `skills/`, whatever pack they come from.
+
+`metadata.version` is a SemVer string in the standard `metadata` block of Agent Skills, so other
+tools read the file as before. `list --long` shows it. In a source with locales it keeps a
+translation in step with its original: PATCH for typos and wording, MINOR for a change of content,
+MAJOR for a rewrite. Only the frontmatter is compared, never the text.
 
 ## Links
 
@@ -125,6 +133,44 @@ from *telling an agent* to run its scripts: read that list before you let it.
 installed there and passes. Committed external skills are verified against the lock, which needs the
 cache or the network.
 
+## Locales
+
+A source may have editions in other languages. The base source declares them, and each edition is a
+folder (or an npm package) with the same `packs/` tree:
+
+```
+multi-agent-kit.source.json   { "id": "my-kit", "locales": { "ru": { "path": "my-kit-ru", "package": "my-kit-ru" } } }
+packs/<pack>/…                the default language
+my-kit-ru/
+  multi-agent-kit.source.json { "id": "my-kit-ru", "localeOf": "my-kit", "locale": "ru" }
+  packs/<pack>/…              the same packs and item names in Russian
+```
+
+- `path` is relative to the source folder; `package` is looked up in the project's `node_modules`
+  and next to the running engine. A project may point at the edition itself:
+  `{ "path": "../my-kit", "locales": { "ru": { "path": "../my-kit-ru" } } }` in `sources`.
+- A project turns an edition on with `"locale": "ru"` in `multi-agent-kit.json` or
+  `multi-agent-kit locale ru`. A locale source is never listed in `sources` and is not a place to
+  select packs from: pack names and selectors stay those of the base source.
+- **Overlay.** For each enabled pack the items of the edition replace the base items with the same
+  kind and name, with all their files. An item without a translation comes from the base pack. The
+  `description` and `vars` of the edition's `pack.json` go over the base ones; project `vars` win
+  over both.
+- **Locale-only.** A pack or an item that exists only in the edition is available only with the
+  locale. Without it, `list` does not show it (one line says how many packs a locale adds), and a
+  config that names it fails with the command that turns the locale on.
+- **What an edition may not do:** declare `external` (external skills belong to the base pack and
+  stay in their author's language), change the kind or the `name` of an item, or have another set
+  of files in a translated item.
+- **Versions.** With `metadata.version` on both sides, `lint` compares `MAJOR.MINOR` of every pair.
+  The edition this repository treats as the original is the locale (`ru`); when its version is
+  ahead, `lint` warns `translation is behind (ru 1.3, en 1.2)`, and `--strict-translations` makes
+  that an error. PATCH is not compared.
+- The generated marker names the edition: `Source: my-kit-ru:<pack>/skills/<name>/SKILL.md`.
+  `adopt` writes an edit back to the edition it came from.
+- A source without `locales` — a typical private or team kit — is not affected by the `locale` key
+  in any way.
+
 ## Agents
 
 ```markdown
@@ -173,3 +219,9 @@ Reference environment variable names instead.
 defaults, the format of `external` and name clashes it can see offline (entries with `as`), and looks for secrets (private keys, tokens, connection strings with passwords). Pass
 `--deny <file>` with words or `/regex/` lines that must not appear, for example personal names
 and internal hostnames before publishing a pack.
+
+In a source with locales `lint` also checks that every skill has `metadata.version`, compares the
+versions of the two editions, and for a locale source (`lint <locale folder>`): no `external`, the
+same file list as the original for every translated item, and links with `#fragment` that point at
+a real heading (headings are translated, so anchors change). Items without a translation are listed
+as information and are not counted. Lint the whole source, not a single pack, to get these checks.

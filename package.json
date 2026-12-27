@@ -1,7 +1,7 @@
 {
   "name": "multi-agent-kit",
   "version": "1.2.0",
-  "description": "One source of skills, agents, rules, commands and MCP servers for Claude Code, Cursor, Codex, Copilot, OpenCode, Kimi Code, Hermes and OpenClaw, with public and private layers",
+  "description": "A multi-agent workflow for coding agents: an orchestrator, subagents by zone, decision records and agent skills for Claude Code, Cursor, Codex and more, from one source with public and private layers",
   "type": "module",
   "bin": {
     "multi-agent-kit": "bin/multi-agent-kit.mjs"
@@ -23,7 +23,8 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "lint": "node bin/multi-agent-kit.mjs lint packs",
+    "lint": "node bin/multi-agent-kit.mjs lint packs && node bin/multi-agent-kit.mjs lint multi-agent-kit-ru",
+    "lint:translations": "node bin/multi-agent-kit.mjs lint packs --strict-translations",
     "skills:manifest": "node scripts/skills-manifest.mjs",
     "version:major": "node scripts/bump.mjs major",
     "version:minor": "node scripts/bump.mjs minor",
@@ -44,6 +45,8 @@
     "openclaw",
     "agent-skills",
     "multi-agent",
+    "subagents",
+    "orchestrator",
     "scaffold"
   ],
   "author": "Ilya Ershov",

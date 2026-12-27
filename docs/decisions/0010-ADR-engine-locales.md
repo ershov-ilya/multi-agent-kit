@@ -1,7 +1,7 @@
 ---
 title: locales
 status: accepted
-implementation: pending
+implementation: in_progress
 supersedes: []
 created: 2026-12-28
 ---
@@ -546,3 +546,80 @@ Checked on a mock repository with local tarballs and a local git repository; Nod
    Russian files, whatever the difficulty of resolving the second package. The fallback of shipping
    them inside `multi-agent-kit` (section 4) is rejected. If plain `npx` cannot resolve
    `multi-agent-kit-ru`, the supported path is a project that installs both packages.
+
+## 7. Implementation notes (2026-12-28, version 2.0.0)
+
+Phase 1 is implemented. `implementation` stays `in_progress` until phase 2 (English `product`,
+`safety`, `growth`) is done; nothing else of the plan is open. Where the code made a choice the
+text above left open, or departs from it, it is recorded here. Where a note contradicts an earlier
+section, the note describes what the code does.
+
+1. **`cli` of a project without `package.json`** is `npx -y multi-agent-kit-ru@2`, the command of
+   the locale package (section 5.8), not the `-p … -p …` form of section 2.5. `add` and `locale`
+   write it when the config has `cli` in the default form `npx -y <package>@<major>`; `locale en`
+   and `locale none` write `npx -y multi-agent-kit@<major>` back. Any other `cli` is left alone.
+2. **The locale package as a command** (`multi-agent-kit-ru/bin/multi-agent-kit-ru.mjs`) imports
+   the kit's CLI — from `node_modules` when installed, from the parent folder in a checkout — after
+   setting `MULTI_AGENT_KIT_LOCALE=ru`. The variable is only the default locale of a **new** config
+   (`add` without a config, `init`, `create`, `new-kit`); an existing config, `"locale": "en"`
+   included, is never overridden by it. An explicit `add --locale ru` in a project with a config
+   does switch it.
+3. **Where a locale is looked for** (section 2.2): an explicit `locales.<code>.path` or `.package`
+   on the source entry in `multi-agent-kit.json` (path relative to the project); then the
+   declaration in the base source's `multi-agent-kit.source.json` — for a source resolved as a
+   package the package first, otherwise the `path` first. The `path` is relative to the **source**
+   folder, not to the running engine, so a project that connects the kit by `path` to a checkout
+   gets the Russian edition from that checkout whatever `cli` runs. A package is looked up from the
+   project root and then from the engine's own folder (the shared `node_modules` of the npx cache).
+   A package installed from a git URL (`npx -y github:…`) contains no `multi-agent-kit-ru/`
+   (`files`), so there the locale needs one of the three ways above; otherwise `sync` stops with
+   the install command.
+4. **A source that is itself a locale** (`localeOf` in its declaration) is refused in `sources`
+   with a message that names the `locale` key.
+5. **Legacy projects** that still have `workspace/agent-kit/project.json` and no
+   `multi-agent-kit.json` get `locale: "ru"` for the engine strings: they predate the kit's English
+   edition and were Russian.
+6. **Locale without a matching source.** `"locale": "ru"` in a project whose sources have no such
+   locale is valid and silent: it switches the engine strings only. The `locale` command, unlike
+   the key, refuses a code that no source of the project has.
+7. **`locale en` while a locale-only pack is enabled** fails in the `sync` that follows the write,
+   and the config files are restored; the message is the one of section 2.3 (`… exists only in
+   locale "ru"`).
+8. **Templates.** `template/` and `kit-template/` are English; `multi-agent-kit-ru/template/` and
+   `multi-agent-kit-ru/kit-template/` are the Russian originals. `create --locale ru` and
+   `new-kit --locale ru` copy the base template and then the locale's files over it. The two
+   templates differ in content, not only in language: the English one enables `core`,
+   `development`, `thinking`; the Russian one also `product` and `safety`, and its `package.json`
+   depends on `multi-agent-kit-ru`. `create-multi-agent-project` passes `--locale` through, but it
+   depends on the kit only, so the Russian project is started with
+   `npx -y multi-agent-kit-ru@2 create <dir> --install`.
+9. **`design`.** `packs/design/pack.json` keeps `external`; the locale pack has a `pack.json` with
+   the Russian `description` only. The router skill exists in both editions with version 1.0.0.
+10. **Lint.** Versions are compared when the linted folder is a whole source (base or locale), not
+    a single pack. In a source with locales a missing or malformed `metadata.version` is a warning.
+    "Wrong kind" of a translated item cannot occur (the kind is the folder), so only `name` is
+    checked, by the existing rule that `name` equals the folder name. Missing translations are
+    printed at the level `info` and are not counted. A link with a `#fragment` that matches no
+    heading is an error in a source with locales and a warning elsewhere.
+11. **Migration warning** (section 5.2) is decided per file before writing: no `locale` key, the
+    file on disk contains Cyrillic, the new content contains none. It is also printed in
+    `sync --quiet`; `check` prints it with "will switch".
+12. **`list`.** The language of an item is shown when the source has an active locale, and always
+    with `--long`, together with `metadata.version`: `[ru v1.0.0]`, `[en, not translated v1.0.0]`.
+    `list --json` has `locale`, `sources[].locale`, `localeOnly`, and per entry `language`,
+    `fallback`, `version`; a pack that exists only in a locale has `locale` in `packs[]`.
+13. **Engine strings and the translated packs agree** on what agents write into documents: the
+    ASK-HUMAN template gives `### History` (`### История` under `ru`); the section names
+    `## Mockups and decisions`, `## Transitions` and the review grades `blocker` / `important` /
+    `desirable` / `note` live in the pack texts only and are fixed in
+    `docs/translation-glossary.md`.
+14. **The language rule of section 2.6** is in `AGENTS.md` and in the English
+    `packs/core/context/agent-kit-workflow.md`; the Russian file says the project already uses the
+    Russian edition and that a switch to English is offered, not made, because it rewrites the
+    generated files for everyone and locale-only packs must be turned off first.
+15. **Not part of this ADR, done in the same release:** the Codex output of MCP servers kept
+    `url` and dropped `headers` (found in RFC-0009); it now writes `bearer_token_env_var`,
+    `http_headers` and `env_http_headers`.
+16. **`skills.sh.json` in a subfolder** (the open check of phase 1): the file exists in
+    `multi-agent-kit-ru/` and is generated and linted like the root one. The third-party CLI was
+    tried on a local copy only (section 5.8), not against GitHub.

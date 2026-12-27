@@ -12,5 +12,6 @@ Proposals (RFC) and decisions (ADR) about multi-agent-kit itself.
 | 0006 | [RFC: install one skill with one command — `add` and `npx skills`](0006-RFC-engine-single-skill-install.md) | implemented, not released; `skills` CLI checked on a local copy, install from GitHub pending |
 | 0007 | [RFC: external skills in packs and the `design` pack](0007-RFC-engine-external-skills.md) | implemented, not released; `design` ships two external skills (Impeccable left out) |
 | 0008 | [RFC: packs as Claude Code plugins](0008-RFC-engine-claude-code-plugins.md) | draft |
-| 0009 | [RFC: optional MCPgram connection](0009-RFC-engine-mcpgram-connect.md) | draft |
+| 0009 | [RFC: optional MCPgram connection](0009-RFC-engine-mcpgram-connect.md) | draft; the Codex header loss it found is fixed in 2.0.0 |
+| 0010 | [ADR: English by default, Russian as a locale preset](0010-ADR-engine-locales.md) | accepted; phase 1 implemented in 2.0.0, phase 2 (English `product`, `safety`, `growth`) pending |
 | 0010 | [ADR: English by default, Russian as a locale preset](0010-ADR-engine-locales.md) | accepted; implementation pending (the `locale` config key is reserved) |
