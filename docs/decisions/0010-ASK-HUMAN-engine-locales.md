@@ -26,6 +26,9 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 ### History
 
 - 2026-12-28 — recorded at the end of phase 1.
+- 2026-12-28 — tag `v2.0.0` pushed. `npm view multi-agent-kit-ru` returns 404: the name is free.
+  `npm pack --dry-run`: `multi-agent-kit@2.0.0` 116 files with no Russian pack or template files,
+  `multi-agent-kit-ru@2.0.0` 256 files.
 
 ## H-02 [open] Confirm the Codex keys for MCP headers
 
@@ -52,7 +55,7 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 
 - 2026-12-28 — recorded; the owner had not decided the wording.
 
-## H-04 [open] `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru` against GitHub
+## H-04 [done] `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru` against GitHub
 
 - Context and reason — the third-party `skills` CLI was tried with a subfolder source on a local
   copy only. `multi-agent-kit-ru/skills.sh.json` exists and is linted.
@@ -63,3 +66,30 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 ### History
 
 - 2026-12-28 — recorded at the end of phase 1.
+- 2026-12-28 — checked against GitHub after the push, `skills` CLI 1.12.2, telemetry off:
+  `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo` found 16 skills and
+  installed the Russian `seogeo`; `npx skills add ershov-ilya/multi-agent-kit --skill exothinking`
+  found 4 English skills and installed one. `npx -y github:ershov-ilya/multi-agent-kit add
+  exothinking` in an empty folder also works. Both README commands stay.
+
+## H-05 [open] `lint:translations` in CI
+
+- Context and reason — `.github/workflows/ci.yml` runs `npm run lint` and `npm test`. The strict
+  translation check (`npm run lint:translations`) is run by hand before a release only.
+- Question — add it to CI as a required step, or keep it as a release-time check so that a Russian
+  edit can be merged before its translation?
+
+### History
+
+- 2026-12-28 — recorded after the release.
+
+## H-06 [open] RFC-0008 and RFC-0009 are not part of 2.0.0
+
+- Context and reason — Claude Code plugins (RFC-0008) and the MCPgram connection pack for the
+  Russian locale (RFC-0009) are drafts. Only the language-independent fix from RFC-0009 shipped:
+  MCP headers in the Codex output (see H-02).
+- Question — approve them for 2.1.0, and in which order?
+
+### History
+
+- 2026-12-28 — recorded after the release.
