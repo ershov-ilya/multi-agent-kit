@@ -6,7 +6,7 @@ import { add } from "../src/add.mjs";
 import { adopt } from "../src/adopt.mjs";
 import { catalog } from "../src/catalog.mjs";
 import { discover } from "../src/discover.mjs";
-import { adoptNew, disable, enable, remove } from "../src/manage.mjs";
+import { adoptNew, disable, enable, remove, setLocale } from "../src/manage.mjs";
 import { CONFIG_FILE, loadConfig } from "../src/config.mjs";
 import { exists } from "../src/util.mjs";
 import { installGitHooks } from "../src/hooks.mjs";
@@ -38,11 +38,15 @@ Usage:
   multi-agent-kit list [--enabled] [--long] [--json]
                                               catalog of all sources (public, team, private), packs and
                                               items with their state in this project
-  multi-agent-kit add <pack|item>... [--targets cursor,claude,...]
+  multi-agent-kit add <pack|item>... [--targets cursor,claude,...] [--locale ru]
                                               install packs or single skills/agents/rules with one command:
                                               without multi-agent-kit.json it creates a minimal one
                                               ("packs": [], tools found in the project) and syncs; with a
-                                              config it equals enable
+                                              config it equals enable; --locale also sets the language
+  multi-agent-kit locale <code|en|none>       language of the kit in this project: "ru" puts the Russian
+                                              edition over the English one (items without a translation
+                                              stay English), "en" confirms English, "none" removes the key;
+                                              then syncs
   multi-agent-kit remove <pack|item>...       same as disable
   multi-agent-kit enable <pack|item>...       turn packs or single skills/agents/rules on, then sync once
   multi-agent-kit disable <pack|item>...      turn them off, then sync once
@@ -52,12 +56,15 @@ Usage:
                                               generate them for every tool
   multi-agent-kit delete <item> [--yes]       remove an item from writable sources, outputs and copies;
                                               without --yes only shows what would be removed
-  multi-agent-kit lint [dir] [--deny file]    validate packs (default: ./packs or the local layer)
+  multi-agent-kit lint [dir] [--deny file] [--strict-translations]
+                                              validate packs (default: ./packs or the local layer); a
+                                              source with locales also gets its translations checked by
+                                              version, --strict-translations makes a lagging one an error
   multi-agent-kit ${DECISIONS_USAGE}
-  multi-agent-kit init                        create multi-agent-kit.json in this project
-  multi-agent-kit create <dir> [--name n] [--install] [--no-git]
+  multi-agent-kit init [--locale ru]          create multi-agent-kit.json in this project
+  multi-agent-kit create <dir> [--name n] [--install] [--no-git] [--locale ru]
                                               start a new project from the template
-  multi-agent-kit new-kit <dir> [--id id] [--public] [--no-git]
+  multi-agent-kit new-kit <dir> [--id id] [--public] [--no-git] [--locale ru]
                                               start a private (default) or team source of packs
 
 Options:
@@ -89,17 +96,19 @@ function truncate(text, length) {
   return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
 
-function printCatalog({ sources, packs, entries }, discovered, { enabledOnly, long }) {
+function printCatalog({ sources, packs, entries, localeOnly }, discovered, { enabledOnly, long }) {
   const mark = { on: "on ", off: "   ", excluded: "ex ", overridden: "ovr" };
   for (const source of sources) {
-    console.log(`\n${source.id} — ${source.private ? "private" : "public"}, ${source.mode} ${source.directory}`);
+    console.log(`\n${source.id} — ${source.private ? "private" : "public"}, ${source.mode} ${source.directory}${source.locale ? `, locale ${source.locale.code} from ${source.locale.directory}` : ""}`);
     for (const pack of packs.filter((candidate) => candidate.source === source.id)) {
       const items = entries.filter((entry) => entry.layer === pack.label && (!enabledOnly || entry.status === "on"));
       if (enabledOnly && !pack.enabled && !items.length) continue;
       console.log(`  [${pack.enabled ? "x" : " "}] ${pack.name}${pack.description ? ` — ${truncate(pack.description, 90)}` : ""}`);
       for (const entry of items) {
         const origin = entry.external ? ` [external: ${entry.external.repository}${entry.external.sha ? ` @${entry.external.sha.slice(0, 7)}` : ""}${entry.external.commit ? "" : ", not committed"}${entry.external.named ? "" : ", name known after the first sync"}]` : "";
-        const note = `${origin}${entry.status === "overridden" ? ` (replaced by ${entry.overriddenBy})` : ""}`;
+        // The language is shown where it tells something: under an active locale, and always with --long.
+        const language = entry.language && (long || source.locale) ? ` [${entry.language}${entry.fallback ? ", not translated" : ""}${long && entry.version ? ` v${entry.version}` : ""}]` : long && entry.version ? ` [v${entry.version}]` : "";
+        const note = `${language}${origin}${entry.status === "overridden" ? ` (replaced by ${entry.overriddenBy})` : ""}`;
         const description = long && entry.description ? ` — ${truncate(entry.description, 110)}` : "";
         console.log(`        ${mark[entry.status]} ${entry.id}${note}${description}`);
       }
@@ -116,6 +125,11 @@ function printCatalog({ sources, packs, entries }, discovered, { enabledOnly, lo
   if (discovered.length) {
     console.log("\nnot managed yet (added by hand):");
     for (const item of discovered) console.log(`        new ${item.id} — ${item.copies.map((copy) => copy.location).join(", ")}`);
+  }
+  const codes = [...new Set((localeOnly || []).map((pack) => pack.locale))];
+  for (const code of codes) {
+    const count = localeOnly.filter((pack) => pack.locale === code).length;
+    console.log(`\n${count} more pack${count === 1 ? "" : "s"} with locale "${code}" (multi-agent-kit locale ${code})`);
   }
   console.log("\non = in use, ex = excluded, ovr = replaced by a later layer, [x] = pack enabled");
   console.log('change: multi-agent-kit enable|disable <pack|item>; take new ones: multi-agent-kit adopt --new');
@@ -328,7 +342,7 @@ async function main() {
     const discovered = await discover(root, outputs, result.config.targets);
     if (json) {
       const entries = result.entries.map(({ files, root: _root, ...entry }) => entry);
-      console.log(JSON.stringify({ sources: result.sources.map(({ id, private: hidden, mode, directory }) => ({ id, private: hidden, mode, directory })), packs: result.packs, entries, new: discovered.map(({ id, copies, identical }) => ({ id, locations: copies.map((copy) => copy.location), identical })) }, null, 2));
+      console.log(JSON.stringify({ locale: result.config.locale, sources: result.sources.map(({ id, private: hidden, mode, directory, locale }) => ({ id, private: hidden, mode, directory, ...(locale ? { locale: { id: locale.id, code: locale.code, mode: locale.mode, directory: locale.directory } } : {}) })), packs: result.packs, localeOnly: result.localeOnly, entries, new: discovered.map(({ id, copies, identical }) => ({ id, locations: copies.map((copy) => copy.location), identical })) }, null, 2));
       return;
     }
     printCatalog(result, discovered, { enabledOnly, long });
@@ -337,10 +351,11 @@ async function main() {
 
   if (command === "add") {
     const targets = takeOption(args, "--targets");
+    const locale = takeOption(args, "--locale");
     assertNoOptions(args);
     if (!args.length) throw new Error('add needs at least one pack or item, for example "multi-agent-kit add seogeo"');
-    const result = await add(root, args, { targets });
-    if (result.created) console.log(`created ${CONFIG_FILE} for ${result.config.name} (targets: ${result.config.targets.join(", ")})`);
+    const result = await add(root, args, { targets, locale });
+    if (result.created) console.log(`created ${CONFIG_FILE} for ${result.config.name} (targets: ${result.config.targets.join(", ")}${result.config.locale ? `, locale: ${result.config.locale}` : ""})`);
     console.log(result.message);
     reportSynced(result.synced);
     if (result.created) {
@@ -348,7 +363,8 @@ async function main() {
       console.log(`see what else is available: ${result.cli} list --long`);
       console.log(`add a whole pack: ${result.cli} add <pack>`);
       if (result.suggestDependency) {
-        console.log('package.json has no multi-agent-kit dependency: "npm i -D multi-agent-kit" pins one version for the team (then drop "cli" from the config)');
+        const packages = ["multi-agent-kit", ...(/^npx -y multi-agent-kit-[a-z-]+@/.test(result.config.cli || "") ? [result.config.cli.split(" ")[2].split("@")[0]] : [])];
+        console.log(`package.json has no multi-agent-kit dependency: "npm i -D ${packages.join(" ")}" pins one version for the team (then drop "cli" from the config)`);
       }
     }
     return;
@@ -359,6 +375,22 @@ async function main() {
     if (!args.length) throw new Error(`${command} needs at least one pack or item, see "multi-agent-kit list"`);
     const result = await (command === "enable" ? enable : disable)(root, args);
     console.log(result.message);
+    reportSynced(result.synced);
+    return;
+  }
+
+  if (command === "locale") {
+    assertNoOptions(args);
+    if (args.length !== 1) throw new Error('usage: multi-agent-kit locale <code|en|none>, for example "multi-agent-kit locale ru"');
+    const result = await setLocale(root, args[0]);
+    const where = result.changed.length ? ` in ${result.changed.map((project) => (project === "." ? CONFIG_FILE : `${project}/${CONFIG_FILE}`)).join(", ")}` : "";
+    if (!result.changed.length) console.log(result.locale ? `locale is already "${result.locale}"` : "no locale is set");
+    else console.log(result.locale ? `locale set to "${result.locale}"${where}` : `locale removed${where}: the kit is in English`);
+    const projects = result.synced || [];
+    for (const entry of projects) {
+      const label = projects.length > 1 ? (entry.label ? `${entry.label}: ` : "(root) ") : "";
+      console.log(`${label}multi-agent-kit: ${entry.result.outputs.size} files (${entry.result.changed.length} changed, ${entry.result.stale.length} removed)`);
+    }
     reportSynced(result.synced);
     return;
   }
@@ -416,13 +448,15 @@ async function main() {
 
   if (command === "lint") {
     const denyFile = takeOption(args, "--deny");
+    const strictTranslations = takeFlag(args, "--strict-translations");
     assertNoOptions(args);
     const deny = denyFile ? (await readFile(denyFile, "utf8")).split("\n") : [];
     const directory = path.resolve(root, args[0] || "packs");
-    const problems = await lint(directory, { deny });
+    const problems = await lint(directory, { deny, strictTranslations });
     for (const problem of problems) console.log(`${problem.level.padEnd(7)} ${problem.file}: ${problem.message}`);
     const errors = problems.filter((problem) => problem.level === "error").length;
-    console.log(`multi-agent-kit lint: ${errors} errors, ${problems.length - errors} warnings`);
+    const warnings = problems.filter((problem) => problem.level === "warning").length;
+    console.log(`multi-agent-kit lint: ${errors} errors, ${warnings} warnings`);
     if (errors) process.exitCode = 1;
     return;
   }
@@ -434,9 +468,10 @@ async function main() {
   }
 
   if (command === "init") {
+    const locale = takeOption(args, "--locale");
     assertNoOptions(args);
-    const config = await init(root);
-    console.log(`created multi-agent-kit.json for ${config.name}${config.local ? ` with local layer ${config.local}` : ""}`);
+    const config = await init(root, { locale });
+    console.log(`created multi-agent-kit.json for ${config.name}${config.local ? ` with local layer ${config.local}` : ""}${config.locale ? `, locale ${config.locale}` : ""}`);
     return;
   }
 
@@ -444,9 +479,10 @@ async function main() {
     const name = takeOption(args, "--name");
     const install = takeFlag(args, "--install");
     const initGit = !takeFlag(args, "--no-git");
+    const locale = takeOption(args, "--locale");
     assertNoOptions(args);
     if (args.length !== 1) throw new Error("create needs a target directory");
-    const result = await create(args[0], { name, install, initGit });
+    const result = await create(args[0], { name, install, initGit, locale });
     console.log(`created ${result.projectName} in ${result.directory} (${result.generated} agent files)`);
     console.log(`next: cd ${path.relative(process.cwd(), result.directory) || "."}${install ? "" : " && npm install"} && npm run agents:check`);
     return;
@@ -456,9 +492,10 @@ async function main() {
     const id = takeOption(args, "--id");
     const publicKit = takeFlag(args, "--public");
     const initGit = !takeFlag(args, "--no-git");
+    const locale = takeOption(args, "--locale");
     assertNoOptions(args);
     if (args.length !== 1) throw new Error("new-kit needs a target directory");
-    const result = await createKit(args[0], { id, publicKit, initGit });
+    const result = await createKit(args[0], { id, publicKit, initGit, locale });
     console.log(`created ${publicKit ? "public" : "private"} kit "${result.id}" in ${result.directory}`);
     console.log(`next: edit packs/team, push it to a ${publicKit ? "" : "private "}repository and add it to "sources" in a project (see README.md)`);
     return;

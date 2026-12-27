@@ -1,10 +1,10 @@
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { catalog, matchEntries } from "./catalog.mjs";
-import { findPack, indexPacks, packOrigin, subprojectLayers } from "./collect.mjs";
-import { CONFIG_FILE, loadConfig } from "./config.mjs";
+import { findPack, hiddenItems, indexPacks, localeOnlyMessage, packOrigin, subprojectLayers } from "./collect.mjs";
+import { CONFIG_FILE, LOCALE_CODE, loadConfig } from "./config.mjs";
 import { discover } from "./discover.mjs";
-import { resolveSources } from "./sources.mjs";
+import { activeLocale, ownPackage, resolveSources } from "./sources.mjs";
 import { plan, syncTree } from "./sync.mjs";
 import { exists, parseFrontmatter } from "./util.mjs";
 
@@ -41,14 +41,14 @@ async function editConfig(root, edit) {
 async function packsOf(root) {
   const config = await loadConfig(root);
   const sources = await resolveSources(root, config);
-  return { config, packs: await indexPacks(sources) };
+  return { config, sources, packs: await indexPacks(sources) };
 }
 
 function tryPack(packs, reference) {
   try {
     return findPack(packs, reference);
   } catch (error) {
-    if (/exists in several sources/.test(error.message)) throw error;
+    if (/exists in several sources|exists only in locale/.test(error.message)) throw error;
     return null;
   }
 }
@@ -71,7 +71,7 @@ function single(entries, reference, verb) {
 
 // Turns one pack or item on in multi-agent-kit.json; the caller syncs.
 async function enableOne(root, reference) {
-  const { config, packs } = await packsOf(root);
+  const { config, sources, packs } = await packsOf(root);
   const pack = !reference.includes("/") && tryPack(packs, reference);
   if (pack) {
     const labels = config.packs.map(sameLabel(packs));
@@ -80,7 +80,13 @@ async function enableOne(root, reference) {
     return { changed: true, message: `enabled pack ${packLabel(pack)}` };
   }
   const { entries } = await catalog(root);
-  const entry = single(matchEntries(entries, reference), reference, "enable");
+  const matches = matchEntries(entries, reference);
+  if (!matches.some((entry) => entry.source !== "local")) {
+    // An item of a locale that is not active: say how to get it instead of "nothing called".
+    const hidden = (await hiddenItems(sources)).find((item) => [item.name, item.id, `${item.pack}/${item.id}`, `${item.source}:${item.pack}/${item.id}`].includes(reference));
+    if (hidden) throw new Error(localeOnlyMessage(`"${reference}"`, hidden.code));
+  }
+  const entry = single(matches, reference, "enable");
   if (entry.status === "on") return { changed: false, message: `${entry.layer}/${entry.id} is already on` };
   const packEnabled = config.packs.map(sameLabel(packs)).includes(entry.layer);
   await editConfig(root, (raw) => {
@@ -161,7 +167,7 @@ async function resolveLayer(root, config, target) {
   if (layer) return { label: layer.origin.label, directory: layer.directory, local: true };
   const sources = await resolveSources(root, config);
   const pack = findPack(await indexPacks(sources), target);
-  if (pack.source.mode !== "path") {
+  if (!packOrigin(pack).writable) {
     throw new Error(`${packLabel(pack)} comes from an installed package or git cache; add "path" to that source to write into it`);
   }
   return { label: packLabel(pack), directory: pack.directory, local: false, origin: packOrigin(pack) };
@@ -283,4 +289,65 @@ export async function remove(root, reference, { yes = false } = {}) {
   });
   await syncTree(root);
   return { dryRun: false, actions };
+}
+
+// "npx -y multi-agent-kit@2" and the same line of a locale package: the form "add" writes into a project
+// without package.json. Only this form is rewritten when the locale changes (ADR-0010, section 5.8).
+const DEFAULT_CLI = /^npx -y ([a-z0-9-]+)@(\d+)$/;
+
+// Sets, changes or removes the "locale" key, then syncs. "en" is an explicit choice of English, "none"
+// removes the key. At a monorepo root the key also goes to every subproject that has none.
+export async function setLocale(root, code, { syncAfter = true } = {}) {
+  if (!["none", "en"].includes(code) && !LOCALE_CODE.test(code)) throw new Error(`locale needs a language code ("ru"), "en" or "none"; got "${code}"`);
+  const config = await loadConfig(root);
+  const roots = [root];
+  for (const subproject of config.subprojects) {
+    const subRoot = path.join(root, subproject.path);
+    if (!await exists(path.join(subRoot, CONFIG_FILE))) continue;
+    const raw = JSON.parse(await readFile(path.join(subRoot, CONFIG_FILE), "utf8"));
+    if (raw.locale === undefined || code === "none") roots.push(subRoot);
+  }
+  const wanted = code === "none" ? null : code;
+  let localePackage = null;
+  if (wanted && wanted !== "en") {
+    // Fails with the install command when a source declares this locale and it is not on disk.
+    const sources = await resolveSources(root, { ...config, locale: wanted }, { warn: () => {} });
+    const found = sources.filter((source) => source.locale);
+    if (!found.length) {
+      const known = [...new Set(sources.flatMap((source) => [...Object.keys(source.locales), ...source.missingLocales.map((entry) => entry.code)]))];
+      throw new Error(`no source of this project has locale "${wanted}"${known.length ? `; available: ${known.join(", ")}` : ""}`);
+    }
+    localePackage = found.find((source) => source.locale.package)?.locale.package ?? null;
+  }
+  const before = new Map();
+  for (const project of roots) before.set(project, await readFile(path.join(project, CONFIG_FILE), "utf8"));
+  const major = ownPackage.version.split(".")[0];
+  for (const project of roots) {
+    const raw = JSON.parse(before.get(project));
+    const previous = raw.locale ?? null;
+    if (wanted) {
+      // After "name", where a person looks first.
+      const { name, locale: _old, ...rest } = raw;
+      for (const key of Object.keys(raw)) delete raw[key];
+      Object.assign(raw, name !== undefined ? { name } : {}, { locale: wanted }, rest);
+    } else delete raw.locale;
+    const cli = typeof raw.cli === "string" ? raw.cli.match(DEFAULT_CLI) : null;
+    if (cli) {
+      if (localePackage && cli[1] === ownPackage.name) raw.cli = `npx -y ${localePackage}@${major}`;
+      else if ((!wanted || wanted === "en") && cli[1] !== ownPackage.name && cli[1].startsWith(`${ownPackage.name}-`)) raw.cli = `npx -y ${ownPackage.name}@${cli[2]}`;
+    }
+    if (previous !== wanted || raw.cli !== JSON.parse(before.get(project)).cli) await writeFile(path.join(project, CONFIG_FILE), `${format(raw)}\n`, "utf8");
+  }
+  const changed = roots.filter((project) => (JSON.parse(before.get(project)).locale ?? null) !== wanted);
+  let synced = null;
+  if (syncAfter) {
+    try {
+      // A locale-only pack that is still enabled stops the switch here, before anything is written.
+      synced = await syncTree(root);
+    } catch (error) {
+      for (const [project, text] of before) await writeFile(path.join(project, CONFIG_FILE), text, "utf8");
+      throw error;
+    }
+  }
+  return { locale: wanted, changed: changed.map((project) => path.relative(root, project) || "."), synced, active: Boolean(activeLocale({ locale: wanted })) };
 }

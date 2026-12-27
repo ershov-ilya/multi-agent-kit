@@ -8,6 +8,10 @@ import { exists, expandHome, git } from "./util.mjs";
 export const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const ownPackage = JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8"));
 const SOURCE_FILE = "multi-agent-kit.source.json";
+const CONFIG_NAME = "multi-agent-kit.json";
+
+// The locale a config asks for: none for English, which is what the base sources hold.
+export const activeLocale = (config) => (config.locale && config.locale !== "en" ? config.locale : null);
 
 const cacheRoot = () => process.env.MULTI_AGENT_KIT_CACHE || path.join(os.homedir(), ".cache", "multi-agent-kit");
 
@@ -15,14 +19,48 @@ function describe(spec) {
   return spec.path || spec.package || spec.git;
 }
 
+// A package is looked up from the project first, then next to the running CLI: under plain npx the kit
+// and a locale package sit in one node_modules of the npx cache (ADR-0010, section 5.8).
 async function resolvePackage(root, name) {
-  try {
-    const require = createRequire(path.join(root, "package.json"));
-    return path.dirname(require.resolve(`${name}/package.json`));
-  } catch {
-    // Before `npm install` (or when run through npx) the running CLI is the package itself.
-    return name === ownPackage.name ? packageRoot : null;
+  for (const base of [root, packageRoot]) {
+    try {
+      const require = createRequire(path.join(base, "package.json"));
+      return path.dirname(require.resolve(`${name}/package.json`));
+    } catch {
+      // try the next place
+    }
   }
+  // Before `npm install` (or when run through npx) the running CLI is the package itself.
+  return name === ownPackage.name ? packageRoot : null;
+}
+
+const readMeta = async (directory) => {
+  const file = path.join(directory, SOURCE_FILE);
+  return await exists(file) ? JSON.parse(await readFile(file, "utf8")) : {};
+};
+
+// The overlay source of one locale (ADR-0010, section 2.2). The base source declares it in
+// multi-agent-kit.source.json ("locales": { "ru": { "package", "path" } }, path relative to the source);
+// a project may point elsewhere with the same key on its source entry (path relative to the project).
+async function locateLocale(root, spec, source, declared) {
+  const tries = [];
+  const own = spec.locales && typeof spec.locales === "object" ? spec.locales[declared.code] : null;
+  if (own?.path) tries.push({ path: path.resolve(root, expandHome(own.path)), own: true });
+  if (own?.package) tries.push({ package: own.package });
+  const meta = declared.meta || {};
+  const byPath = meta.path ? [{ path: path.resolve(source.directory, meta.path) }] : [];
+  const byPackage = meta.package ? [{ package: meta.package }] : [];
+  tries.push(...(source.mode === "package" ? [...byPackage, ...byPath] : [...byPath, ...byPackage]));
+  for (const attempt of tries) {
+    if (attempt.path && await exists(path.join(attempt.path, "packs"))) {
+      return { directory: attempt.path, mode: attempt.own || source.mode === "path" ? "path" : source.mode };
+    }
+    if (attempt.package) {
+      const directory = await resolvePackage(root, attempt.package);
+      if (directory) return { directory, mode: "package" };
+    }
+  }
+  return null;
 }
 
 function cacheDirectory(url, ref) {
@@ -78,17 +116,50 @@ export async function resolveSources(root, config, { update = false, warn = cons
       }
       throw new Error(`Source ${describe(spec)}: ${located.error}`);
     }
-    const metaFile = path.join(located.directory, SOURCE_FILE);
-    const meta = await exists(metaFile) ? JSON.parse(await readFile(metaFile, "utf8")) : {};
+    const meta = await readMeta(located.directory);
     const id = spec.id || meta.id || path.basename(located.directory);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error(`Source id must be kebab-case: ${id}`);
     if (sources.some((source) => source.id === id)) throw new Error(`Duplicate source id: ${id}`);
-    sources.push({
+    if (meta.localeOf) {
+      throw new Error(`Source ${describe(spec)} is the locale "${meta.locale}" of ${meta.localeOf}: do not list it in "sources", set "locale": "${meta.locale}" in ${CONFIG_NAME}`);
+    }
+    const source = {
       id,
       directory: located.directory,
       mode: located.mode,
       private: spec.private ?? meta.private ?? false,
-    });
+      // Locale sources found on disk, by code; the active one is "locale". A source that declares no
+      // locale is used as it is, silently: private and team kits have none (ADR-0010, rule 2.1.4).
+      locales: {},
+      locale: null,
+      missingLocales: [],
+    };
+    const ownLocales = spec.locales && typeof spec.locales === "object" ? spec.locales : {};
+    for (const code of [...new Set([...Object.keys(meta.locales || {}), ...Object.keys(ownLocales)])].sort()) {
+      const packageName = ownLocales[code]?.package || meta.locales?.[code]?.package || null;
+      const found = await locateLocale(root, spec, source, { code, meta: meta.locales?.[code] });
+      if (!found) {
+        source.missingLocales.push({ code, package: packageName });
+        continue;
+      }
+      const localeMeta = await readMeta(found.directory);
+      if (localeMeta.localeOf && localeMeta.localeOf !== (meta.id || id)) {
+        throw new Error(`${found.directory} is a locale of ${localeMeta.localeOf}, not of ${id}`);
+      }
+      source.locales[code] = { id: localeMeta.id || `${id}-${code}`, code, directory: found.directory, mode: found.mode, package: packageName };
+    }
+    const wanted = activeLocale(config);
+    if (wanted && source.locales[wanted]) source.locale = source.locales[wanted];
+    const missing = wanted && source.missingLocales.find((entry) => entry.code === wanted);
+    if (missing) {
+      const how = missing.package
+        ? `install it ("npm i -D ${missing.package}") or run the kit as "npx -y ${missing.package}@${ownPackage.version.split(".")[0]} <command>"`
+        : `add its folder, or set "locales" on the source in ${CONFIG_NAME}`;
+      const message = `locale "${wanted}" of source ${id} is not installed: ${how}`;
+      if (!spec.optional) throw new Error(message);
+      warn(`multi-agent-kit: ${message}; using the default language`);
+    }
+    sources.push(source);
   }
   return sources;
 }

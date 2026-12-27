@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CONFIG_FILE } from "./config.mjs";
+import { CONFIG_FILE, LOCALE_CODE } from "./config.mjs";
 import { exists, isDirectory } from "./util.mjs";
 
 // What an existing project already says about itself: its name, whether it depends on the kit, and a
@@ -32,11 +32,13 @@ export async function projectDefaults(root) {
 }
 
 // Writes multi-agent-kit.json for an existing project, reusing a legacy agent-kit folder as the local layer.
-export async function init(root) {
+export async function init(root, { locale } = {}) {
   const file = path.join(root, CONFIG_FILE);
   if (await exists(file)) throw new Error(`${CONFIG_FILE} already exists`);
   const defaults = await projectDefaults(root);
-  const config = { name: defaults.name, sources: ["multi-agent-kit"], packs: ["core"] };
+  const wanted = locale || process.env.MULTI_AGENT_KIT_LOCALE || null;
+  if (wanted && !LOCALE_CODE.test(wanted)) throw new Error(`--locale needs a language code such as "ru"; got "${wanted}"`);
+  const config = { name: defaults.name, ...(wanted ? { locale: wanted } : {}), sources: ["multi-agent-kit"], packs: ["core"] };
   if (defaults.local) config.local = defaults.local;
   if (defaults.decisions) {
     config.packs.push("development");

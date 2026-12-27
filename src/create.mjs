@@ -1,9 +1,10 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { CONFIG_FILE } from "./config.mjs";
+import { CONFIG_FILE, LOCALE_CODE, loadConfig } from "./config.mjs";
 import { decisions } from "./decisions.mjs";
-import { ownPackage, packageRoot } from "./sources.mjs";
+import { setLocale } from "./manage.mjs";
+import { ownPackage, packageRoot, resolveSources } from "./sources.mjs";
 import { sync } from "./sync.mjs";
 import { exists, filesRecursively, git, isDirectory, toPosix } from "./util.mjs";
 
@@ -22,8 +23,7 @@ async function emptyTarget(target, name) {
   return { directory, resolvedName };
 }
 
-async function copyTemplate(templateName, directory, name, replacements) {
-  const templateRoot = path.join(packageRoot, templateName);
+async function copyTemplate(templateName, directory, name, replacements, templateRoot = path.join(packageRoot, templateName)) {
   for (const file of await filesRecursively(templateRoot)) {
     const relative = renamed(toPosix(path.relative(templateRoot, file)), name);
     const destination = path.join(directory, relative);
@@ -41,24 +41,50 @@ function initRepository(directory, initGit) {
 }
 
 // Starts a private or team source: packs/ with an example skill, lint deny list and CI.
-export async function createKit(target, { id, publicKit = false, initGit = true } = {}) {
+// Template folders of the locale, one per source that has it: they go over the base template file by
+// file (ADR-0010, section 2.5). The kit itself is the only source a new project or kit starts with.
+async function localeTemplates(root, templateName, sources, locale) {
+  if (!locale || locale === "en") return [];
+  const found = [];
+  for (const source of await resolveSources(root, { sources, locale })) {
+    const overlay = source.locale && path.join(source.locale.directory, templateName);
+    if (overlay && await isDirectory(overlay)) found.push(overlay);
+  }
+  return found;
+}
+
+const wantedLocale = (locale) => {
+  const wanted = locale || process.env.MULTI_AGENT_KIT_LOCALE || null;
+  if (wanted && !LOCALE_CODE.test(wanted)) throw new Error(`--locale needs a language code such as "ru"; got "${wanted}"`);
+  return wanted;
+};
+
+export async function createKit(target, { id, publicKit = false, initGit = true, locale } = {}) {
+  const wanted = wantedLocale(locale);
   const { directory, resolvedName } = await emptyTarget(target, id);
-  await copyTemplate("kit-template", directory, resolvedName, {
+  const replacements = {
     "{{kit.id}}": resolvedName,
     "{{kit.private}}": String(!publicKit),
     "{{kit.version}}": ownPackage.version,
-  });
+  };
+  await copyTemplate("kit-template", directory, resolvedName, replacements);
+  for (const overlay of await localeTemplates(directory, "kit-template", [ownPackage.name], wanted)) {
+    await copyTemplate("kit-template", directory, resolvedName, replacements, overlay);
+  }
   initRepository(directory, initGit);
   return { directory, id: resolvedName };
 }
 
-export async function create(target, { name, install = false, initGit = true } = {}) {
+export async function create(target, { name, install = false, initGit = true, locale } = {}) {
+  const wanted = wantedLocale(locale);
   const { directory, resolvedName: projectName } = await emptyTarget(target, name);
-  await copyTemplate("template", directory, projectName, {
-    "{{project.name}}": projectName,
-    "{{kit.version}}": ownPackage.version,
-  });
+  const replacements = { "{{project.name}}": projectName, "{{kit.version}}": ownPackage.version };
+  await copyTemplate("template", directory, projectName, replacements);
   if (!await exists(path.join(directory, CONFIG_FILE))) throw new Error(`Template has no ${CONFIG_FILE}`);
+  for (const overlay of await localeTemplates(directory, "template", (await loadConfig(directory)).sources, wanted)) {
+    await copyTemplate("template", directory, projectName, replacements, overlay);
+  }
+  if (wanted) await setLocale(directory, wanted, { syncAfter: false });
 
   initRepository(directory, initGit);
   await decisions(directory, ["index"]);

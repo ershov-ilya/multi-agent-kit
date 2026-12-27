@@ -52,15 +52,24 @@ export function expandHome(filePath) {
 }
 
 export function parseFrontmatter(markdown) {
-  if (!markdown.startsWith("---\n")) return { attributes: {}, body: markdown };
+  if (!markdown.startsWith("---\n")) return { attributes: {}, metadata: {}, body: markdown };
   const end = markdown.indexOf("\n---\n", 4);
-  if (end === -1) return { attributes: {}, body: markdown };
+  if (end === -1) return { attributes: {}, metadata: {}, body: markdown };
   const attributes = {};
+  // The nested "metadata" block of the Agent Skills format (metadata.version, ADR-0010 section 2.7).
+  const metadata = {};
   const lines = markdown.slice(4, end).split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!match) continue;
     let value = match[2].trim();
+    if (match[1] === "metadata" && !value) {
+      while (index + 1 < lines.length && /^\s+\S/.test(lines[index + 1])) {
+        const nested = lines[index + 1].match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
+        if (nested) metadata[nested[1]] = nested[2].trim().replace(/^['"]|['"]$/g, "");
+        index += 1;
+      }
+    }
     // YAML block scalar (description: >- / |): collect the indented lines that follow.
     const block = value.match(/^([>|])[+-]?$/);
     if (block) {
@@ -73,7 +82,7 @@ export function parseFrontmatter(markdown) {
     }
     attributes[match[1]] = value.replace(/^['"]|['"]$/g, "");
   }
-  return { attributes, body: markdown.slice(end + 5) };
+  return { attributes, metadata, body: markdown.slice(end + 5) };
 }
 
 export function git(cwd, args, options = {}) {

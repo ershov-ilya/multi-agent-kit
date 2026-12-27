@@ -5,6 +5,7 @@ import { collect, fileLabel } from "./collect.mjs";
 import { discover } from "./discover.mjs";
 import { LOCK_FILE, PRIVATE_LOCK_FILE, SIZE_LIMIT, executableReport, lockText, megabytes, normalizeSkill, shortSha, stripHooks, writeLock } from "./external.mjs";
 import { installGitHooks } from "./hooks.mjs";
+import { messages } from "./messages.mjs";
 import { dropExternalTree, resolveSources } from "./sources.mjs";
 import { exists, git, isMarkdown, parseFrontmatter, toPosix, withLock } from "./util.mjs";
 
@@ -148,52 +149,41 @@ function withoutManagedBlock(current, name) {
 
 // Tools without rule or subagent files load AGENTS.md and read the rest on demand, so the block lists
 // every rule and role with the path to its text.
-function indexLines(entries, kind) {
+function indexLines(entries, kind, text) {
   return entries.filter((entry) => entry.kind === kind).map((entry) => {
     const notes = [];
     if (entry.name) notes.push(entry.name);
-    if (entry.always) notes.push("всегда");
-    if (entry.globs) notes.push(`для файлов \`${entry.globs}\``);
-    if (entry.scope) notes.push(`только в \`${entry.scope}/\``);
-    const text = [notes.join(", "), entry.description].filter(Boolean).join(": ");
-    return `- \`${entry.path}\`${text ? ` — ${text}` : ""}`;
+    if (entry.always) notes.push(text.index.always);
+    if (entry.globs) notes.push(text.index.forFiles(entry.globs));
+    if (entry.scope) notes.push(text.index.onlyIn(entry.scope));
+    const line = [notes.join(", "), entry.description].filter(Boolean).join(": ");
+    return `- \`${entry.path}\`${line ? ` — ${line}` : ""}`;
   });
 }
 
-function indexText(entries, roleTools) {
-  const rules = indexLines(entries, "rules");
-  const agents = indexLines(entries, "agents");
+function indexText(entries, roleTools, text) {
+  const rules = indexLines(entries, "rules", text);
+  const agents = indexLines(entries, "agents", text);
   const parts = [];
-  if (rules.length) {
-    parts.push("### Правила", "Правила с пометкой «всегда» прочитай до начала работы, остальные — когда задача или файл подходят под описание.", rules.join("\n"));
-  }
-  if (agents.length) {
-    parts.push("### Роли субагентов", `Файловых субагентов у ${roleTools} нет. Чтобы поручить задачу роли, прочитай её файл и передай текст субагенту (Hermes — в \`context\` вызова \`delegate_task\`, OpenClaw — в задании \`sessions_spawn\`).`, agents.join("\n"));
-  }
+  if (rules.length) parts.push(text.index.rulesHeading, text.index.rulesIntro, rules.join("\n"));
+  if (agents.length) parts.push(text.index.rolesHeading, text.index.rolesIntro(roleTools), agents.join("\n"));
   return parts.join("\n\n");
 }
 
-function rulesBlock(entries, { hasPrivate, roleTools, skillsHint }) {
-  const parts = [
-    "## Правила и роли проекта",
-    "Этот раздел для инструментов, которые не читают файлы правил сами (Codex, Hermes, OpenCode, Kimi Code, OpenClaw): тексты лежат по путям ниже, читай их файловыми инструментами.",
-  ];
-  if (skillsHint) {
-    parts.push("Скиллы проекта лежат в `.agents/skills/<имя>/SKILL.md`. Если их нет в твоём списке скиллов, посмотри `description` в начале каждого `SKILL.md` и читай нужный файл напрямую.");
-  }
-  const index = indexText(entries, roleTools);
+function rulesBlock(entries, { hasPrivate, roleTools, skillsHint }, text) {
+  const parts = [text.index.blockHeading, text.index.blockIntro];
+  if (skillsHint) parts.push(text.index.skillsHint);
+  const index = indexText(entries, roleTools, text);
   if (index) parts.push(index);
-  if (hasPrivate) parts.push("Личные правила и роли, если файл есть: `.agents/private-index.md`.");
+  if (hasPrivate) parts.push(text.index.privateHint);
   return parts.join("\n\n");
 }
 
-const LAYER_FALLBACK = "<локальный слой>";
-
-function layersText(config, layers) {
-  if (config.local) return `в локальном слое \`${config.local}/\``;
+function layersText(config, layers, text) {
+  if (config.local) return text.layers.local(config.local);
   const subprojects = layers.map((layer) => `\`${layer.origin.label.replace(/^sub:/, "")}/\``);
-  if (subprojects.length) return `в слое подпроекта, которому они принадлежат: ${subprojects.join(", ")}`;
-  return "в паке одного из источников (своего слоя у проекта нет: его задаёт ключ `local` в `multi-agent-kit.json`)";
+  if (subprojects.length) return text.layers.subprojects(subprojects.join(", "));
+  return text.layers.none;
 }
 
 function foldersText(targets) {
@@ -201,14 +191,14 @@ function foldersText(targets) {
   return ALL_ROOTS.filter((root) => roots.has(root)).map((root) => `\`${root}/\``).join(", ");
 }
 
-function renderer(config, defaults, layers) {
+function renderer(config, defaults, layers, text) {
   const values = {
     mak: {
       project: config.name,
-      local: config.local || LAYER_FALLBACK,
-      layers: layersText(config, layers),
+      local: config.local || text.layers.fallback,
+      layers: layersText(config, layers, text),
       folders: foldersText(config.targets),
-      decisions: config.decisions?.directory || "<каталог decisions>",
+      decisions: config.decisions?.directory || text.decisionsFallback,
       scopes: config.decisions?.scopes?.join(", ") || "",
       cli: config.cli,
     },
@@ -241,7 +231,8 @@ export async function plan(root, options = {}) {
   const { items, shadows, defaults, layers, externals, externalNotes, locks } = await collect(root, config, sources, options);
   // Per external skill: what was installed, for the lock and the reports of sync.
   const externalSkills = [];
-  const render = renderer(config, defaults, layers);
+  const text = messages(config.locale);
+  const render = renderer(config, defaults, layers, text);
   const targets = new Set(config.targets);
   const has = (list) => list.some((target) => targets.has(target));
   const agentsSkills = has(AGENTS_SKILL_TARGETS);
@@ -433,7 +424,7 @@ export async function plan(root, options = {}) {
     const decisionsItem = items.get("context/decisions");
     if (config.decisions && decisionsItem) workflow += `\n\n${await read(decisionsItem, decisionsItem.files[0])}`;
     const label = fileLabel(workflowItem, file);
-    const frontmatter = "---\ndescription: Управление capabilities через единый agent-kit.\nalwaysApply: true\n---\n";
+    const frontmatter = `---\ndescription: ${text.workflowDescription}\nalwaysApply: true\n---\n`;
     const workflowMeta = { private: workflowItem.origin.private };
     // Both rule files sit two folders below the project root.
     const ruleText = workflow.replace(ROOT_VARIABLE, "../../");
@@ -455,10 +446,10 @@ export async function plan(root, options = {}) {
       // Names of private items stay out of the committed AGENTS.md.
       const hidden = config.commitPrivate ? [] : indexEntries.filter((entry) => entry.private);
       const shown = indexEntries.filter((entry) => !hidden.includes(entry));
-      const roleTools = ["hermes", "openclaw"].filter((target) => targets.has(target)).map((target) => (target === "hermes" ? "Hermes" : "OpenClaw")).join(" и ");
-      agentsMd = withManagedBlock(agentsMd, "agent-kit-rules", rulesBlock(shown, { hasPrivate: hidden.length > 0, roleTools, skillsHint: indexRoles }));
+      const roleTools = ["hermes", "openclaw"].filter((target) => targets.has(target)).map((target) => (target === "hermes" ? "Hermes" : "OpenClaw")).join(text.index.toolsJoin);
+      agentsMd = withManagedBlock(agentsMd, "agent-kit-rules", rulesBlock(shown, { hasPrivate: hidden.length > 0, roleTools, skillsHint: indexRoles }, text));
       if (hidden.length) {
-        emit(".agents/private-index.md", generatedMarkdown("multi-agent-kit", `# Личные правила и роли\n\n${indexText(hidden, roleTools)}\n`), { private: true });
+        emit(".agents/private-index.md", generatedMarkdown("multi-agent-kit", `${text.index.privateTitle}\n\n${indexText(hidden, roleTools, text)}\n`), { private: true });
       }
     } else {
       agentsMd = withoutManagedBlock(agentsMd, "agent-kit-rules");
@@ -579,7 +570,12 @@ export async function plan(root, options = {}) {
       } catch {
         continue;
       }
-      const byFamily = placements.get(resolved);
+      let byFamily = placements.get(resolved);
+      // A translated file may link to a file of its pack that has no translation yet, and the reverse:
+      // the other edition of the pack holds it at the same relative path.
+      if (!byFamily && item.origin.mirror && resolved.startsWith(`${item.origin.root}${path.sep}`)) {
+        byFamily = placements.get(path.join(item.origin.mirror, path.relative(item.origin.root, resolved)));
+      }
       let destination = null;
       if (byFamily) {
         const place = byFamily.get(family) ?? byFamily.get(".agents") ?? byFamily.get(".claude") ?? byFamily.get(".cursor") ?? [...byFamily.values()][0];

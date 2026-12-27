@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { collect, excluded, findPack, indexPacks, layerItems, localOrigin, matchesPackReference, packOrigin, subprojectLayers } from "./collect.mjs";
+import { collect, excluded, findPack, indexPacks, layerItems, localOrigin, matchesPackReference, packOrigin, packOwnItems, subprojectLayers } from "./collect.mjs";
 import { loadConfig } from "./config.mjs";
 import { externalKey, externalOffers, repositoryLabel } from "./external.mjs";
 import { resolveSources } from "./sources.mjs";
@@ -8,8 +8,9 @@ import { isDirectory, parseFrontmatter } from "./util.mjs";
 
 async function describeItem(item) {
   const file = item.kind === "skills" ? item.files.find((candidate) => candidate.relative === `${item.name}/SKILL.md`) : item.files[0];
-  if (!file || !/\.mdc?$/.test(file.absolute)) return "";
-  return parseFrontmatter(await readFile(file.absolute, "utf8")).attributes.description || "";
+  if (!file || !/\.mdc?$/.test(file.absolute)) return { description: "", version: null };
+  const { attributes, metadata } = parseFrontmatter(await readFile(file.absolute, "utf8"));
+  return { description: attributes.description || "", version: metadata.version || null };
 }
 
 // Everything the configured sources offer, with the state of each pack and item in this project.
@@ -36,6 +37,7 @@ export async function catalog(root, options = {}) {
     else if (winner && (packEnabled || included.has(`${item.origin.label}/${item.id}`))) status = "overridden";
     else if (packEnabled && excluded(item, config.exclude)) status = "excluded";
     else status = "off";
+    const { description, version } = await describeItem(item);
     entries.push({
       id: item.id,
       kind: item.kind,
@@ -50,7 +52,11 @@ export async function catalog(root, options = {}) {
       files: item.files,
       status,
       overriddenBy: status === "overridden" ? winner.origin.label : null,
-      description: await describeItem(item),
+      description,
+      ...(version ? { version } : {}),
+      // The language the item comes from; "fallback" marks an English item under an active locale.
+      ...(item.language ? { language: item.language } : {}),
+      ...(item.language && item.fallback && item.language === "en" ? { fallback: true } : {}),
       // An external skill (RFC-0007): where it comes from and the commit the lock pins, when installed.
       ...(item.external ? { external: item.external } : {}),
     });
@@ -60,8 +66,8 @@ export async function catalog(root, options = {}) {
   for (const pack of packs) {
     const label = `${pack.source.id}:${pack.name}`;
     const { meta } = pack;
-    packList.push({ label, source: pack.source.id, name: pack.name, enabled: enabled.has(label), private: pack.source.private, description: meta.description || "" });
-    for (const item of await layerItems(pack.directory, packOrigin(pack))) await add(item, enabled.has(label), meta.aliases);
+    packList.push({ label, source: pack.source.id, name: pack.name, enabled: enabled.has(label), private: pack.source.private, description: meta.description || "", ...(pack.localeOnly ? { locale: pack.localeOnly.code } : {}) });
+    for (const item of await packOwnItems(pack)) await add(item, enabled.has(label), meta.aliases);
     for (const offer of await externalOffers(pack, locks)) {
       const { entry } = offer;
       const winner = items.get(`skills/${offer.name}`);
@@ -93,7 +99,9 @@ export async function catalog(root, options = {}) {
   if (config.local && await isDirectory(path.join(root, config.local))) {
     for (const item of await layerItems(path.join(root, config.local), localOrigin(root, config))) await add(item, true);
   }
-  return { config, sources, packs: packList, entries };
+  // Packs of a locale that is on disk but not active: named so that an agent can decide to switch.
+  const localeOnly = packs.hidden.map(({ source, name, code }) => ({ source, name, locale: code }));
+  return { config, sources, packs: packList, entries, localeOnly };
 }
 
 // Finds catalog entries for a reference: "nudge", "skills/nudge", "pack/skills/nudge" or "source:pack/skills/nudge".

@@ -1,8 +1,8 @@
-import { rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CONFIG_FILE, DEFAULT_TARGETS, TARGETS } from "./config.mjs";
+import { CONFIG_FILE, DEFAULT_TARGETS, LOCALE_CODE, TARGETS } from "./config.mjs";
 import { projectDefaults } from "./init.mjs";
-import { enable, format } from "./manage.mjs";
+import { enable, format, setLocale } from "./manage.mjs";
 import { ownPackage } from "./sources.mjs";
 import { syncTree } from "./sync.mjs";
 import { exists } from "./util.mjs";
@@ -55,14 +55,27 @@ function placesOf(outputs) {
 
 // Installs packs or single items with one command. In a project without multi-agent-kit.json it writes a
 // minimal config ("packs": [] plus what was asked for) and syncs; with a config it equals "enable".
-export async function add(root, references, { targets } = {}) {
+export async function add(root, references, { targets, locale } = {}) {
   const file = path.join(root, CONFIG_FILE);
+  if (locale && !LOCALE_CODE.test(locale)) throw new Error(`--locale needs a language code such as "ru"; got "${locale}"`);
   if (await exists(file)) {
     if (targets) {
       throw new Error(`--targets only applies when "add" creates ${CONFIG_FILE}; this project already has one: edit "targets" there and run "multi-agent-kit sync"`);
     }
-    return { created: false, ...await enable(root, references) };
+    // An explicit --locale switches an existing project; the default of a locale package does not.
+    const before = await readFile(file, "utf8");
+    const switched = Boolean(locale) && (JSON.parse(before).locale ?? null) !== locale;
+    try {
+      if (switched) await setLocale(root, locale, { syncAfter: false });
+      const result = await enable(root, references);
+      return { created: false, ...result, synced: result.synced ?? (switched ? await syncTree(root) : null) };
+    } catch (error) {
+      if (switched) await writeFile(file, before, "utf8");
+      throw error;
+    }
   }
+  // A locale package run as the CLI ("npx -y multi-agent-kit-ru@2 add …") sets its language by default.
+  const wanted = locale || process.env.MULTI_AGENT_KIT_LOCALE || null;
   if (!references.length) throw new Error('add needs at least one pack or item, for example "multi-agent-kit add seogeo"');
   const defaults = await projectDefaults(root);
   const config = {
@@ -77,6 +90,13 @@ export async function add(root, references, { targets } = {}) {
   if (!defaults.dependsOnKit) config.cli = `npx -y multi-agent-kit@${ownPackage.version.split(".")[0]}`;
   await writeFile(file, `${format(config)}\n`, "utf8");
   try {
+    // Writes the key after "name" and, without the dependency, the command of the locale package.
+    if (wanted) {
+      await setLocale(root, wanted, { syncAfter: false });
+      const written = JSON.parse(await readFile(file, "utf8"));
+      for (const key of Object.keys(config)) delete config[key];
+      Object.assign(config, written);
+    }
     const result = await enable(root, references);
     const synced = result.synced ?? await syncTree(root);
     return {

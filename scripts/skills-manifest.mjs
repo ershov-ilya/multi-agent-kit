@@ -8,18 +8,23 @@ import { fileURLToPath } from "node:url";
 import { SKILLS_MANIFEST, manifestText, skillsManifest } from "../src/skills-manifest.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const file = path.join(root, SKILLS_MANIFEST);
-const text = manifestText(await skillsManifest(root));
-const current = await readFile(file, "utf8").catch(() => null);
-if (process.argv.includes("--check")) {
-  if (current !== text) {
-    console.error(`${SKILLS_MANIFEST} is out of date: run "npm run skills:manifest"`);
-    process.exit(1);
+// One manifest per edition: the third-party CLI reads the one of the folder it is pointed at, so the
+// root lists English skills and each locale package its own (ADR-0010, section 5.8).
+const source = JSON.parse(await readFile(path.join(root, "multi-agent-kit.source.json"), "utf8"));
+const roots = [root, ...Object.values(source.locales || {}).map((locale) => path.join(root, locale.path))];
+let stale = false;
+for (const sourceRoot of roots) {
+  const file = path.join(sourceRoot, SKILLS_MANIFEST);
+  const name = path.relative(root, file);
+  const text = manifestText(await skillsManifest(sourceRoot));
+  const current = await readFile(file, "utf8").catch(() => null);
+  if (current === text) console.log(`${name} is up to date`);
+  else if (process.argv.includes("--check")) {
+    console.error(`${name} is out of date: run "npm run skills:manifest"`);
+    stale = true;
+  } else {
+    await writeFile(file, text, "utf8");
+    console.log(`wrote ${name}`);
   }
-  console.log(`${SKILLS_MANIFEST} is up to date`);
-} else if (current === text) {
-  console.log(`${SKILLS_MANIFEST} is up to date`);
-} else {
-  await writeFile(file, text, "utf8");
-  console.log(`wrote ${SKILLS_MANIFEST}`);
 }
+if (stale) process.exit(1);

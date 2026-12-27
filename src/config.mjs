@@ -9,6 +9,8 @@ export const TARGETS = ["cursor", "claude", "codex", "hermes", "copilot", "openc
 export const DEFAULT_TARGETS = ["cursor", "claude", "codex"];
 // Levels of automatic regeneration (RFC-0005): a watcher, session hooks of the tools, git hooks.
 export const AUTO_SYNC = ["watch", "session", "commit"];
+// A language code: "ru", "en", "pt-BR".
+export const LOCALE_CODE = /^[a-z]{2}(-[A-Z]{2})?$/;
 const KNOWN_KEYS = new Set([
   "$schema", "name", "targets", "sources", "packs", "include", "exclude",
   "local", "vars", "cli", "commitPrivate", "decisions", "autoAdopt", "subprojects", "autoSync", "locale",
@@ -43,13 +45,13 @@ export async function loadConfig(root) {
     autoAdopt: raw.autoAdopt || null,
     subprojects: (raw.subprojects || []).map((entry) => (typeof entry === "string" ? { path: entry } : entry)),
     autoSync: raw.autoSync || [],
+    // ADR-0010: the language of the kit in this project; absent means English.
+    locale: raw.locale ?? null,
   };
 
   const badTargets = config.targets.filter((target) => !TARGETS.includes(target));
   if (badTargets.length) throw new Error(`${CONFIG_FILE}: unknown targets ${badTargets.join(", ")}; allowed: ${TARGETS.join(", ")}`);
-  // ADR-0010: reserved. The key is accepted so that projects can declare their language now;
-  // the locale overlay itself is applied by a later change.
-  if (raw.locale !== undefined && !/^[a-z]{2}(-[A-Z]{2})?$/.test(String(raw.locale))) {
+  if (raw.locale !== undefined && !LOCALE_CODE.test(String(raw.locale))) {
     throw new Error(`${CONFIG_FILE}: "locale" must be a language code such as "ru"`);
   }
   if (!Array.isArray(config.autoSync) || config.autoSync.some((level) => !AUTO_SYNC.includes(level))) {
@@ -80,12 +82,13 @@ export async function loadDecisionsConfig(root) {
   if (await exists(path.join(root, CONFIG_FILE))) {
     const config = await loadConfig(root);
     if (!config.decisions) throw new Error(`${CONFIG_FILE}: add a "decisions" section to use decisions`);
-    return config.decisions;
+    return { ...config.decisions, locale: config.locale };
   }
   const legacy = path.join(root, "workspace", "agent-kit", "project.json");
   if (await exists(legacy)) {
     const project = JSON.parse(await readFile(legacy, "utf8"));
-    return { directory: project.decisionsDirectory, scopes: project.scopes };
+    // Such projects predate the kit and were written in Russian.
+    return { directory: project.decisionsDirectory, scopes: project.scopes, locale: "ru" };
   }
   throw new Error(`${CONFIG_FILE} not found in ${root}`);
 }

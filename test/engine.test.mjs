@@ -13,9 +13,12 @@ async function write(root, relative, content) {
   await writeFile(path.join(root, relative), content);
 }
 
-function runner(root) {
+// The Russian edition as a command: the same engine with the locale "ru" as the default of a new config.
+const localeCli = path.resolve(path.dirname(cli), "../multi-agent-kit-ru/bin/multi-agent-kit-ru.mjs");
+
+function runner(root, binary = cli) {
   return (args, success = true) => {
-    const result = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8", env: { ...process.env, MULTI_AGENT_KIT_CACHE: path.join(root, ".cache") } });
+    const result = spawnSync(process.execPath, [binary, ...args], { cwd: root, encoding: "utf8", env: { ...process.env, MULTI_AGENT_KIT_CACHE: path.join(root, ".cache") } });
     assert.equal(result.status === 0, success, `${args.join(" ")}\n${result.stderr}${result.stdout}`);
     return result.stdout + result.stderr;
   };
@@ -40,8 +43,11 @@ async function fixture() {
   await write(project, "agent-kit/skills/nudge/SKILL.md", "---\nname: nudge\ndescription: Nudges\n---\n\nLocal nudge.\n");
   await write(project, "agent-kit/mcp/servers.json", '{ "mcpServers": { "memory": { "url": "http://127.0.0.1:1/mcp" } } }');
   await write(project, "AGENTS.md", "# Project\n\nOwn text.\n");
+  // "locale": "ru" keeps the Russian strings of the engine (indexes, document templates); the sources of
+  // this fixture have no locale, so they stay as they are. English strings have their own tests below.
   const config = {
     name: "demo",
+    locale: "ru",
     sources: [{ path: "../public-kit" }, { path: "../private-kit" }, { path: "../missing-kit", optional: true }],
     packs: ["core", "product", "personal"],
     include: ["growth/skills/seogeo"],
@@ -500,7 +506,7 @@ test("adr-agent and /adr resolve the design and regression workflow in a fresh p
   const run = runner(root);
   try {
     await write(root, "multi-agent-kit.json", JSON.stringify({
-      name: "sample", packs: ["development"],
+      name: "sample", locale: "ru", packs: ["development"],
       targets: ["codex", "claude", "cursor", "copilot", "opencode", "kimi", "hermes", "openclaw"],
       decisions: { directory: "notes/current", scopes: ["web"] },
     }));
@@ -541,7 +547,7 @@ test("Development delivers the BRD role and chat workflow through current and le
   const run = runner(root);
   try {
     const config = {
-      name: "sample", packs: ["decisions"],
+      name: "sample", locale: "ru", packs: ["decisions"],
       decisions: { directory: "docs/changes", scopes: ["platform"] },
     };
     const setup = (patch) => write(root, "multi-agent-kit.json", JSON.stringify({ ...config, ...patch }));
@@ -552,7 +558,7 @@ test("Development delivers the BRD role and chat workflow through current and le
       ".agents/skills/brd/SKILL.md", ".claude/skills/brd/SKILL.md", ".cursor/commands/brd.md",
     ]) {
       const content = await readFile(path.join(root, file), "utf8");
-      assert.match(content, /mak:development\/(agents|commands)\/brd/);
+      assert.match(content, /mak-ru:development\/(agents|commands)\/brd/);
       assert.match(content, /sample/);
       const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)];
       assert.equal(links.length, 2, file);
@@ -592,7 +598,7 @@ test("Development delivers design-agent with links that resolve from every platf
   const run = runner(root);
   try {
     await write(root, "multi-agent-kit.json", JSON.stringify({
-      name: "sample", packs: ["development"],
+      name: "sample", locale: "ru", packs: ["development"],
       decisions: { directory: "docs/changes", scopes: ["platform"] },
     }));
     run(["sync"]);
@@ -600,7 +606,7 @@ test("Development delivers design-agent with links that resolve from every platf
       ".codex/agents/design-agent.toml", ".claude/agents/design-agent.md", ".cursor/agents/design-agent.md",
     ]) {
       const content = await readFile(path.join(root, file), "utf8");
-      assert.match(content, /mak:development\/agents\/design-agent/);
+      assert.match(content, /mak-ru:development\/agents\/design-agent/);
       assert.match(content, /sample/);
       const links = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map(([, target]) => target);
       assert.equal(links.length, 2, file);
@@ -642,7 +648,7 @@ test("create scaffolds a project that passes check with the bundled packs", asyn
   const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-create-"));
   const run = runner(base);
   try {
-    run(["create", "my-app", "--no-git"]);
+    run(["create", "my-app", "--no-git", "--locale", "ru"]);
     const project = path.join(base, "my-app");
     await access(path.join(project, ".gitignore"));
     assert.ok(JSON.parse(await readFile(path.join(project, "multi-agent-kit.json"), "utf8")).packs.includes("development"));
@@ -691,7 +697,7 @@ test("new-kit starts a private source that a project can use", async () => {
     spawnSync("git", ["init", "-q"], { cwd: path.join(base, "project") });
     runner(path.join(base, "project"))(["sync"]);
     const skill = await readFile(path.join(base, "project/.claude/skills/team-conventions/SKILL.md"), "utf8");
-    assert.match(skill, /Как работает наша команда/);
+    assert.match(skill, /How our team works/);
     assert.match(skill, /https:\/\/tracker\.example/);
     assert.match(await readFile(path.join(base, "project/.git/info/exclude"), "utf8"), /team-conventions/);
     run(["new-kit", "team-kit", "--public", "--no-git"]);
@@ -1219,7 +1225,7 @@ test("links between items are rewritten per tool and {{mak.root}} resolves at a 
   const run = runner(base);
   const read = (relative) => readFile(path.join(base, relative), "utf8");
   try {
-    await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", targets: ["claude", "codex"], sources: [], packs: [], subprojects: [{ path: "workspace", scope: false }, "web"] }));
+    await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", locale: "ru", targets: ["claude", "codex"], sources: [], packs: [], subprojects: [{ path: "workspace", scope: false }, "web"] }));
     await write(base, "workspace/multi-agent-kit.json", JSON.stringify({ name: "workspace", targets: ["cursor", "claude"], sources: [], packs: [], local: "agent-kit" }));
     await write(base, "workspace/agent-kit/rules/adr.mdc", "---\ndescription: ADR\nalwaysApply: true\n---\n\nSee [process](../context/adr-rfc.md), [skill](../skills/tool/SKILL.md) and [doc]({{mak.root}}docs/decisions/x.md).\n");
     await write(base, "workspace/agent-kit/context/adr-rfc.md", "# ADR process\n");
@@ -1247,8 +1253,8 @@ test("links between items are rewritten per tool and {{mak.root}} resolves at a 
 
     // Without a local layer the workflow text names the subproject layers instead of a placeholder.
     await write(base, "kit/multi-agent-kit.source.json", '{ "id": "kit" }');
-    await write(base, "kit/packs/core/context/agent-kit-workflow.md", await readFile(path.join(path.dirname(cli), "../packs/core/context/agent-kit-workflow.md"), "utf8"));
-    await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", targets: ["claude", "codex"], sources: [{ path: "kit" }], packs: ["core"], subprojects: [{ path: "workspace", scope: false }, "web"] }));
+    await write(base, "kit/packs/core/context/agent-kit-workflow.md", await readFile(path.join(path.dirname(cli), "../multi-agent-kit-ru/packs/core/context/agent-kit-workflow.md"), "utf8"));
+    await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", locale: "ru", targets: ["claude", "codex"], sources: [{ path: "kit" }], packs: ["core"], subprojects: [{ path: "workspace", scope: false }, "web"] }));
     run(["sync"]);
     for (const file of ["AGENTS.md", ".claude/rules/agent-kit-workflow.md"]) {
       const text = await read(file);
@@ -1304,7 +1310,7 @@ test("dev-agent and /dev load their guides in a clean project with custom decisi
   const run = runner(root);
   try {
     await write(root, "multi-agent-kit.json", JSON.stringify({
-      name: "sample", packs: ["development"],
+      name: "sample", locale: "ru", packs: ["development"],
       targets: ["codex", "claude", "cursor", "copilot", "opencode", "kimi", "hermes", "openclaw"],
       decisions: { directory: "notes/current", scopes: ["client"] },
     }));
@@ -1345,7 +1351,7 @@ test("full-cycle-agent and /full-cycle ask for the design place and keep links o
   const run = runner(root);
   try {
     await write(root, "multi-agent-kit.json", JSON.stringify({
-      name: "sample", packs: ["development"], targets: ["codex", "claude"],
+      name: "sample", locale: "ru", packs: ["development"], targets: ["codex", "claude"],
       decisions: { directory: "notes/current", scopes: ["client"] },
     }));
     run(["sync"]);
@@ -1453,14 +1459,16 @@ test("ASK-HUMAN supports a BRD or RFC source and preserves a manual project inde
 });
 
 // A folder with nothing in it: "add" runs against the packs bundled with this checkout.
-async function emptyProject() {
+// The "add" tests below use skills that exist only in Russian, so they run the command of the locale
+// package, as "npx -y multi-agent-kit-ru@2 add seogeo" does; English "add" has its own test.
+async function emptyProject(binary = localeCli) {
   const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-add-"));
   const project = path.join(base, "project");
   await mkdir(project);
   const read = async (relative) => readFile(path.join(project, relative), "utf8");
   const config = async () => JSON.parse(await read("multi-agent-kit.json"));
   const present = (relative) => access(path.join(project, relative)).then(() => true, () => false);
-  return { base, project, run: runner(project), read, config, present };
+  return { base, project, run: runner(project, binary), read, config, present };
 }
 
 const bundledVersion = JSON.parse(await readFile(path.resolve(path.dirname(cli), "../package.json"), "utf8")).version;
@@ -1473,10 +1481,11 @@ test("add installs one skill into an empty folder with a minimal config and foot
     assert.match(output, /list --long[\s\S]*add <pack>/);
     assert.deepEqual(await config(), {
       name: "project",
+      locale: "ru",
       targets: ["cursor", "claude", "codex"],
       sources: ["multi-agent-kit"],
       packs: [],
-      cli: `npx -y multi-agent-kit@${bundledVersion.split(".")[0]}`,
+      cli: `npx -y multi-agent-kit-ru@${bundledVersion.split(".")[0]}`,
       include: ["mak:growth/skills/seogeo"],
     });
     for (const file of [".claude/skills/seogeo/SKILL.md", ".agents/skills/seogeo/SKILL.md", ".claude/skills/seogeo/references/glossary.md"]) {
@@ -1544,9 +1553,9 @@ test("add picks the tools found in the project, honours --targets and writes cli
     await write(two.project, "AGENTS.md", "# Plain\n\nOwn text.\n");
     await mkdir(path.join(two.project, ".opencode"));
     const output = two.run(["add", "seogeo"]);
-    assert.match(output, /npm i -D multi-agent-kit/);
+    assert.match(output, /npm i -D multi-agent-kit multi-agent-kit-ru/);
     assert.deepEqual((await two.config()).targets, ["codex", "opencode"]);
-    assert.match((await two.config()).cli, /^npx -y multi-agent-kit@\d+$/);
+    assert.match((await two.config()).cli, /^npx -y multi-agent-kit-ru@\d+$/);
     // Nothing to show in AGENTS.md: the file keeps the project's own text only.
     assert.equal(await two.read("AGENTS.md"), "# Plain\n\nOwn text.\n");
     two.run(["check", "--strict"]);
