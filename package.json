@@ -1,6 +1,6 @@
 {
   "name": "multi-agent-kit",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "A multi-agent workflow for coding agents: an orchestrator, subagents by zone, decision records and agent skills for Claude Code, Cursor, Codex and more, from one source with public and private layers",
   "type": "module",
   "bin": {
