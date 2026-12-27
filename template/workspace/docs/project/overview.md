@@ -1,8 +1,8 @@
-# Обзор
+# Overview
 
-{{project.name}} — монорепо. Оркестрация в `workspace/`, клиент в `web/`, доменная логика в `engine/`.
-Один git на все три корня.
+{{project.name}} is a monorepo. Orchestration is in `workspace/`, the client in `web/`, the domain logic in `engine/`.
+One git for all three roots.
 
-Приложения ещё нет. Стек клиента, способ вызова движка и хост выкладки фиксируются ADR до кода.
+There is no application yet. The client stack, the way the engine is called and the deployment host are recorded by an ADR before any code.
 
-Границы каталогов — [ADR-0001](../decisions/0001-ADR-platform-workspace.md).
+Directory boundaries — [ADR-0001](../decisions/0001-ADR-platform-workspace.md).

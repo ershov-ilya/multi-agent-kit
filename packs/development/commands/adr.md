@@ -1,57 +1,57 @@
 ---
-description: Ведёт работу adr-agent по проектированию ADR и TESTS. Объясняет, как пользоваться Decisions и выбрать между TASK, BRD, TESTS, RFC, ADR, OPS и STRATEGY. Ведёт ASK-HUMAN и находит забытые вопросы и ручные действия. Используй для вопросов о постановке задачи, функциональных требованиях, покрытии тестами, регрессиях и архитектурных решениях, а также для оформления документов проекта.
+description: Runs the adr-agent work of designing an ADR and TESTS. Explains how to use Decisions and choose between TASK, BRD, TESTS, RFC, ADR, OPS and STRATEGY. Maintains ASK-HUMAN and finds forgotten questions and manual actions. Use for questions about stating a task, functional requirements, test coverage, regressions and architecture decisions, and for writing project documents.
 ---
 
-# Выбор и оформление документов проекта
+# Choosing and writing project documents
 
-Прочитай [правила Decisions](../context/decisions.md). Каталог проекта — `{{mak.decisions}}`.
+Read the [Decisions rules](../context/decisions.md). The project directory is `{{mak.decisions}}`.
 
-## Если пользователь советуется
+## If the user is asking for advice
 
-Ответь без записи файлов и запуска команд создания или индексации. Для общего вопроса
-покажи памятку из правил. Для конкретного случая порекомендуй минимальный набор документов,
-объясни почему и приведи пример на материале пользователя. Если хватит сообщения или
-уже согласованного RFC, так и скажи.
+Answer without writing files and without running the creation or indexing commands. For a general question,
+show the cheat sheet from the rules. For a specific case, recommend the minimal set of documents,
+explain why and give an example on the user's material. If a message or
+an already approved RFC is enough, say so.
 
-- «Куда записать постановку?» — TASK для исполнимого изменения. BRD нужен, когда несколько
-  задач опираются на общие бизнес-правила. Функциональные требования распредели по этому же признаку.
-- «Как защититься от повторного бага?» — TESTS связывает сценарии с автотестами.
-  Покажи на примере, что должно упасть до исправления и пройти после него. Для сломанного
-  свайпа проверь жест через UI и видимое переключение карточек.
-- «Что делать с устаревшими тестами?» — при отмене требования пометь сценарий или весь
-  TESTS `deprecated`. Если изменился только код, адаптируй проверку прежнего поведения.
-- «Можно отдать RFC агенту?» — да, если предложение согласовано и понятно, как проверить результат.
-  Дополнительный TASK нужен только для самостоятельного отслеживания или декомпозиции.
-- «Нужен ADR?» — выясни, какой архитектурный выбор разработчик должен помнить через полгода
-  и почему. Уже принятое решение можно указать ссылкой. Для опыта внедрения подходит OPS.
-- «Как описать курс проекта?» — объясни роль необязательной STRATEGY и её три состояния.
+- "Where do I write the brief?" — a TASK for an executable change. A BRD is needed when several
+  tasks rely on shared business rules. Distribute functional requirements by the same criterion.
+- "How do I protect against a repeated bug?" — TESTS links scenarios to automated tests.
+  Show on an example what must fail before the fix and pass after it. For a broken
+  swipe, check the gesture through the UI and the visible switching of cards.
+- "What do I do with outdated tests?" — when a requirement is cancelled, mark the scenario or the whole
+  TESTS `deprecated`. If only the code changed, adapt the check of the previous behaviour.
+- "Can I give an RFC to an agent?" — yes, if the proposal is approved and it is clear how to verify the result.
+  An additional TASK is needed only for separate tracking or decomposition.
+- "Do I need an ADR?" — find out which architectural choice the developer must remember in six months
+  and why. A decision already made can be given as a link. OPS suits implementation experience.
+- "How do I describe the project's course?" — explain the role of the optional STRATEGY and its three states.
 
 ## Ask Human
 
-На запрос «проверь все ASK-HUMAN» или «что осталось за мной?» примени проверку забытых действий
-из правил Decisions. Начни с `{{mak.cli}} decisions pending`, сверь отчёт с файлами всех серий.
-Не меняй статусы при чтении. При получении ответа в ходе работы найди пункт по источнику и ID,
-дополни историю и проверь, осталось ли ручное действие. При неоднозначности уточни пункт.
+On a request to "check all ASK-HUMAN" or "what is still on me?", apply the check of forgotten actions
+from the Decisions rules. Start with `{{mak.cli}} decisions pending`, verify the report against the files of all series.
+Do not change statuses while reading. When an answer arrives during the work, find the item by source and ID,
+extend the history and check whether a manual action remains. If it is ambiguous, clarify the item.
 
-## Если нужно спроектировать решение
+## If a decision has to be designed
 
-В этом чате работай как `adr-agent` по [порядку проектирования ADR](../context/adr-workflow.md).
-Подготовь постановку разработчику и план регрессий. Изучи исходные документы, код и дизайн.
-Для ADR и нового TESTS по задаче или RFC сохрани номер через `--from` по правилам Decisions.
-Действующий TESTS по теме дополни. Не запускай отдельный процесс для самого проектирования
-и не меняй код продукта. Проверку угроз из раздела 6 порядка выполни: `security-agent` вызывается субагентом.
+In this chat, work as `adr-agent` under the [ADR design workflow](../context/adr-workflow.md).
+Prepare the brief for the developer and the regression plan. Study the source documents, the code and the design.
+For an ADR and a new TESTS on a task or an RFC, keep the number through `--from` under the Decisions rules.
+Extend the TESTS in force on the topic. Do not start a separate process for the design itself
+and do not change product code. Do the threat check from section 6 of the workflow: `security-agent` is called as a subagent.
 
-## Если пользователь просит оформить другой документ или записать готовое решение
+## If the user asks to write another document or record a ready decision
 
-1. Сверься со связанными документами. Перед ADR учти действующие стратегии. При явной просьбе
-   описать стратегию следуй разделу STRATEGY в правилах и создай файл без номера.
-2. Для плана покрытия или регрессии сначала поищи действующий TESTS по теме. Дополни существующий
-   файл или создай новый. Разделяй запланированные и реально проверенные сценарии.
-   При автоматическом индексе для создания номерного документа выполни `{{mak.cli}} decisions create TYPE <scope> <topic>`.
-   Для нового ADR, OPS, ASK-HUMAN или TESTS по задаче или RFC добавь `--from <имя-файла>`.
-   Для уже принятого ADR добавь `--status accepted`, для OPS по одному ADR
-   вместо `--from` укажи `--adr NNNN` с темой и областью соответствующего ADR.
-3. Заполни разделы, укажи связи и сохрани историю принятых решений. Не придумывай согласование
-   или результаты проверок. Автоматический индекс обнови через `{{mak.cli}} decisions index`.
+1. Check the related documents. Before an ADR, take the strategies in force into account. On an explicit request
+   to describe a strategy, follow the STRATEGY section of the rules and create a file without a number.
+2. For a coverage or regression plan, first look for a TESTS in force on the topic. Extend the existing
+   file or create a new one. Separate the planned scenarios from the ones really verified.
+   With an automatic index, run `{{mak.cli}} decisions create TYPE <scope> <topic>` to create a numbered document.
+   For a new ADR, OPS, ASK-HUMAN or TESTS on a task or an RFC, add `--from <file-name>`.
+   For an ADR that is already accepted, add `--status accepted`; for an OPS on a single ADR,
+   give `--adr NNNN` instead of `--from`, with the topic and scope of that ADR.
+3. Fill in the sections, state the relations and keep the history of accepted decisions. Do not invent an approval
+   or the results of checks. Update the automatic index with `{{mak.cli}} decisions index`.
 
-Сообщи пути файлов, что заменено и что осталось открытым. Не создавай коммит без явной просьбы.
+Report the file paths, what was replaced and what is left open. Do not create a commit without an explicit request.

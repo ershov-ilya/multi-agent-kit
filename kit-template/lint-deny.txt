@@ -1,6 +1,6 @@
-# Слова и /regex/, которых не должно быть в паках этого источника.
-# Пригодится, если часть скиллов вы собираетесь отдать в публичный multi-agent-kit:
+# Words and /regex/ lines that must not appear in the packs of this source.
+# Useful if you plan to move some of the skills to the public multi-agent-kit:
 #   npx multi-agent-kit lint path/to/packs --deny lint-deny.txt
-# Примеры: имена клиентов, внутренние домены и хосты.
+# Examples: client names, internal domains and hosts.
 # client-name
 # /internal\.example\.com/

@@ -5,26 +5,26 @@ implementation: done
 supersedes: []
 ---
 
-# ADR-0001: границы workspace
+# ADR-0001: workspace boundaries
 
-## Контекст
+## Context
 
-Нужен монорепо с несколькими корнями в IDE: оркестратор отдельно от кода, клиент отдельно от движка,
-один git на все корни.
+A monorepo with several roots in the IDE is needed: the orchestrator separate from the code, the client separate from the engine,
+one git for all roots.
 
-## Решение
+## Decision
 
-1. `workspace/` — оркестратор, qa, devops, ADR/RFC/OPS. Кода клиента и движка здесь нет.
-2. `web/` — единственный источник экранов и клиентского поведения.
-3. `engine/` — единственный источник доменных правил. Без UI. HTTP-сервер здесь не поднимать, пока
-   отдельный ADR не решит иначе.
-4. Открывать `workspace/{{project.name}}.code-workspace`: папки `workspace`, `web`, `engine` одного
-   репозитория.
-5. Каркас приложение не инициализирует: исходников клиента и движка нет.
-6. Агенты: `orchestrator`, `web-subagent`, `engine-subagent`, `qa`, `devops`.
+1. `workspace/` — orchestrator, qa, devops, ADR/RFC/OPS. There is no client or engine code here.
+2. `web/` — the only source of screens and client behaviour.
+3. `engine/` — the only source of domain rules. No UI. Do not start an HTTP server here until
+   a separate ADR decides otherwise.
+4. Open `workspace/{{project.name}}.code-workspace`: the folders `workspace`, `web`, `engine` of one
+   repository.
+5. The scaffold does not initialise an application: there are no client or engine sources.
+6. Agents: `orchestrator`, `web-subagent`, `engine-subagent`, `qa`, `devops`.
 
-## Последствия
+## Consequences
 
-Оркестратор не пишет код в `web/` и `engine/`. Клиент не становится вторым источником правил. Новый
-контур заводится соседней папкой по `workspace/agent-kit/context/new-subproject.md`, в тот же git.
-Секреты в git не класть.
+The orchestrator does not write code in `web/` and `engine/`. The client does not become a second source of rules. A new
+area is added as a sibling folder following `workspace/agent-kit/context/new-subproject.md`, in the same git.
+Do not put secrets in git.

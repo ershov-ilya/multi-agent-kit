@@ -1,0 +1,11 @@
+{
+  "paths": [
+    "./packs/core/skills",
+    "./packs/design/skills",
+    "./packs/development/skills",
+    "./packs/growth/skills",
+    "./packs/product/skills",
+    "./packs/safety/skills",
+    "./packs/thinking/skills"
+  ]
+}

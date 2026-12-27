@@ -1,20 +1,20 @@
-# Контекст проекта {{project.name}}
+# Project context of {{project.name}}
 
-Заполните этот файл при старте и держите его коротким. Его читают все агенты.
+Fill in this file at the start and keep it short. All agents read it.
 
-## Продукт
+## Product
 
-Что делает продукт и для кого. Одна-две фразы.
+What the product does and for whom. One or two sentences.
 
-## Пользователи
+## Users
 
-Кто пользуется, что для них важно, какие данные о них хранятся.
+Who uses it, what matters to them, what data about them is stored.
 
-## Границы
+## Boundaries
 
-Что продукт не делает. Ссылки на ADR, которые это фиксируют.
+What the product does not do. Links to the ADRs that record this.
 
-## Окружение
+## Environment
 
-Стек, хост, домен и каталог выкладки задаются в `vars` файла `multi-agent-kit.json`. Здесь —
-только пояснения: что где запущено и как безопасно проверить. Секреты, ключи и пароли сюда не пишутся.
+The stack, host, domain and deployment directory are set in `vars` of `multi-agent-kit.json`. Here —
+only explanations: what runs where and how to check it safely. Secrets, keys and passwords are not written here.

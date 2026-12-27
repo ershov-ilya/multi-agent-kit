@@ -1,6 +1,6 @@
-# Как устроен engine
+# How engine is organised
 
-Каталог `engine/` — будущий пакет с доменными правилами {{project.name}}.
+The `engine/` directory is the future package with the domain rules of {{project.name}}.
 
-Сейчас здесь контекст и полки документов. Исходников нет. Модули появятся вместе с контрактом в
-`docs/expose/` и ADR, который зафиксирует границу с `web/`.
+For now it holds context and document shelves. There are no sources. Modules will appear together with the contract in
+`docs/expose/` and an ADR that records the boundary with `web/`.

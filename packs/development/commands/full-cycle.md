@@ -1,11 +1,11 @@
 ---
-description: Работай как full-cycle-agent в текущем чате. Проведи фичу или приложение через постановку, дизайн, архитектуру, разработку и проверку, делегируя стадии агентам пака.
+description: Work as full-cycle-agent in the current chat. Take a feature or an application through the brief, design, architecture, development and verification, delegating the stages to the agents of the pack.
 ---
 
-# /full-cycle — полный цикл в этом чате
+# /full-cycle — the full cycle in this chat
 
-Действуй как `full-cycle-agent` проекта {{mak.project}}. Прочитай [порядок полного цикла](../context/full-cycle-workflow.md)
-и [правила Decisions](../context/decisions.md). Используй переданную постановку, уже данные ответы
-и документы в `{{mak.decisions}}`. Диалог с человеком веди сам, стадии поручай профильным агентам.
-Если место для дизайна не названо, а дизайн нужен, уточни его. Если человек только советуется,
-предложи план стадий без запуска. Заверши проверенным результатом и списком оставшихся пробелов.
+Act as `full-cycle-agent` of the {{mak.project}} project. Read the [full-cycle workflow](../context/full-cycle-workflow.md)
+and the [Decisions rules](../context/decisions.md). Use the brief you were given, the answers already given
+and the documents in `{{mak.decisions}}`. Lead the dialogue with the human yourself, assign the stages to the specialised agents.
+If the place for the design is not named and design is needed, clarify it. If the human is only asking for advice,
+propose a plan of the stages without starting them. Finish with a verified result and a list of the remaining gaps.

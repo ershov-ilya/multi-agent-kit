@@ -1,228 +1,230 @@
 ---
 name: threat-review
 description: >-
-  Анализ внешних угроз на стадии проектирования: проход по RFC, ADR, TASK или BRD глазами
-  атакующего из интернета. Инвентаризация поверхности атаки (открытые порты и служебные сервисы,
-  публичные маршруты, вебхуки, загрузка файлов, вход), модели противников, цепочки атак от входа
-  до цели, проверка векторов — сканирование и разведка, перебор паролей и кодов, credential
-  stuffing, инъекции, XSS и CSRF, доступ к чужим объектам, SSRF, исчерпание ресурсов и DoS,
-  утечка секретов, цепочка поставки, prompt injection. Результат — вердикт, находки с грейдами,
-  требования к решению и сценарии для TESTS. Используй, когда написан или обсуждается RFC либо
-  ADR и нужно понять, как решение взломают, до начала разработки; когда решение открывает новый
-  вход, порт, API, интеграцию, роль, хранилище или выкладку; при просьбах «проверь на взлом»,
-  «посмотри как атакующий», «модель угроз», «анализ внешних угроз», «threat model», «attack
-  surface», «что будет, если нас начнут сканировать или перебирать пароли».
+  External threat analysis at the design stage: a pass over an RFC, ADR, TASK or BRD through the
+  eyes of an attacker from the internet. Attack surface inventory (open ports and service
+  endpoints, public routes, webhooks, file upload, sign-in), adversary models, attack chains from
+  entry point to goal, vector checks — scanning and reconnaissance, brute force of passwords and
+  codes, credential stuffing, injections, XSS and CSRF, access to other people's objects, SSRF,
+  resource exhaustion and DoS, leaked secrets, supply chain, prompt injection. Result: verdict,
+  graded findings, requirements for the decision, TESTS scenarios. Use when an RFC or ADR is
+  written or discussed and you need to know how it will be hacked before development starts;
+  when it opens a new entry point, port, API, integration, role, storage or deployment; on
+  requests like "check if this can be hacked", "look as an attacker", "threat model", "external
+  threat analysis", "attack surface", "what if we get scanned or passwords get brute-forced".
+metadata:
+  version: "1.0.0"
 ---
 
-# Threat review — решение глазами атакующего
+# Threat review — the decision through an attacker's eyes
 
-Скилл отвечает на один вопрос: **как это решение взломают снаружи и что должно быть написано
-в документе, чтобы взлом не удался или был замечен**. Он применяется на стадии проектирования,
-когда правка стоит одного абзаца в ADR, а не переписанного модуля.
+The skill answers one question: **how this decision will be broken into from outside and what must be written
+in the document so that the break-in fails or is noticed**. It is applied at the design stage,
+when a fix costs one paragraph in an ADR, not a rewritten module.
 
-Работа идёт только по документам, коду и конфигурации проекта. Скилл не сканирует хосты,
-не подбирает пароли и не отправляет запросы к работающим системам. Активную проверку
-(сканирование собственного периметра, фаззинг, пентест) он предлагает владельцу как сценарий
-TESTS или отдельную задачу.
+The work goes only over the project's documents, code and configuration. The skill does not scan hosts,
+does not guess passwords and does not send requests to running systems. It proposes an active check
+(scanning your own perimeter, fuzzing, a pentest) to the owner as a TESTS scenario
+or a separate task.
 
-## Место среди соседей
+## Its place among the neighbours
 
-| Инструмент | Что делает | Когда достаточно его |
+| Tool | What it does | When it alone is enough |
 |---|---|---|
-| `decision-review` | Широкая проверка документа: полнота, переходы, безопасность и право одним проходом | Решение не меняет входы, права, данные и выкладку |
-| `secure-by-design` (пак `safety`) | База знаний защитника: домены уязвимостей, контроли, стандарты, чеклисты | Нужно выбрать или уточнить конкретный контроль |
-| `threat-review` | Глубокий проход атакующего по одному решению: поверхность, противники, цепочки, требования | Решение открывает или меняет вход, доверие, хранение, права или инфраструктуру |
+| `decision-review` | A broad review of a document: completeness, transitions, security and law in one pass | The decision does not change entry points, rights, data or deployment |
+| `secure-by-design` (the `safety` pack) | The defender's knowledge base: vulnerability domains, controls, standards, checklists | A specific control has to be chosen or clarified |
+| `threat-review` | A deep attacker's pass over one decision: the surface, adversaries, chains, requirements | The decision opens or changes an entry point, trust, storage, rights or infrastructure |
 
-Если `secure-by-design` подключён в проекте, бери из него устройство контролей и ссылки на
-стандарты по номеру домена из [каталога векторов](references/attack-vectors.md). Если его нет,
-работай по каталогу и скажи в отчёте, что углубление по доменам не выполнялось.
+If `secure-by-design` is connected in the project, take from it how the controls are built and the links to
+the standards by the domain number from the [vector catalogue](references/attack-vectors.md). If it is absent,
+work from the catalogue and say in the report that the deeper pass by domains was not done.
 
-## Алгоритм
+## Algorithm
 
-### 1. Собери вход
+### 1. Collect the input
 
-Прочитай документ целиком, затем связанные решения, на которые он ссылается, и действующие ADR
-по тем же компонентам. Найди в проекте то, что определяет периметр на самом деле: маршруты
-и обработчики, конфигурацию веб-сервера и прокси, описание контейнеров и сети, правила
-файрвола, миграции с ролями БД, конфигурацию CI. Для каждого факта держи одну из трёх пометок:
+Read the whole document, then the related decisions it refers to and the ADRs in force
+for the same components. Find in the project what really defines the perimeter: routes
+and handlers, the configuration of the web server and proxy, the description of containers and the network, firewall
+rules, migrations with database roles, the CI configuration. For every fact, keep one of three marks:
 
-- **написано** — утверждение документа;
-- **видно** — подтверждено кодом или конфигурацией, с путём к файлу;
-- **предположение** — не проверено, с указанием, где и чем проверить.
+- **written** — a statement of the document;
+- **seen** — confirmed by code or configuration, with the path to the file;
+- **assumption** — not verified, stating where and how to verify it.
 
-Не выдавай предположение за наблюдение. Порт, версию, заголовок или настройку, которых ты
-не видел, называй непроверенными.
+Do not present an assumption as an observation. Call a port, a version, a header or a setting you
+did not see unverified.
 
-### 2. Назови активы и цель атакующего
+### 2. Name the assets and the attacker's goal
 
-Что в этом решении стоит украсть, испортить или остановить: данные людей, деньги и платные
-ресурсы (SMS, почта, токены модели, вычисления), учётные записи и права, доступность сервиса,
-ключи и секреты, репутация отправителя. По каждому активу запиши худший исход одной фразой.
-Без актива нет угрозы: находка без ущерба получает грейд `заметка`.
+What in this decision is worth stealing, damaging or stopping: people's data, money and paid
+resources (SMS, email, model tokens, compute), accounts and rights, the availability of the service,
+keys and secrets, the sender's reputation. For every asset, write the worst outcome in one sentence.
+Without an asset there is no threat: a finding without damage gets the grade `note`.
 
-### 3. Выбери противников
+### 3. Choose the adversaries
 
-| Противник | Что у него есть | Чего обычно хочет |
+| Adversary | What they have | What they usually want |
 |---|---|---|
-| Автоматический сканер и бот | Адрес или домен, готовые словари и наборы проверок, время | Открытый порт, известная уязвимость, слабый пароль, чужой ресурс для рассылки и майнинга |
-| Внешний без учётной записи | Всё, что видно без входа, плюс публичные утечки паролей | Учётная запись, данные, отказ сервиса |
-| Зарегистрированный пользователь | Свой токен, свои объекты, знание API из клиента | Чужие объекты, чужие права, обход лимитов и оплаты |
-| Захваченная учётная запись или клиент | Действующая сессия жертвы, её устройство или браузер | Закрепление, вывод данных, действия от её имени |
-| Внешняя сторона интеграции | Возможность прислать вебхук, файл, письмо, ответ API, текст для модели | Внедрить данные, которые система исполнит или кому-то покажет |
+| An automated scanner or bot | An address or a domain, ready wordlists and sets of checks, time | An open port, a known vulnerability, a weak password, someone else's resource for mailings and mining |
+| An outsider without an account | Everything visible without signing in, plus public password leaks | An account, data, denial of service |
+| A registered user | Their own token, their own objects, knowledge of the API from the client | Other people's objects, other people's rights, a way around limits and payment |
+| A hijacked account or client | The victim's valid session, their device or browser | A foothold, data exfiltration, actions on their behalf |
+| The external side of an integration | The ability to send a webhook, a file, an email, an API response, text for the model | To inject data that the system will execute or show to someone |
 
-Возьми тех, кто достаёт до изменённых входов. Сотрудник с легитимным доступом вне рамки
-внешних угроз: отметь его одной строкой, если документ расширяет внутренние права, и передай
-в общую проверку.
+Take those who can reach the changed entry points. An employee with legitimate access is outside the scope
+of external threats: note them in one line if the document widens internal rights, and pass that
+to the general review.
 
-### 4. Опиши поверхность атаки
+### 4. Describe the attack surface
 
-Перечисли все входы, которые решение создаёт, расширяет или молча оставляет открытыми.
-Смотри шире HTTP: порты и служебные сервисы (SSH, БД, кэш, очередь, метрики, отладка, панели
-управления), поддомены и окружения, публичные и «внутренние» маршруты, WebSocket и SSE,
-вебхуки и обратные вызовы OAuth, загрузка и раздача файлов, входящая почта и сообщения,
-исходящие запросы по адресу от пользователя, мобильный и браузерный клиент с его хранилищем,
-текст, который читает модель, конвейер сборки и реестры пакетов.
+List all the entry points that the decision creates, widens or silently leaves open.
+Look wider than HTTP: ports and service endpoints (SSH, the database, the cache, the queue, metrics, debugging, control
+panels), subdomains and environments, public and "internal" routes, WebSocket and SSE,
+webhooks and OAuth callbacks, file upload and serving, incoming email and messages,
+outgoing requests to an address given by the user, the mobile and the browser client with its storage,
+the text the model reads, the build pipeline and package registries.
 
-| Вход | Протокол и адрес или порт | Кто достаёт | Как подтверждается личность и право | Что за ним | Статус |
+| Entry point | Protocol and address or port | Who can reach it | How identity and rights are confirmed | What is behind it | Status |
 |---|---|---|---|---|---|
 
-В колонке «Статус»: новый, изменён, не меняется, не описан. Вход со статусом «не описан» —
-первая находка: решение не может защищать то, чего в нём нет.
+In the "Status" column: new, changed, unchanged, not described. An entry point with the status "not described" is
+the first finding: a decision cannot protect what is not in it.
 
-### 5. Пройди векторы
+### 5. Go through the vectors
 
-Для каждой пары «вход × противник» открой нужные разделы
-[каталога векторов](references/attack-vectors.md) и ответь на четыре вопроса:
+For every "entry point × adversary" pair, open the needed sections of the
+[vector catalogue](references/attack-vectors.md) and answer four questions:
 
-1. **Что атакующий отправит или сделает?** Одна фраза, без готовой нагрузки.
-2. **Что система сделает в ответ по тексту документа?**
-3. **Что его остановит?** Назови контроль и место, где он обеспечен. Если документ молчит,
-   проверь код и действующие ADR. Контроль, который уже работает, укажи с путём и не считай дырой.
-4. **Как это заметят и чем ответят?** Событие в журнале, оповещение, блокировка, отзыв, ротация.
+1. **What will the attacker send or do?** One sentence, without a ready payload.
+2. **What will the system do in response, according to the text of the document?**
+3. **What will stop them?** Name the control and the place where it is enforced. If the document is silent,
+   check the code and the ADRs in force. State a control that already works with its path and do not count it as a gap.
+4. **How will this be noticed and what will the response be?** An event in the log, an alert, a block, a revocation, a rotation.
 
-Молчание документа после проверки кода — находка, а не повод предполагать, что «это сделают
-при реализации».
+The document's silence after the code is checked is a finding, not a reason to assume that "this will be done
+during implementation".
 
-### 6. Собери цепочки
+### 6. Assemble the chains
 
-Атака редко состоит из одного шага. Свяжи находки в 2–5 реалистичных путей вида
-«вход → закрепление → цель»: например, служебная страница раскрывает версию и список
-пользователей, вход не ограничивает попытки, захваченная запись читает чужие объекты по
-номеру. Для каждой цепочки укажи самое дешёвое место разрыва. Две находки `желательно`,
-вместе дающие доступ к активу, поднимают грейд цепочки.
+An attack rarely consists of one step. Link the findings into 2–5 realistic paths of the form
+"entry point → foothold → goal": for example, a service page reveals the version and the list of
+users, sign-in does not limit attempts, the hijacked account reads other people's objects by
+number. For every chain, state the cheapest place to break it. Two `desirable` findings
+that together give access to an asset raise the grade of the chain.
 
-### 7. Оцени
+### 7. Assess
 
-Вероятность — насколько вход доступен из интернета, нужна ли учётная запись, автоматизируется
-ли атака, известен ли приём. Ущерб — из шага 2. Грейды совпадают со шкалой `decision-review`.
+Likelihood — how reachable the entry point is from the internet, whether an account is needed, whether the attack
+can be automated, whether the technique is known. Damage — from step 2. The grades match the `decision-review` scale.
 
-| Грейд | Когда ставить |
+| Grade | When to assign |
 |---|---|
-| `блокер` | Путь к активу без учётной записи или с любой учётной записью: чужие данные, захват записи, исполнение кода, открытый служебный сервис, секрет наружу, необратимое действие |
-| `важно` | Вектор описан неполно: нет ограничения попыток, проверки объекта, подписи, лимита ресурса или способа заметить атаку |
-| `желательно` | Защита есть в одном слое, второго нет; риск можно принять с записью |
-| `заметка` | Ущерба нет или вектор неприменим; формулировка, которую стоит уточнить |
+| `blocker` | A path to an asset without an account or with any account: other people's data, account takeover, code execution, an open service endpoint, a secret exposed, an irreversible action |
+| `important` | The vector is described incompletely: there is no limit on attempts, no object check, no signature, no resource limit or no way to notice the attack |
+| `desirable` | There is protection in one layer and no second one; the risk can be accepted with a record |
+| `note` | There is no damage or the vector does not apply; wording that is worth clarifying |
 
-Защита соразмерна активу. Не требуй аппаратного хранения ключей там, где актив — черновик
-без личных данных, и не ставь `желательно` на открытую в интернет базу.
+Protection is proportionate to the asset. Do not demand hardware key storage where the asset is a draft
+without personal data, and do not assign `desirable` to a database open to the internet.
 
-### 8. Преврати находки в требования
+### 8. Turn the findings into requirements
 
-Каждая находка заканчивается правкой, которую можно внести в документ:
+Every finding ends with a fix that can be made in the document:
 
-- **контроль** и слой: предотвратить, ограничить, обнаружить, восстановить;
-- **место обеспечения**: компонент, конфигурация или контракт, а не «на бэкенде»;
-- **проверка**: сценарий TESTS, который упадёт, если контроль исчезнет. Для периметра —
-  проверка списка открытых портов и недоступности служебных сервисов снаружи;
-- **куда**: в этот документ, в действующий или новый TESTS, новый TASK или RFC.
+- **the control** and its layer: prevent, limit, detect, recover;
+- **the enforcement point**: a component, a configuration or a contract, not "on the backend";
+- **the check**: a TESTS scenario that will fail if the control disappears. For the perimeter —
+  a check of the list of open ports and of the unavailability of service endpoints from outside;
+- **where**: this document, the TESTS in force or a new one, a new TASK or RFC.
 
-Числа (длина кода, окно, порог попыток) предлагай как стартовые значения с причиной.
-Окончательный выбор остаётся за автором решения.
+Propose numbers (the code length, the window, the attempt threshold) as starting values with a reason.
+The final choice stays with the author of the decision.
 
-### 9. Выдай отчёт
+### 9. Produce the report
 
-Формат ниже. Секреты, адреса, имена людей и пользовательские тексты в отчёт не переноси.
+The format is below. Do not carry secrets, addresses, people's names or user texts into the report.
 
-## Карта векторов
+## Vector map
 
-Полные вопросы и ожидаемые требования — в [каталоге векторов](references/attack-vectors.md).
+The full questions and the expected requirements are in the [vector catalogue](references/attack-vectors.md).
 
-| # | Вектор | Главный вопрос атакующего |
+| # | Vector | The attacker's main question |
 |---|---|---|
-| V1 | Разведка и сканирование | Что о системе видно снаружи без единого запроса к API? |
-| V2 | Сетевой периметр и служебные сервисы | Какой порт или панель слушает интернет по недосмотру? |
-| V3 | Вход, перебор и восстановление доступа | Сколько попыток мне дадут и что я узнаю из ответа? |
-| V4 | Сессии и токены | Что я сделаю с украденным или подделанным токеном и как долго? |
-| V5 | Инъекции | Где мои данные станут запросом, командой, шаблоном или путём? |
-| V6 | Браузер пользователя | Что мой сайт или скрипт сделает от имени вошедшего человека? |
-| V7 | Чужие объекты и права | Что будет, если подставить чужой идентификатор или лишнее поле? |
-| V8 | Исчерпание ресурсов и злоупотребление API | Как дёшево я заставлю вас потратить много? |
-| V9 | Файлы и пользовательский контент | Что исполнится или раскроется, когда вы примете мой файл? |
-| V10 | Исходящие запросы и интеграции | Куда сервер сходит по моему адресу и чьему вебхуку поверит? |
-| V11 | Секреты и конфигурация | Какой ключ лежит в клиенте, репозитории, журнале или резервной копии? |
-| V12 | Цепочка поставки и сборка | Чей код вы исполните при установке и сборке? |
-| V13 | Бизнес-логика и гонки | Что даст повтор, параллельный запрос или пропущенный шаг? |
-| V14 | Модель и агент внутри продукта | Какие инструменты получит мой текст, прочитанный моделью? |
-| V15 | Обнаружение и ответ | Заметите ли вы меня и сможете ли выгнать? |
+| V1 | Reconnaissance and scanning | What about the system is visible from outside without a single API request? |
+| V2 | The network perimeter and service endpoints | Which port or panel listens to the internet by oversight? |
+| V3 | Sign-in, brute force and access recovery | How many attempts will I get and what will I learn from the response? |
+| V4 | Sessions and tokens | What will I do with a stolen or forged token, and for how long? |
+| V5 | Injections | Where will my data become a query, a command, a template or a path? |
+| V6 | The user's browser | What will my site or script do on behalf of the signed-in person? |
+| V7 | Other people's objects and rights | What happens if I substitute someone else's identifier or an extra field? |
+| V8 | Resource exhaustion and API abuse | How cheaply can I make you spend a lot? |
+| V9 | Files and user content | What will execute or be revealed when you accept my file? |
+| V10 | Outgoing requests and integrations | Where will the server go at my address, and whose webhook will it trust? |
+| V11 | Secrets and configuration | Which key lies in the client, the repository, the log or a backup? |
+| V12 | The supply chain and the build | Whose code will you execute during installation and the build? |
+| V13 | Business logic and races | What will a repeat, a parallel request or a skipped step give? |
+| V14 | A model and an agent inside the product | Which tools will my text get once the model has read it? |
+| V15 | Detection and response | Will you notice me, and can you throw me out? |
 
-Ведущих векторов у решения обычно 3–6. Остальные закрой строкой «неприменимо, потому что…».
-Вектор V15 проходи всегда: незамеченная атака продолжается.
+A decision usually has 3–6 leading vectors. Close the rest with the line "does not apply, because…".
+Always go through vector V15: an unnoticed attack goes on.
 
-## Правила
+## Rules
 
-- **Сначала вход, потом уязвимость.** Не начинай с перечня классов атак. Нет входа — нет вектора.
-- **Доверие не наследуется.** «Внутренняя сеть», «только наш клиент», «админский раздел»
-  и «этот адрес никто не знает» — не контроли. Требуй механизм.
-- **Проверяй умолчания.** Опасно то, о чём документ не говорит: адрес привязки сервиса,
-  учётные данные по умолчанию, режим отладки, открытая регистрация, отсутствие лимита.
-- **Ответ — тоже канал.** Разница в тексте, коде или времени ответа раскрывает существование
-  записи, объекта, версии.
-- **Один слой откажет.** Для `блокер` назови минимум два слоя: предотвращение и обнаружение
-  либо ограничение.
-- **Сценарий, а не эксплойт.** Описывай действие атакующего так, чтобы по нему можно было
-  написать тест. Готовые нагрузки, словари и инструкции по эксплуатации не приводи.
-- **Одна дыра — одна строка.** Если она видна из двух векторов, перечисли оба в колонке.
-- **Не повторяй документ.** Хорошо закрытый вектор упомяни одной строкой в сводке.
-- **Принятый риск — тоже результат.** Его записывают с владельцем и условием пересмотра.
+- **First the entry point, then the vulnerability.** Do not start with a list of attack classes. No entry point — no vector.
+- **Trust is not inherited.** "The internal network", "only our client", "the admin section"
+  and "nobody knows this address" are not controls. Demand a mechanism.
+- **Check the defaults.** What the document does not mention is dangerous: the bind address of a service,
+  default credentials, debug mode, open registration, the absence of a limit.
+- **The response is a channel too.** A difference in the text, the code or the time of a response reveals the existence
+  of an account, an object, a version.
+- **One layer will fail.** For a `blocker`, name at least two layers: prevention and detection,
+  or limitation.
+- **A scenario, not an exploit.** Describe the attacker's action so that a test
+  can be written from it. Do not give ready payloads, wordlists or exploitation instructions.
+- **One gap — one row.** If it is visible from two vectors, list both in the column.
+- **Do not repeat the document.** Mention a well-closed vector in one line in the summary.
+- **An accepted risk is a result too.** It is recorded with an owner and a condition for review.
 
-## Формат отчёта
+## Report format
 
-Вердикт одной строкой: **можно принимать**, **можно принимать с открытыми вопросами**,
-**нельзя принимать**. Под ним три главные угрозы, по одной строке каждая.
+The verdict in one line: **can be accepted**, **can be accepted with open questions**,
+**cannot be accepted**. Under it, the three main threats, one line each.
 
 ```
-## Контекст
-- Документ и связанные решения: …
-- Активы и худший исход: …
-- Противники в рамке: …
-- Что проверено по коду и конфигурации, что осталось предположением: …
+## Context
+- The document and the related decisions: …
+- The assets and the worst outcome: …
+- The adversaries in scope: …
+- What was verified in the code and configuration, what remains an assumption: …
 
-## Поверхность атаки
-| Вход | Протокол и адрес или порт | Кто достаёт | Личность и право | Что за ним | Статус |
+## Attack surface
+| Entry point | Protocol and address or port | Who can reach it | Identity and rights | What is behind it | Status |
 
-## Цепочки атак
-1. <вход> → <закрепление> → <цель>. Дешевле всего разорвать: …
+## Attack chains
+1. <entry point> → <foothold> → <goal>. Cheapest to break at: …
 
-## Находки
-| # | Грейд | Вектор | Место в документе | Сценарий атаки | Что остановит (контроль, место) | Проверка | Куда |
+## Findings
+| # | Grade | Vector | Place in the document | Attack scenario | What will stop it (control, place) | Check | Where |
 
-## Сценарии для TESTS
-| Что проверяем | Действие | Ожидаемый результат | Уровень |
+## Scenarios for TESTS
+| What we check | Action | Expected result | Level |
 
-## Принятые и остаточные риски
-| Риск | Почему принимаем | Условие пересмотра |
+## Accepted and residual risks
+| Risk | Why we accept it | Condition for review |
 
-## Не проверено
+## Not checked
 - …
 ```
 
-Для короткого запроса («глянь, что тут с перебором») дай вердикт, находки по названному
-вектору и строку о том, какие векторы не смотрел.
+For a short request ("take a look at what is going on with brute force here"), give the verdict, the findings on the named
+vector and a line about which vectors you did not look at.
 
-## Если просят внести
+## When asked to apply the fixes
 
-Меняй файлы только по прямой просьбе в этом разговоре. Правки `блокер` и `важно`
-с направлением «в этот документ» вноси в раздел о безопасности исходного RFC или ADR: модель
-противника, поверхность атаки, контроли с местом обеспечения, принятые риски. Сценарии добавь
-в действующий TESTS по теме или предложи новый. Смысл принятого ADR сохраняй: для смены
-решения нужна его замена по правилам проекта. Код продукта и конфигурацию не меняй.
+Change files only on a direct request in this conversation. Make `blocker` and `important` fixes
+with the destination "this document" in the security section of the source RFC or ADR: the adversary
+model, the attack surface, the controls with their enforcement points, the accepted risks. Add the scenarios
+to the TESTS in force on the topic or propose a new one. Keep the meaning of an accepted ADR: changing
+the decision requires replacing it under the project's rules. Do not change product code or configuration.

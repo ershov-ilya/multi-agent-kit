@@ -1,0 +1,41 @@
+{
+  "name": "multi-agent-kit-ru",
+  "version": "1.2.0",
+  "description": "Русская редакция multi-agent-kit: скиллы, агенты, правила и шаблон проекта на русском языке (локаль ru)",
+  "type": "module",
+  "bin": {
+    "multi-agent-kit-ru": "bin/multi-agent-kit-ru.mjs"
+  },
+  "files": [
+    "bin",
+    "packs",
+    "template",
+    "kit-template",
+    "multi-agent-kit.source.json",
+    "skills.sh.json"
+  ],
+  "dependencies": {
+    "multi-agent-kit": "^1.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "multi-agent-kit",
+    "locale",
+    "ru",
+    "agent-skills",
+    "claude-code",
+    "cursor",
+    "codex"
+  ],
+  "author": "Ilya Ershov",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ershov-ilya/multi-agent-kit.git",
+    "directory": "multi-agent-kit-ru"
+  },
+  "bugs": "https://github.com/ershov-ilya/multi-agent-kit/issues",
+  "homepage": "https://github.com/ershov-ilya/multi-agent-kit/tree/main/multi-agent-kit-ru#readme"
+}

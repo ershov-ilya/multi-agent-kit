@@ -2,18 +2,18 @@
   "name": "{{project.name}}",
   "targets": ["cursor", "claude", "codex"],
   "sources": ["multi-agent-kit"],
-  "packs": ["core", "development", "product", "safety", "thinking"],
+  "packs": ["core", "development", "thinking"],
   "local": "workspace/agent-kit",
   "decisions": {
     "directory": "workspace/docs/decisions",
     "scopes": ["platform", "web", "engine"]
   },
   "vars": {
-    "stack": "не выбран — зафиксируйте ADR",
-    "prod_host": "не выбран — зафиксируйте ADR",
-    "domain": "не выбран",
-    "deploy_dir": "не выбран",
-    "prod_db": "не выбрана"
+    "stack": "not chosen — record an ADR",
+    "prod_host": "not chosen — record an ADR",
+    "domain": "not chosen",
+    "deploy_dir": "not chosen",
+    "prod_db": "not chosen"
   },
   "cli": "npx multi-agent-kit"
 }

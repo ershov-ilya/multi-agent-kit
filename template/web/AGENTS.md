@@ -1,20 +1,20 @@
 # web — {{project.name}}
 
-Клиентский корень. Экраны и клиентское состояние — источник истины этого каталога.
-Работает здесь `web-subagent`.
+The client root. Screens and client state — this directory is their source of truth.
+`web-subagent` works here.
 
-## Зона
+## Zone
 
-- Показ состояния, которое посчитал `engine/`.
-- Внешний контракт клиента: `docs/expose/`.
-- Как устроены экраны: `docs/project/`.
-- Прототип и дизайн-система, если есть: `raw/`.
+- Displaying the state that `engine/` has calculated.
+- External contract of the client: `docs/expose/`.
+- How the screens are organised: `docs/project/`.
+- Prototype and design system, if any: `raw/`.
 
-## Границы
+## Boundaries
 
-- Доменные правила не дублировать. Их источник — `engine/`.
-- Оркестрация и выкладка живут в `workspace/`.
+- Do not duplicate domain rules. Their source is `engine/`.
+- Orchestration and deployment live in `workspace/`.
 
-## Стек
+## Stack
 
-Не выбран. Пока нет ADR, пакет и фреймворк не ставить.
+Not chosen. Until there is an ADR, do not install a package or a framework.

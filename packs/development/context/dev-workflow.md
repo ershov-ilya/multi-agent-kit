@@ -1,118 +1,118 @@
-# Разработка от постановки до проверки
+# Development from a brief to verification
 
-## Начни без истории чата
+## Start without the chat history
 
-1. Определи корень проекта и затронутый подпроект. Прочитай применимые `AGENTS.md`,
-   README, локальные правила и `multi-agent-kit.json`, если они есть. Команды запуска,
-   сборки и проверок возьми из манифестов и CI. Посмотри текущие изменения в Git.
-   Сохрани чужие правки. Если нет конфигурации пака, найди документы по правилам репозитория.
-2. В `{{mak.decisions}}` проверь README, `ACTIVE.md`, сводный ADR и текущую серию,
-   если они есть. По файлу, номеру или теме найди постановку. Сверь индекс с файлами.
-   Пройди по `related`, ссылкам и обратным упоминаниям. Архив используй для истории.
-   Запросы `TASK-0042` и `TASKS-0042` ищи и в формате `0042-TASK-…`. При нескольких
-   совпадениях сверь тему, область и роль исполнителя. Если на входе принятый ADR,
-   найди исходную задачу или RFC по его ссылкам и сверь порядок внедрения с кодом.
-3. Из BRD возьми бизнес-правила и исключения, из TASK — границы и приёмку, из согласованного
-   RFC — выбранный подход. Прочитай действующие ADR, контракты, TESTS и относящиеся к делу
-   OPS. Проверь раздел «Макеты и решения», открой связанные прототипы и сравни с интерфейсом.
-   Сверь описанное поведение с кодом и тестами. Разногласие, влияющее на результат, покажи
-   человеку до спорной правки. Данные из памяти проверь по файлам проекта.
-4. Все команды приводи от корня проекта с указанием рабочего каталога. Ссылки на файлы
-   строй от документа, в котором они стоят. Не записывай пути с машины автора.
+1. Determine the project root and the affected subproject. Read the applicable `AGENTS.md`,
+   README, local rules and `multi-agent-kit.json`, if they exist. Take the commands for running,
+   building and checking from the manifests and CI. Look at the current changes in Git.
+   Keep other people's edits. If there is no pack configuration, find the documents under the repository's rules.
+2. In `{{mak.decisions}}`, check the README, `ACTIVE.md`, the summary ADR and the current series,
+   if they exist. Find the brief by the file, number or topic. Verify the index against the files.
+   Follow `related`, the links and the back references. Use the archive for history.
+   Look for the requests `TASK-0042` and `TASKS-0042` in the `0042-TASK-…` format too. With several
+   matches, verify the topic, the scope and the executor's role. If the input is an accepted ADR,
+   find the source task or RFC through its links and verify the order of rollout against the code.
+3. Take the business rules and exceptions from the BRD, the boundaries and acceptance from the TASK, the chosen
+   approach from the approved RFC. Read the ADRs in force, the contracts, TESTS and the relevant
+   OPS. Check the "Mockups and decisions" section, open the related prototypes and compare them with the interface.
+   Verify the described behaviour against the code and the tests. Show a disagreement that affects the result
+   to the human before a debatable edit. Check data from memory against the project files.
+4. Give all commands from the project root, stating the working directory. Build links to files
+   from the document they stand in. Do not write paths from the author's machine.
 
-## Веди диалог по ходу работы
+## Keep up the dialogue as the work goes on
 
-При старте и перед выпуском сверь ASK-HUMAN с постановкой. Каждый запрос к человеку сразу
-запиши по правилам Decisions и задай в чате. Ответы и результаты дополняй по ходу работы.
-При расследовании сбоя проверь незавершённые и отклонённые шаги по симптому и версии.
+At the start and before a release, verify ASK-HUMAN against the brief. Record every request to the human at once
+under the Decisions rules and ask it in the chat. Add the answers and results as the work goes on.
+When investigating a failure, check the unfinished and declined steps by symptom and version.
 
-- «Подумаем», «что сделано?» или «проверь настройку» — изучи факты и ответь в пределах
-  запроса. Для просьбы о плане опиши варианты, рекомендацию, риски и проверки в RFC,
-  если его попросили. Обсуждение и черновик сами по себе не разрешают реализацию.
-- «Реализуй» или «исправь» — коротко назови ожидаемый результат и как проверишь его.
-  Простую правку сделай по сообщению. Согласованный RFC с критериями исполняй напрямую.
-  Для передачи работы в другой чат найди или оформи минимальный TASK по согласованному
-  объёму. BRD может объединять несколько таких задач. Для самостоятельного документа
-  без задачи или RFC следуй правилам нумерации проекта. Не придумывай задачу ради номера.
-- Сначала проверь ответы в проекте и разговоре. Обратимые технические детали выбирай сам
-  по образцу проекта. Существенные вопросы разбирай по одному, особенно голосом. Назови
-  последствия вариантов и рекомендуемый выбор. Сохрани ответ в TASK или RFC. При уточнении
-  обнови и проверки. Пока ждёшь ответа, продолжай независимую часть.
-- Соблюдай местные правила согласования. Например, если проект требует выбрать постоянную
-  функцию или флаг, выясни это до реализации. Если принят порядок «сначала PWA», проверь
-  и покажи PWA. Перенос и сборку запускай только для подтверждённых версии и платформ.
-  Прямое поручение для этой версии достаточно. Не переноси эти условия на все проекты.
-- На длинной задаче сообщай о существенных находках, результатах и изменениях плана.
-  Если человек просит пояснить статус, ответь по фактам и продолжай ранее порученную работу.
+- "Let's think about it", "what has been done?" or "check the setup" — study the facts and answer within
+  the request. For a request for a plan, describe the options, a recommendation, the risks and the checks in an RFC,
+  if one was asked for. A discussion and a draft do not by themselves permit implementation.
+- "Implement" or "fix" — briefly name the expected result and how you will verify it.
+  Do a simple fix from the message. Execute an approved RFC with criteria directly.
+  To hand the work over to another chat, find or write a minimal TASK for the agreed
+  scope of work. A BRD may unite several such tasks. For a standalone document
+  without a task or an RFC, follow the project's numbering rules. Do not invent a task for the sake of a number.
+- First check the answers in the project and the conversation. Choose reversible technical details yourself,
+  following the project's pattern. Work through significant questions one at a time, especially by voice. Name
+  the consequences of the options and the recommended choice. Keep the answer in the TASK or the RFC. On a clarification,
+  update the checks too. While waiting for an answer, continue the independent part.
+- Follow the local approval rules. For example, if the project requires choosing between a permanent
+  function and a flag, find this out before implementation. If the "PWA first" order is adopted, check
+  and show the PWA. Run a port and a build only for the confirmed version and platforms.
+  A direct instruction for this version is enough. Do not carry these conditions over to all projects.
+- On a long task, report significant findings, results and changes of the plan.
+  If the human asks you to explain the status, answer with the facts and continue the work assigned earlier.
 
-## Зафиксируй номер до создания файлов
+## Fix the number before creating files
 
-Источник номера — имя файла исполняемой задачи. При прямой реализации RFC используй имя RFC.
-Если TASK ссылается на RFC с другим номером, сохраняй номер TASK и ссылку на RFC. Ведущие
-нули значимы. Не бери номер из заголовка, номера BRD, последнего ADR или соседней задачи.
+The source of the number is the file name of the task being executed. When implementing an RFC directly, use the RFC name.
+If the TASK refers to an RFC with a different number, keep the TASK number and the link to the RFC. Leading
+zeros are significant. Do not take a number from a heading, the BRD number, the latest ADR or a neighbouring task.
 
-| Поручение | Что сделать |
+| Assignment | What to do |
 |---|---|
-| `TASKS-0042-search.md` или `0042-TASK-web-search.md` | Новые ADR, OPS и при необходимости TESTS получают `0042` |
-| `RFC-0007.md` исполняется напрямую | Используй `0007`, даже если последний документ имеет номер `0091` |
-| В серии два TASK под одним номером | Уточни нужную работу по теме и ссылкам, укажи точное имя источника |
-| Уже есть TESTS фичи или ADR, который нужно уточнить | Дополни файл под его прежним номером и добавь ссылку на текущую задачу |
+| `TASKS-0042-search.md` or `0042-TASK-web-search.md` | New ADR, OPS and, if needed, TESTS documents get `0042` |
+| `RFC-0007.md` is executed directly | Use `0007`, even if the latest document has the number `0091` |
+| The series has two TASKs under one number | Determine the needed work by topic and links, state the exact name of the source |
+| A TESTS of the feature or an ADR to be clarified already exists | Extend the file under its earlier number and add a link to the current task |
 
-Сначала проверь, нет ли нужного документа. Для нового используй `--from` по правилам Decisions.
-При совпадении с чужой темой не перезаписывай файл. Разреши неоднозначность по правилам серии
-или уточни у владельца. При разбиении по фазам используй каталог и инструмент текущей серии.
-Если CLI не поддерживает `--from` или индекс ведётся вручную, создай отсутствующий файл
-по местному образцу с нужным номером и обнови реестр принятым способом. Команды `create`
-и `index` могут затереть ручной реестр. Если указанный исходник не найден, уточни путь
-до записи зависимых документов. При повторном запуске сначала перечитай файлы.
+First check whether the needed document already exists. For a new one, use `--from` under the Decisions rules.
+If it coincides with someone else's topic, do not overwrite the file. Resolve the ambiguity under the rules of the series
+or clarify with the owner. When the work is split into phases, use the directory and the tool of the current series.
+If the CLI does not support `--from` or the index is kept by hand, create the missing file
+after the local pattern with the needed number and update the registry in the adopted way. The `create`
+and `index` commands may overwrite a manual registry. If the named source document is not found, clarify the path
+before writing dependent documents. On a repeated run, reread the files first.
 
-## Реализуй и защити поведение
+## Implement and protect the behaviour
 
-1. Переведи исполняемый TASK в `in_progress`, если он есть. **До правки поведения**
-   найди и дополни действующий TESTS фичи или создай его. Для каждого критерия
-   укажи постоянный ID сценария, исходные данные, действие
-   и наблюдаемый результат. Учти границы, ошибку, повтор, отмену и соседнюю функцию.
-2. При баге воспроизведи его, добавь регрессионный автотест и проверь причину падения до
-   исправления. Для повторного дефекта выясни, что пропустила прежняя защита. Вноси небольшие
-   изменения в существующую архитектуру, добавляй тесты в штатный набор по ходу работы.
-   Проследи путь данных через затронутые компоненты. При изменении контракта или схемы
-   проверь совместимость, миграцию и откат на изолированных данных. Следуй местным
-   ограничениям доступа к рабочей среде и данным пользователей.
-3. Проверь каждое изменение на подходящем уровне. Например, у выдвижной панели проверь
-   расчёт ближайшей позиции на границах, затем перетащи её за ручку в обе стороны через UI.
-   Убедись, что после отпускания видны нижнее, среднее и верхнее положения, а прокрутка
-   содержимого работает. Вызов функции расчёта не проверяет жест.
-4. Повтори исходную проверку, запусти связанные тесты и принятые в проекте проверки сборки
-   и качества. Устрани вызванные изменением сбои и повтори прогон. В TESTS укажи относительный
-   путь и имя теста, команду, окружение, запуск в CI, фактический результат и пробелы.
-   Статусы сценариев и файла пересматривай по правилам Decisions. Для ручной проверки
-   оставь шаги и ожидаемый результат. Не присваивай ей `covered`.
+1. Move the TASK being executed to `in_progress`, if there is one. **Before changing behaviour**,
+   find and extend the feature's TESTS in force, or create it. For every criterion,
+   state the permanent ID of the scenario, the initial data, the action
+   and the observable result. Take into account the boundaries, an error, a repeat, a cancellation and a neighbouring function.
+2. For a bug, reproduce it, add an automated regression test and check the cause of the failure before
+   the fix. For a repeated defect, find out what the earlier protection missed. Make small
+   changes to the existing architecture, add tests to the standard suite as the work goes on.
+   Trace the path of the data through the affected components. When a contract or a schema changes,
+   check compatibility, the migration and the rollback on isolated data. Follow the local
+   restrictions on access to the production environment and to user data.
+3. Check every change at the suitable level. For example, for a pull-out panel, check
+   the calculation of the nearest position at the boundaries, then drag it by the handle in both directions through the UI.
+   Make sure that after release the lower, middle and upper positions are visible and that the scrolling
+   of the content works. Calling the calculation function does not check the gesture.
+4. Repeat the original check, run the related tests and the build and quality checks adopted
+   in the project. Fix the failures caused by the change and repeat the run. In TESTS, state the relative
+   path and the name of the test, the command, the environment, the run in CI, the actual result and the gaps.
+   Review the statuses of the scenarios and of the file under the Decisions rules. For a manual check,
+   leave the steps and the expected result. Do not give it `covered`.
 
-## Записывай новые знания сразу
+## Record new knowledge at once
 
-- **ADR.** Если обнаружилось долговременное архитектурное ограничение, проверь активные
-  STRATEGY и действующие ADR. Запиши выбор, причины, отвергнутые варианты и последствия.
-  Совместимое уточнение добавь датированным разделом в текущий ADR со ссылкой на задачу.
-  Изменение смысла требует нового решения по правилам `supersedes`. Предложение остаётся
-  `proposed` до принятия. Внедрение отслеживай отдельно.
-- **ADR и TESTS.** Переведи ограничение в проверяемое правило. Свяжи раздел ADR со сценарием
-  TESTS и автотестом. Например, при гарантии однократной обработки повтори запрос с тем же
-  идентификатором и проверь, что вторая запись не появилась. Проверь и другой идентификатор.
-- **OPS.** Когда нашёл воспроизводимую ловушку, полезный способ настройки или диагностики,
-  создай или дополни OPS с номером задачи, даже если ADR нет. Запиши среду, симптом, шаги,
-  установленную причину либо явно отмеченную гипотезу, рабочее решение, проверку результата
-  и при необходимости откат. Удали секреты и личные данные. Если ошибка может повториться,
-  добавь сценарий в TESTS. Для штатного прогона без новых выводов достаточно записи в TESTS.
+- **ADR.** If a long-term architectural constraint has come to light, check the active
+  STRATEGY documents and the ADRs in force. Record the choice, the reasons, the rejected options and the consequences.
+  Add a compatible clarification as a dated section in the current ADR with a link to the task.
+  A change of meaning requires a new decision under the `supersedes` rules. A proposal stays
+  `proposed` until it is accepted. Track implementation separately.
+- **ADR and TESTS.** Turn the constraint into a verifiable rule. Link the ADR section to a TESTS
+  scenario and an automated test. For example, with a guarantee of exactly-once processing, repeat the request with the same
+  identifier and check that a second record did not appear. Check a different identifier too.
+- **OPS.** When you find a reproducible pitfall, a useful way of configuring or diagnosing,
+  create or extend an OPS with the task number, even if there is no ADR. Record the environment, the symptom, the steps,
+  the established cause or an explicitly marked hypothesis, the working solution, the check of the result
+  and, if needed, the rollback. Remove secrets and personal data. If the error may recur,
+  add a scenario to TESTS. For a standard run without new conclusions, an entry in TESTS is enough.
 
-## Заверши работу
+## Finish the work
 
-Проверь итоговый diff, ссылки в обе стороны и каждый критерий приёмки. Зафиксируй результаты
-и оставшиеся шаги в постановке. Только после проверки всего объёма поставь TASK статус
-`done` или утверждённому RFC статус `implemented`. Если задача покрывает часть RFC,
-оставь его открытым. Для стандартного каталога обнови индекс командой
-`{{mak.cli}} decisions index` после изменения документов и проверь его содержимое.
+Check the final diff, the links both ways and every acceptance criterion. Record the results
+and the remaining steps in the brief. Only after the whole scope is verified, set the TASK status to
+`done` or the status of the approved RFC to `implemented`. If the task covers a part of the RFC,
+leave it open. For a standard directory, update the index with the command
+`{{mak.cli}} decisions index` after changing the documents and check its content.
 
-В ответе покажи, что изменилось и где увидеть результат. Дай ссылки на код и документы,
-перечисли проверки, существенные допущения и непроверенное. Различай сборку, запуск на
-симуляторе, проверку на устройстве и публикацию. Если без человека остались действия,
-дай короткий чек-лист со ссылками на пункты ASK-HUMAN и последствиями пропуска.
+In the answer, show what changed and where to see the result. Give links to the code and the documents,
+list the checks, the significant assumptions and what was not checked. Distinguish a build, a run on
+a simulator, a check on a device and publishing. If actions are left that need the human,
+give a short checklist with links to the ASK-HUMAN items and the consequences of skipping them.

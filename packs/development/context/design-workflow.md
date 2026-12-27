@@ -1,166 +1,166 @@
-# От постановки к прототипу
+# From a brief to a prototype
 
-Порядок рассчитан на новый чат без истории. Всё нужное найди в проекте: инструкции, документы,
-прежние макеты, действующий интерфейс. Конкретные пути, технологии и номера бери оттуда.
+The workflow is meant for a new chat with no history. Find everything you need in the project: instructions, documents,
+earlier mockups, the interface in force. Take the specific paths, technologies and numbers from there.
 
-Вопросы к человеку и ответы в ходе работы передавай ведущему для ASK-HUMAN.
-Если ведёшь поручение сам, записывай их по правилам Decisions и задавай в чате.
+Pass the questions to the human and the answers during the work to the lead agent for ASK-HUMAN.
+If you run the assignment yourself, record them under the Decisions rules and ask them in the chat.
 
-## 1. Найди документы и границы
+## 1. Find the documents and the boundaries
 
-Человек может дать ссылку на файл, номер, тему или скриншот. `TASK-0010`, `TASKS-0010` и
-`0010-TASK-…` означают один и тот же номер. Документы лежат в `{{mak.decisions}}`. Обычное имя
-файла — `NNNN-ТИП-область-тема.md`, встречаются также `TASK-NNNN.md`, `TASKS-NNNN.md` и `RFC-NNNN.md`
-с темой через дефис или без неё.
+The human may give a link to a file, a number, a topic or a screenshot. `TASK-0010`, `TASKS-0010` and
+`0010-TASK-…` mean one and the same number. The documents are in `{{mak.decisions}}`. The usual file
+name is `NNNN-TYPE-scope-topic.md`; `TASK-NNNN.md`, `TASKS-NNNN.md` and `RFC-NNNN.md` also occur,
+with a hyphenated topic or without one.
 
-1. Собери все файлы с этим номером в любом из этих видов и документы, на которые они ссылаются в тексте
-   и в поле `related`. Проверь правило нумерации проекта. Номер может быть общим для всего запроса,
-   а может быть своим у каждого документа. Во втором случае связь подтверждают ссылки и тема.
-   Совпадения номера с чужой темой недостаточно.
-2. Возьми из каждого типа своё.
+1. Collect all the files with this number in any of these forms, and the documents they refer to in the text
+   and in the `related` field. Check the project's numbering rule. A number may be shared by the whole request,
+   or every document may have its own. In the second case, the relation is confirmed by links and the topic.
+   A number that matches someone else's topic is not enough.
+2. Take from each type what belongs to it.
 
-| Документ | Что взять | Что можно менять |
+| Document | What to take | What may be changed |
 |---|---|---|
-| BRD | Цель, сценарии, правила, тексты, границы | Добавить ссылку на макеты. Требования менять только после согласия человека |
-| TASK | Результат, состояния, критерии приёмки | Добавить решения, переходы, ссылки. Отметить проверенные критерии, обновить статус |
-| RFC | Варианты и предложенное поведение | Добавить решения, переходы, ссылки. Статус согласования не трогать |
-| TESTS | Сценарии, края и известные баги, которые надо показать в кадрах | При необходимости добавить ссылку на кадр. Просмотр макета не даёт `covered` |
-| ADR | Ограничения, обязательные для дизайна | В принятом — только ссылки. Решение не переписывать |
-| OPS | Ловушки прошлых внедрений | Обычно ничего |
+| BRD | The goal, scenarios, rules, texts, boundaries | Add a link to the mockups. Change requirements only after the human agrees |
+| TASK | The result, states, acceptance criteria | Add decisions, transitions, links. Mark the verified criteria, update the status |
+| RFC | The options and the proposed behaviour | Add decisions, transitions, links. Do not touch the approval status |
+| TESTS | The scenarios, edge cases and known bugs that have to be shown in frames | Add a link to a frame if needed. Viewing a mockup does not give `covered` |
+| ADR | The constraints that are mandatory for the design | In an accepted one — links only. Do not rewrite the decision |
+| OPS | The pitfalls of past implementations | Usually nothing |
 
-3. Если документы противоречат друг другу, сравни их **по каждой функции отдельно** и предложи
-   лучший вариант для каждой. Не выбирай один документ целиком. Выбор, который меняет
-   поведение, права или данные, согласуй с человеком.
-4. Если документа нет, делай по просьбе из чата. Новый TASK создавай, когда работу нужно передать
-   или продолжить позже, через `{{mak.cli}} decisions create TASK <scope> <topic>`.
-   Для папки макетов без документа возьми имя по теме, без выдуманного номера.
-5. Задавай вопрос, только если без ответа нельзя продолжать. По одному, с примером и рекомендацией.
-   Уже принятые решения не переспрашивай. Просьба обсудить или предложить идею не требует
-   прототипа и правки файлов.
+3. If the documents contradict each other, compare them **function by function** and propose
+   the best option for each. Do not choose one document as a whole. Agree with the human a choice that changes
+   behaviour, rights or data.
+4. If there is no document, work from the request in the chat. Create a new TASK when the work has to be handed over
+   or continued later, with `{{mak.cli}} decisions create TASK <scope> <topic>`.
+   For a mockups folder without a document, take a name from the topic, without an invented number.
+5. Ask a question only if you cannot continue without the answer. One at a time, with an example and a recommendation.
+   Do not ask again about decisions already made. A request to discuss or to propose an idea does not require
+   a prototype or edits of files.
 
-## 2. Опирайся на действующий интерфейс
+## 2. Rely on the interface in force
 
-- Посмотри код экрана, стили, компоненты и работающее приложение, если есть доступ. Старый макет
-  мог разойтись с продуктом, поэтому основа прототипа — текущий экран.
-- Найди дизайн-систему проекта: токены, компоненты, правила. Если для неё есть скилл, прочитай его.
-  Бери цвета, размеры и движение из токенов. Недостающий компонент собери внутри макета
-  из этих токенов и отметь в документе как предложение для дизайн-системы.
-- Используй знакомые элементы продукта. Второй вариант окна, кнопки или жеста рядом
-  с действующим нужен только с объяснением.
-- Прочитай подходящие скиллы, если они подключены: `state-transitions` для смены состояний,
-  `user-best-practices-and-habits` для привычек людей, `secure-by-design` и `legal` для входа,
-  доступов, денег и личных данных. Если нужного скилла нет, продолжай и назови непроверенный риск.
+- Look at the code of the screen, the styles, the components and the running application, if you have access. An old mockup
+  may have diverged from the product, so the basis of the prototype is the current screen.
+- Find the project's design system: tokens, components, rules. If there is a skill for it, read it.
+  Take colours, sizes and motion from the tokens. Build a missing component inside the mockup
+  from these tokens and mark it in the document as a proposal for the design system.
+- Use the familiar elements of the product. A second variant of a window, a button or a gesture next
+  to the one in force is needed only with an explanation.
+- Read the suitable skills, if they are connected: `state-transitions` for state changes,
+  `user-best-practices-and-habits` for people's habits, `secure-by-design` and `legal` for sign-in,
+  access, money and personal data. If the needed skill is absent, continue and name the unchecked risk.
 
-## 3. Собери прототип
+## 3. Build the prototype
 
-**Место.** Продолжи принятую в проекте структуру папок с макетами. Если её нет, создай
-`design/` рядом с кодом интерфейса. Папку назови `NNNN-тема/` по документу,
-с которым пришёл запрос. Если просили по BRD, а у него есть отдельный TASK на дизайн, возьми номер TASK.
-Если номер уже занят макетами другой темы, уточни название, чужую папку не меняй.
+**Place.** Continue the structure of mockup folders adopted in the project. If there is none, create
+`design/` next to the interface code. Name the folder `NNNN-topic/` after the document
+the request came with. If the request was on a BRD and it has a separate design TASK, take the TASK number.
+If the number is already taken by mockups of another topic, refine the name; do not change someone else's folder.
 
-**Состав.** Достаточно того, что открывается без сборки.
+**Contents.** What opens without a build is enough.
 
-- Точка входа `index.html`, где можно пройти сценарий и переключить важные варианты:
-  роль, данные, размер экрана, тему, исход запроса.
-- Прямой адрес у каждого важного кадра, например `index.html?frame=error`. На него ссылаются документы.
-  Тему, размер, данные и исход запроса тоже задавай параметрами, если на них нужна ссылка.
-- `SOURCE.md` с назначением файлов, способом запуска, списком кадров и обратными ссылками на документы.
-  Отметь, что пригодится разработчику, а что только имитирует приложение.
+- An entry point, `index.html`, where the scenario can be walked through and the important variants switched:
+  the role, the data, the screen size, the theme, the outcome of a request.
+- A direct address for every important frame, for example `index.html?frame=error`. The documents link to it.
+  Set the theme, the size, the data and the outcome of a request with parameters too, if a link to them is needed.
+- `SOURCE.md` with the purpose of the files, the way to run it, the list of frames and back links to the documents.
+  Note what will be useful to the developer and what only imitates the application.
 
-Подключай настоящие стили проекта относительными путями, не копируй их. Данные вымышленные.
-Прототип не обращается к рабочим сервисам, не хранит секретов и не меняет записей.
+Include the project's real styles by relative paths; do not copy them. The data is fictional.
+The prototype does not call production services, does not store secrets and does not change records.
 
-**Поведение.** Покажи путь от входа до результата и обратно. Проверь, какие случаи применимы:
+**Behaviour.** Show the path from the entry to the result and back. Check which cases apply:
 
-- первый и повторный вход, пустые, обычные и длинные данные;
-- ожидание, успех, ошибка с повтором, нет связи, конфликт, нет прав;
-- отмена, выход посреди действия, двойное нажатие;
-- светлая и тёмная темы, если они есть в продукте;
-- узкий телефон, обычный телефон, альбомная ориентация, широкий экран, текст 200%;
-- клавиатура, порядок и возврат фокуса, объявления для диктора, уменьшенное движение.
+- first and repeated entry; empty, ordinary and long data;
+- waiting, success, an error with a retry, no connection, a conflict, no rights;
+- a cancellation, leaving in the middle of an action, a double tap;
+- the light and dark themes, if the product has them;
+- a narrow phone, an ordinary phone, landscape orientation, a wide screen, text at 200%;
+- the keyboard, the order and return of focus, announcements for a screen reader, reduced motion.
 
-Предлагай одно проработанное решение. Несколько вариантов показывай, когда об этом просят
-или выбор действительно спорный. Тогда скажи, какой рекомендуешь и почему.
+Propose one worked-out solution. Show several options when asked to
+or when the choice is really debatable. Then say which one you recommend and why.
 
-Если человек открыл канвас или файл в дизайн-инструменте и просит работать там, обновляй его
-на месте. Чужие кадры, слова и заметки не удаляй. Исходник прототипа всё равно храни в проекте.
+If the human opened a canvas or a file in a design tool and asks you to work there, update it
+in place. Do not delete other people's frames, words and notes. Keep the source of the prototype in the project all the same.
 
-## 4. Проверь сам
+## 4. Check it yourself
 
-1. Открой прототип в браузере и пройди сценарий целиком, включая отмену, ошибку и возврат.
-   Работающий сервер разработки запускай способом, принятым в проекте.
-2. Посмотри снимки экрана на разных размерах и в темах. Проверь, что ничего не обрезано, не перекрыто
-   и важные кнопки достижимы. Много кадров проверяй скриптом: ошибки, выход за экран, наложения.
-3. Исправь найденное и повтори проверку затронутых кадров.
-4. Останови то, что запустил, удали временные файлы. Чужие процессы и файлы не трогай.
+1. Open the prototype in a browser and walk through the whole scenario, including the cancellation, the error and the way back.
+   Start a development server in the way adopted in the project.
+2. Look at screenshots at different sizes and in the themes. Check that nothing is cut off or covered
+   and the important buttons are reachable. Check many frames with a script: errors, overflow beyond the screen, overlaps.
+3. Fix what you found and repeat the check of the affected frames.
+4. Stop what you started, delete the temporary files. Do not touch other people's processes and files.
 
-Для проверки возьми встроенный браузер или средства, уже принятые в проекте. Новые зависимости
-в проект ради макета не добавляй. Если браузера нет, скажи прямо, что макет не открывался. Не называй проверенным то, чего не видел:
-настоящий телефон, экранный диктор, реакцию участников.
+For the check, take the built-in browser or the tools already adopted in the project. Do not add new dependencies
+to the project for the sake of a mockup. If there is no browser, say plainly that the mockup was not opened. Do not call verified what you did not see:
+a real phone, a screen reader, the participants' reaction.
 
-## 5. Впиши макеты в документы
+## 5. Write the mockups into the documents
 
-**Ссылки обязательны** в каждом BRD, TASK и RFC этого запроса. Если есть ADR по той же теме,
-добавь ссылку и туда. Когда у документов разные номера, иди по связям из первого раздела.
+**The links are mandatory** in every BRD, TASK and RFC of this request. If there is an ADR on the same topic,
+add a link there too. When the documents have different numbers, follow the relations from the first section.
 
-1. Назови раздел `## Макеты и решения`. Если такой раздел уже есть, обнови его, не создавая второй.
-2. Дай ссылку на прототип и `SOURCE.md`, в TASK и RFC — на ключевые кадры. В BRD хватит
-   ссылки на прототип и на документ с решениями.
-3. **Путь считай от папки документа**, а не от корня проекта. Не записывай абсолютные пути,
-   домашнюю папку, `file://` и адреса локального сервера. Ссылка на внешний канвас может быть
-   дополнением к относительной ссылке.
+1. Name the section `## Mockups and decisions`. If such a section already exists, update it without creating a second one.
+2. Give a link to the prototype and `SOURCE.md`; in a TASK and an RFC — to the key frames. In a BRD,
+   a link to the prototype and to the document with the decisions is enough.
+3. **Compute the path from the document's folder**, not from the project root. Do not write absolute paths,
+   the home folder, `file://` or local server addresses. A link to an external canvas may be
+   an addition to the relative link.
 
 ```bash
-# путь от документа до прототипа
+# the path from the document to the prototype
 node -p 'path.relative(path.dirname(process.argv[1]), process.argv[2]).replaceAll("\\", "/")' \
   "{{mak.decisions}}/0010-TASK-web-returns.md" "web/design/0010-returns/index.html"
 ```
 
 ```markdown
-## Макеты и решения
+## Mockups and decisions
 
-- [Прототип](<путь от документа>/0010-returns/index.html) и [описание исходников](<путь от документа>/0010-returns/SOURCE.md).
-- Кадры: [ожидание](<путь от документа>/0010-returns/index.html?frame=pending), [ошибка](<путь от документа>/0010-returns/index.html?frame=error).
+- [Prototype](<path from the document>/0010-returns/index.html) and [description of the sources](<path from the document>/0010-returns/SOURCE.md).
+- Frames: [waiting](<path from the document>/0010-returns/index.html?frame=pending), [error](<path from the document>/0010-returns/index.html?frame=error).
 ```
 
-4. В TASK или RFC запиши то, чего не видно на картинке: выбранное решение и причину, размеры
-   и адаптацию, тексты, поведение при нехватке места, найденные ограничения продукта.
-5. Для меняющегося интерфейса добавь раздел `## Переходы` в дизайнерский TASK, а если его нет, в RFC.
-   Если правила проекта требуют его и в RFC, добавь туда раздел со ссылкой на основной.
-   Столбцы таблицы: исходное состояние, событие, новое состояние, что видно сразу, что после
-   ответа сервера, что при ошибке. Лишние убери. Отдельно опиши тайминги, края и доступность.
-6. Перечитай файл перед записью и сохрани чужие правки. Проверь, что каждая относительная ссылка
-   ведёт к существующему файлу, а кадр с таким именем открывается. Проверь и обратные ссылки из `SOURCE.md`.
-7. Отмечай критерий выполненным, только если проверил его. Дизайнерский TASK переводи в `done`,
-   когда проверены все критерии, и запиши результат проверки. Иначе оставь `in_progress` и назови остаток.
-   Имитация в макете подтверждает только поведение интерфейса, гарантии сервера отметь отдельно.
-   Вопросы, которые не касаются критериев, не мешают `done`. Перечисли их в документе и в ответе.
-   TASK закрывается макетом, только если его результат — дизайн. Если он требует и код, оставь его открытым.
-8. После смены статуса или создания документа выполни `{{mak.cli}} decisions index`.
-   Если индекс ведётся вручную, следуй местным правилам. Обнови другие
-   реестры и память проекта, если этого требуют его правила. Если память не принимает такой
-   документ, сообщи об этом и не меняй её настройку.
+4. In the TASK or RFC, write down what cannot be seen in the picture: the chosen solution and the reason, the sizes
+   and adaptation, the texts, the behaviour when space runs short, the product constraints found.
+5. For a changing interface, add a `## Transitions` section to the design TASK, and if there is none, to the RFC.
+   If the project's rules require it in the RFC too, add a section there with a link to the main one.
+   The columns of the table: initial state, event, new state, what is visible at once, what after
+   the server response, what on an error. Remove the unneeded ones. Describe the timings, edge cases and accessibility separately.
+6. Reread the file before writing and keep other people's edits. Check that every relative link
+   leads to an existing file and that a frame with that name opens. Check the back links from `SOURCE.md` too.
+7. Mark a criterion as met only if you verified it. Move the design TASK to `done`
+   when all the criteria are verified, and record the result of the check. Otherwise leave `in_progress` and name what remains.
+   An imitation in a mockup confirms only the behaviour of the interface; note the server guarantees separately.
+   Questions that do not concern the criteria do not prevent `done`. List them in the document and in the answer.
+   A TASK is closed by a mockup only if its result is the design. If it also requires code, leave it open.
+8. After changing a status or creating a document, run `{{mak.cli}} decisions index`.
+   If the index is kept by hand, follow the local rules. Update the other
+   registries and the project memory if its rules require it. If the memory does not accept such
+   a document, say so and do not change its configuration.
 
-## 6. Покажи результат и остановись
+## 6. Show the result and stop
 
-Сначала скажи, что готово и где это открыть. Затем коротко: главные решения, результат проверки,
-что не проверено, что важно учесть разработчику. Дай ссылки на прототип и изменённые документы.
-Дождись отзыва.
+First say what is ready and where to open it. Then briefly: the main decisions, the result of the check,
+what was not checked, what the developer has to take into account. Give links to the prototype and the changed documents.
+Wait for feedback.
 
-- **Замечание человека** относится к названной детали. Исправь её во всех связанных кадрах
-  и документах, остальные договорённости сохрани.
-- **«Закоммить»** означает коммит своих макетов и документов запроса, без отправки в репозиторий.
-  Посмотри изменения до коммита. Если в общем реестре лежат чужие правки, возьми только свои строки.
-  Для вложенного репозитория сначала сделай коммит в нём. В ответе перечисли, что вошло.
-- **Реализация** — отдельная работа. Начинай её, только если человек прямо попросил и правила проекта
-  это позволяют.
+- **The human's remark** relates to the detail named. Fix it in all the related frames
+  and documents; keep the other agreements.
+- **"Commit"** means a commit of your own mockups and the documents of the request, without a push to the repository.
+  Look at the changes before the commit. If the shared registry holds other people's edits, take only your own lines.
+  For a nested repository, commit in it first. In the answer, list what went in.
+- **Implementation** is separate work. Start it only if the human asked directly and the project's rules
+  allow it.
 
-## Примеры
+## Examples
 
-- «Реализуй дизайн по TASK-0010» — найти все документы 0010, собрать прототип, вписать ссылки в BRD и TASK.
-- «Сделай дизайн на RFC 85, 86, 87» — разобрать каждый отдельно. Если экран общий, один прототип
-  может обслужить несколько документов, ссылка нужна в каждом.
-- «Предложи более аккуратные заголовки колонок» — показать решение на текущем экране, затем спросить,
-  к какому документу его отнести, если это неочевидно.
-- «RFC-0083 описывает те же изменения, выбери лучшее» — сравнить по функциям, согласовать спорное,
-  привести макет и документы к одному решению.
+- "Implement the design for TASK-0010" — find all the 0010 documents, build the prototype, write the links into the BRD and the TASK.
+- "Do the design for RFC 85, 86, 87" — work through each one separately. If the screen is shared, one prototype
+  can serve several documents; the link is needed in each.
+- "Propose neater column headings" — show the solution on the current screen, then ask
+  which document to attach it to, if that is not obvious.
+- "RFC-0083 describes the same changes, choose the best" — compare by function, agree what is debatable,
+  bring the mockup and the documents to one decision.

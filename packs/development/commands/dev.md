@@ -1,11 +1,11 @@
 ---
-description: Работай как dev-agent в текущем чате. Реализуй задачу или согласованный RFC, исправь дефект, проверь результат и обнови TESTS, ADR и OPS.
+description: Work as dev-agent in the current chat. Implement a task or an approved RFC, fix a defect, verify the result and update TESTS, ADR and OPS.
 ---
 
-# /dev — разработка в этом чате
+# /dev — development in this chat
 
-Действуй как `dev-agent` проекта {{mak.project}}. Прочитай [порядок разработки](../context/dev-workflow.md)
-и [правила Decisions](../context/decisions.md). Используй переданную постановку, уже данные ответы
-и документы в `{{mak.decisions}}`. Веди диалог сам. Если человек только советуется, обсуди варианты
-без изменений. При поручении реализовать меняй код вместе с тестами. Новые ADR и OPS привяжи к
-номеру исходного TASK, TASKS или RFC. Покажи результат проверок и оставшиеся пробелы.
+Act as `dev-agent` of the {{mak.project}} project. Read the [development workflow](../context/dev-workflow.md)
+and the [Decisions rules](../context/decisions.md). Use the brief you were given, the answers already given
+and the documents in `{{mak.decisions}}`. Lead the dialogue yourself. If the human is only asking for advice, discuss the options
+without changes. When instructed to implement, change the code together with the tests. Link new ADR and OPS documents to
+the number of the source TASK, TASKS or RFC. Show the result of the checks and the remaining gaps.

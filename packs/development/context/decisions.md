@@ -1,229 +1,229 @@
-# Документы проекта — STRATEGY, BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR и OPS
+# Project documents — STRATEGY, BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR and OPS
 
-Настройки хранятся в разделе `decisions` файла `multi-agent-kit.json`. Каталог документов — `{{mak.decisions}}`.
-Не записывай секреты в документы и не переноси инфраструктуру другого проекта.
+The settings are kept in the `decisions` section of `multi-agent-kit.json`. The documents directory is `{{mak.decisions}}`.
+Do not write secrets into documents and do not carry over another project's infrastructure.
 
-## Как выбрать документ
+## How to choose a document
 
-На вопросы «Как пользоваться Decisions?», «Куда записать требования?» или «Нужен ли ADR?»
-ответь без создания и изменения файлов. Назови самый простой подходящий вариант, объясни
-выбор на примере пользователя и скажи, при каком условии понадобится другой документ.
-Если вопрос общий, покажи эту памятку. Вести все типы документов необязательно.
+To the questions "How do I use Decisions?", "Where do I write requirements?" or "Do I need an ADR?",
+answer without creating or changing files. Name the simplest suitable option, explain
+the choice on the user's example and say under what condition another document will be needed.
+If the question is general, show this cheat sheet. Keeping every document type is not required.
 
-| Вопрос | Документ | Что сохранить |
+| Question | Document | What to keep |
 |---|---|---|
-| Куда развиваем проект? | STRATEGY | Курс и приоритеты по теме |
-| Какого результата ждёт бизнес? | BRD | Для кого, зачем, общие сценарии, правила и критерии приёмки |
-| Что сделать и как проверить? | TASK | Одна исполнимая постановка, её границы и проверки |
-| Что ещё должен решить или сделать человек? | ASK-HUMAN | Вопросы из чата, ручные шаги, последствия, ответы и проверки |
-| Что должно продолжать работать после следующих правок? | TESTS | Сценарии, автотесты, их запуск и пробелы в покрытии |
-| Какой вариант изменения выбрать? | RFC | Предложение, альтернативы, компромиссы и критерии приёмки |
-| Что ограничит будущую разработку и почему? | ADR | Архитектурный выбор, причины и последствия |
-| Что узнали при внедрении? | OPS | Опыт, проверки и ловушки |
+| Where are we taking the project? | STRATEGY | The course and priorities on a theme |
+| What result does the business expect? | BRD | For whom, why, shared scenarios, rules and acceptance criteria |
+| What to do and how to verify it? | TASK | One executable brief, its boundaries and checks |
+| What does the human still have to decide or do? | ASK-HUMAN | Questions from the chat, manual steps, consequences, answers and checks |
+| What must keep working after later changes? | TESTS | Scenarios, automated tests, how they are run and the gaps in coverage |
+| Which variant of the change to choose? | RFC | The proposal, alternatives, trade-offs and acceptance criteria |
+| What will constrain future development and why? | ADR | The architectural choice, the reasons and the consequences |
+| What did we learn during implementation? | OPS | Experience, checks and pitfalls |
 
-Простую правку можно выполнить по сообщению. Для передачи работы или продолжения в другой
-сессии достаточно TASK. Перед работой проверь связанные требования и принятые ADR.
-Утверждённый RFC с ясными критериями приёмки можно реализовать напрямую. Заводи TASK,
-если нужно разделить работу или отслеживать её отдельно. Ссылайся на исходные документы
-вместо копирования требований. Обязательной цепочки документов нет.
+A simple fix can be done from a message. To hand the work over or continue it in another
+session, a TASK is enough. Before the work, check the related requirements and the accepted ADRs.
+An approved RFC with clear acceptance criteria can be implemented directly. Create a TASK
+if the work has to be split or tracked separately. Refer to the source documents
+instead of copying the requirements. There is no mandatory chain of documents.
 
-**Функциональные требования.** Для одного изменения опиши в TASK действия пользователя,
-реакцию системы, ошибки и проверки. Общие для нескольких задач сценарии и правила храни
-в BRD. Отдельный FSD здесь не требуется. Например, BRD разрешает возврат до отгрузки
-и запрещает повторную выплату. TASK описывает кнопку возврата, ожидание, результат,
-ошибку и проверку двойного нажатия. ADR уместен, если выбран общий для всех платежей
-способ обработки повторных запросов.
+**Functional requirements.** For a single change, describe in the TASK the user's actions,
+the system's reaction, the errors and the checks. Keep the scenarios and rules shared by several tasks
+in a BRD. A separate FSD is not required here. For example, the BRD allows a refund before shipment
+and forbids a second payout. The TASK describes the refund button, the waiting state, the result,
+the error and the double-tap check. An ADR is appropriate if a way of handling repeated requests
+is chosen that is common to all payments.
 
-## BRD и TASK
+## BRD and TASK
 
-- BRD (Business Requirements Document) сохраняет требования, которые важны и после релиза.
-  Укажи бизнес-цель, пользователей, границы, сценарии, исключения и измеримый результат.
-  Статусы — `draft`, `approved`, `deprecated`. Завершение задачи не отменяет требования.
-- TASK фиксирует конкретный результат, что входит в работу и что остаётся за её пределами,
-  ссылки на связанные документы и проверяемые критерии приёмки. Статусы — `todo`,
-  `in_progress`, `done`, `cancelled`. Перед `done` проверь критерии и запиши результат.
+- A BRD (Business Requirements Document) keeps the requirements that matter after the release too.
+  State the business goal, the users, the boundaries, the scenarios, the exceptions and a measurable result.
+  The statuses are `draft`, `approved`, `deprecated`. Finishing a task does not cancel the requirements.
+- A TASK records a specific result, what is part of the work and what stays outside it,
+  links to the related documents and verifiable acceptance criteria. The statuses are `todo`,
+  `in_progress`, `done`, `cancelled`. Before `done`, check the criteria and record the result.
 
-## ASK-HUMAN — вопросы и действия человека
+## ASK-HUMAN — the human's questions and actions
 
-Во время работы над поручением каждый вопрос, просьбу о ручном действии и рекомендацию,
-требующую решения человека, **озвучь в чате и одновременно запиши в ASK-HUMAN**.
-Не откладывай запись до конца задачи. Если ответ пришёл сразу, сохрани и вопрос, и ответ.
-При запрете записи или простой консультации без поручения ограничься чатом. Если запись
-не удалась, сообщи об этом и покажи текст пункта. Не записывай секреты, коды доступа,
-личные данные или необработанные логи. Для доступа укажи только действие и безопасную проверку.
+While working on an assignment, **say in the chat and at the same time record in ASK-HUMAN** every question,
+every request for a manual action and every recommendation that needs the human's decision.
+Do not put the record off until the end of the task. If the answer came at once, keep both the question and the answer.
+When writing is forbidden, or in a plain consultation without an assignment, keep to the chat. If the record
+failed, say so and show the text of the item. Do not record secrets, access codes,
+personal data or raw logs. For access, state only the action and a safe check.
 
-**Одна постановка — один журнал.** Перед работой найди его по ссылке `related`, номеру,
-теме и фазе. Разные задачи могут иметь одинаковый номер. Веди `NNNN-ASK-HUMAN-scope-topic.md`
-рядом с исходным TASK, TASKS, исполняемым RFC или BRD. Используй его номер, область и тему.
-При наличии задачи используй её даже при другом номере BRD. При работе из чата без номера
-заведи самостоятельный журнал по правилам серии, только когда возник запрос к человеку.
-Один ведущий записывает пункты всех исполнителей. Субагент передаёт ему вопрос с контекстом.
-Перед добавлением перечитай файл. Уточнения и повторы дописывай в историю того же пункта.
+**One brief — one journal.** Before the work, find it by the `related` link, the number,
+the topic and the phase. Different tasks may have the same number. Keep `NNNN-ASK-HUMAN-scope-topic.md`
+next to the source TASK, TASKS, the RFC being executed or the BRD. Use its number, scope and topic.
+If there is a task, use it even when the BRD number differs. When working from the chat without a number,
+start a standalone journal under the rules of the series, and only when a request to the human has arisen.
+One lead agent records the items of all executors. A subagent passes it the question with the context.
+Reread the file before adding. Append clarifications and repeats to the history of the same item.
 
-**Один пункт — один заголовок** вида `## H-01 [open] Подтвердить адрес отправителя`.
-Следующий пункт получает H-02 и далее. Сохраняй ID, меняй статус в заголовке. Под ним укажи:
+**One item — one heading** of the form `## H-01 [open] Confirm the sender address`.
+The next item gets H-02 and so on. Keep the ID, change the status in the heading. Under it, state:
 
-- что обнаружили, почему нужен человек, ссылки на исходник, ADR, OPS или проверку;
-- сам вопрос или конкретные шаги, варианты, рекомендацию и условие готовности;
-- что зависит от ответа, что блокируется, можно ли выпускать, срок или условие возврата;
-- что без этого произойдёт на продакшене, для кого, симптомы, где и как проверить связь
-  с пропущенным шагом. Отделяй прогноз от наблюдения. Если влияния нет или оно неизвестно, скажи это;
-- в `### История` добавляй с датой исходный запрос, каждый ответ, изменение решения, действие
-  и результат проверки. Сохраняй прежние записи. Согласованные решения отрази и в исходных документах.
+- what was found, why the human is needed, links to the source document, ADR, OPS or a check;
+- the question itself or the specific steps, the options, a recommendation and the condition of readiness;
+- what depends on the answer, what is blocked, whether a release is possible, the deadline or the condition for coming back;
+- what will happen in production without it, for whom, the symptoms, where and how to check the link
+  to the skipped step. Separate a forecast from an observation. If there is no impact or it is unknown, say so;
+- in `### History`, add with a date the original request, every answer, a change of the decision, an action
+  and the result of a check. Keep the earlier entries. Reflect agreed decisions in the source documents too.
 
-`open` — ждём ответа, выполнения или подтверждения. `deferred` — отложено, укажи до какого
-события или даты. Оба статуса остаются в списке. `answered` закрывает вопрос, когда достаточно
-ответа. `done` означает выполненное действие с подтверждением, укажи источник и что проверено.
-Если человек только пообещал выполнить шаг, оставь его открытым. `declined` — явный отказ
-с причиной и последствиями. `cancelled` — необходимость отпала, запиши почему.
-Молчание, завершение TASK и выкладка ничего не закрывают. При возврате проблемы вновь открой
-пункт с датой и причиной. Перед передачей работы и выпуском покажи незакрытое со ссылками.
+`open` — waiting for an answer, execution or confirmation. `deferred` — put off; state until which
+event or date. Both statuses stay in the list. `answered` closes a question when an answer
+is enough. `done` means an action carried out with a confirmation; state the source and what was checked.
+If the human only promised to do the step, leave it open. `declined` — an explicit refusal
+with the reason and the consequences. `cancelled` — the need has gone; record why.
+Silence, the completion of a TASK and a deployment close nothing. If the problem comes back, reopen
+the item with the date and the reason. Before handing the work over and before a release, show what is not closed, with links.
 
-**Проверка забытых действий.** По просьбе «что я забыл сделать?» без записи проверь все
-ASK-HUMAN проекта, включая предыдущие фазы и закрытые задачи. `{{mak.cli}} decisions pending`
-читает настроенный каталог и вложенные папки. Отдельно найди журналы в остальных сериях
-и подпроектах. Если CLI старой версии, прочитай Markdown напрямую. Сверь пункты с историей:
-выведи блокеры выпуска и риски для продакшена первыми, затем прочие открытые, просроченные,
-отложенные и неясные пункты. Дай ссылку с ID, дату, ожидаемое действие, последствия и проверку.
-Отметь непроверенные каталоги. При диагностике инцидента проверь также отказы и закрытые пункты
-по симптому и дате. Не считай отсутствие ответа доказательством причины сбоя.
+**Check of forgotten actions.** On the request "what did I forget to do?", check without writing all
+ASK-HUMAN journals of the project, including earlier phases and closed tasks. `{{mak.cli}} decisions pending`
+reads the configured directory and its subfolders. Separately find the journals in the other series
+and subprojects. If the CLI is an old version, read the Markdown directly. Verify the items against the history:
+list release blockers and production risks first, then the other open, overdue,
+deferred and unclear items. Give a link with the ID, the date, the expected action, the consequences and the check.
+Flag the directories that were not checked. When diagnosing an incident, also check the refusals and the closed items
+by symptom and date. Do not treat the absence of an answer as proof of the cause of a failure.
 
 ## TESTS
 
-TESTS — обновляемый план покрытия фичи. При проектировании, изменении поведения или разборе
-бага найди по теме действующий TESTS и дополни его. Если его нет, создай при планировании
-покрытия или исправлении бага. Один файл может защищать поведение из нескольких задач.
-Свяжи его ссылками с требованиями, задачами или описанием ошибки, если они есть.
+TESTS is the updatable coverage plan of a feature. When designing, changing behaviour or analysing
+a bug, find the TESTS in force on the topic and extend it. If there is none, create it when planning
+coverage or fixing a bug. One file may protect behaviour from several tasks.
+Link it to the requirements, the tasks or the description of the error, if they exist.
 
-**Для фичи** свяжи каждый критерий приёмки с наблюдаемым результатом. Проверь основной путь,
-границы, ошибки, повтор и отмену действия. Сначала найди существующие тесты. Для каждого
-сценария укажи исходное состояние, данные, действие, ожидание, уровень, путь и имя автотеста.
-Вместе с реализацией добавь недостающие автотесты в штатный набор проекта и запускай их
-автоматически при изменениях в CI, где он настроен.
+**For a feature**, link every acceptance criterion to an observable result. Check the main path,
+the boundaries, the errors, the repeat and the cancellation of an action. First find the existing tests. For every
+scenario, state the initial state, the data, the action, the expectation, the level, the path and the name of the automated test.
+Together with the implementation, add the missing automated tests to the project's standard suite and run them
+automatically on changes in CI, where it is set up.
 
-**Для каждого исправления бага** добавь или усили регрессионный автотест. Сначала воспроизведи
-дефект и убедись, что тест падает именно из-за него. После исправления запусти тот же тест
-и связанные проверки. Запиши оба результата. Если баг вернулся, выясни, какой сценарий
-пропущен или почему прежняя проверка его не поймала, включая пропуск запуска в CI.
-Если воспроизведение или автоматизация недоступны, укажи причину и шаги ручной проверки.
-Отдельно отметь, какой прогон не выполнен.
+**For every bug fix**, add or strengthen an automated regression test. First reproduce
+the defect and make sure the test fails precisely because of it. After the fix, run the same test
+and the related checks. Record both results. If the bug came back, find out which scenario
+was missed or why the earlier check did not catch it, including a skipped run in CI.
+If reproduction or automation is unavailable, state the reason and the steps of a manual check.
+Note separately which run was not done.
 
-**Уровень и повторяемость.** Правила проверяй модульными тестами, взаимодействие компонентов —
-интеграционными, жесты и критические пользовательские пути — через UI в целевой среде.
-Изолируй данные, контролируй время и внешние ответы, жди наблюдаемого состояния вместо
-фиксированных пауз. Повтори запуск из чистого состояния, исключи зависимость от порядка тестов.
-Укажи команду и место автоматического запуска.
+**Level and repeatability.** Check rules with unit tests, the interaction of components with
+integration tests, gestures and critical user paths through the UI in the target environment.
+Isolate the data, control time and external responses, wait for an observable state instead of
+fixed pauses. Repeat the run from a clean state, rule out dependence on the order of tests.
+State the command and the place of the automatic run.
 
-Пример для карусели из трёх карточек. На сенсорном экране открой вторую карточку, проведи
-пальцем влево и проверь, что видна третья и индикатор сменился ровно на один шаг.
-Проверь обратный свайп и вертикальную прокрутку. Вызов обработчика напрямую пропустит
-ошибку, при которой другой элемент перехватывает касание.
+An example for a carousel of three cards. On a touch screen, open the second card, swipe
+left and check that the third one is visible and the indicator changed by exactly one step.
+Check the reverse swipe and vertical scrolling. Calling the handler directly will miss
+the error in which another element intercepts the touch.
 
-Статус сценария — `planned` до автоматизации, `partial` при неполной проверке, `covered`
-после успешного воспроизводимого прогона автотеста из штатного набора.
-Статус файла — `planned` для плана, `partial` при наличии пробелов, `covered` только когда
-покрыты все актуальные сценарии. При добавлении сценария или регрессии пересмотри статус.
-Ручная проверка не даёт `covered`.
+The status of a scenario is `planned` before automation, `partial` when the check is incomplete, `covered`
+after a successful reproducible run of an automated test from the standard suite.
+The status of the file is `planned` for a plan, `partial` when there are gaps, `covered` only when
+all current scenarios are covered. When adding a scenario or a regression, review the status.
+A manual check does not give `covered`.
 
-**Устаревшее поведение — `deprecated`.** Если требование отменено или заменено, сохрани
-строку сценария со статусом `deprecated`, укажи причину и ссылку на замену, если она есть.
-При оценке покрытия учитывай только актуальные сценарии. Если устарел весь план, поставь
-`status: deprecated` в YAML, сохрани файл и его номер. Для нового поведения создай или
-дополни действующий TESTS. После обновления индекса устаревшие планы видны отдельно.
+**Outdated behaviour — `deprecated`.** If a requirement is cancelled or replaced, keep
+the scenario row with the status `deprecated`, state the reason and a link to the replacement, if there is one.
+When assessing coverage, count only the current scenarios. If the whole plan is outdated, set
+`status: deprecated` in the YAML, keep the file and its number. For the new behaviour, create or
+extend the TESTS in force. After the index is updated, outdated plans are shown separately.
 
-Если карусель переписали, а свайп по-прежнему должен работать, обнови автотест.
-Если по новым требованиям свайп заменили кнопками, пометь сценарий свайпа `deprecated`
-и добавь проверки кнопок. Падение теста само по себе не повод списывать сценарий.
-Индекс читает статус файла из YAML. Изменение статуса не запускает и не отключает автотесты.
+If the carousel was rewritten and the swipe still has to work, update the automated test.
+If under the new requirements the swipe was replaced with buttons, mark the swipe scenario `deprecated`
+and add checks of the buttons. A failing test alone is no reason to write a scenario off.
+The index reads the file status from the YAML. Changing the status does not start or disable automated tests.
 
-## Процесс RFC, ADR и OPS
+## The RFC, ADR and OPS process
 
-- RFC (Request for Comments) нужен для обсуждения. Статусы — `draft`, `approved`,
-  `implemented`, `rejected`. После реализации согласованного RFC ставь `implemented`,
-  даже если отдельный ADR не понадобился.
-- ADR (Architecture Decision Record) проходит от предложения `proposed` к принятому
-  решению `accepted`. Заменённое решение получает `superseded`, утратившее силу — `deprecated`.
-  Ход внедрения отражает отдельное поле `implementation` со значениями `pending`, `in_progress`, `done`.
-- OPS содержит опыт внедрения, проверки и ловушки. Дополняй его по ходу работы.
-  Укажи источник в `related`, а связанный ADR в `related_adr`, если он есть.
-  Опыт можно записать и до появления ADR.
+- An RFC (Request for Comments) is for discussion. The statuses are `draft`, `approved`,
+  `implemented`, `rejected`. After an approved RFC is implemented, set `implemented`,
+  even if a separate ADR was not needed.
+- An ADR (Architecture Decision Record) goes from a proposal, `proposed`, to an accepted
+  decision, `accepted`. A replaced decision gets `superseded`, one no longer in force — `deprecated`.
+  The progress of implementation is shown by a separate field, `implementation`, with the values `pending`, `in_progress`, `done`.
+- OPS holds implementation experience, checks and pitfalls. Extend it as the work goes on.
+  State the source in `related`, and the related ADR in `related_adr`, if there is one.
+  Experience can be recorded before an ADR appears too.
 
-Перед созданием ADR задай вопрос «Что через полгода после закрытия задачи разработчик
-должен помнить об устройстве системы и почему?». Если достаточно существующих решений,
-сошлись на них. Сам факт выполнения задачи не требует нового ADR.
+Before creating an ADR, ask the question "What must a developer remember about how the system is built
+six months after the task is closed, and why?". If the existing decisions are enough,
+refer to them. The mere fact that a task was done does not require a new ADR.
 
-Проверь, есть ли в `{{mak.decisions}}` действующие стратегии (`status: active`).
-Если их нет, оформляй ADR как обычно. Если есть, прочитай их и сверь решение с целями
-и приоритетами по затронутым темам. В «Контексте» ADR объясни, как решение поддерживает
-эти цели. При противоречии явно опиши его и вынеси на обсуждение до принятия ADR.
+Check whether `{{mak.decisions}}` has strategies in force (`status: active`).
+If there are none, write the ADR as usual. If there are, read them and verify the decision against the goals
+and priorities on the affected themes. In the "Context" of the ADR, explain how the decision supports
+these goals. If there is a contradiction, describe it explicitly and bring it up for discussion before the ADR is accepted.
 
-Только принятый и действующий ADR задаёт архитектурные ограничения. При смене решения
-создай новый ADR со ссылкой `supersedes`. После его принятия у старого обнови статус
-и ссылку на замену. В принятом ADR можно исправлять опечатки, ссылки и метаданные
-внедрения. Уточнения, сохраняющие смысл решения, добавляй с датой и ссылкой на задачу.
-Проверяемые ограничения свяжи со сценариями TESTS и автотестами.
-Исторический статус ADR `done` читается как `accepted`
-с внедрением `done`. Переписывать такие документы ради формата не нужно.
+Only an accepted ADR in force sets architectural constraints. When a decision changes,
+create a new ADR with a `supersedes` link. After it is accepted, update the status of the old one
+and its link to the replacement. In an accepted ADR, typos, links and implementation
+metadata may be corrected. Add clarifications that keep the meaning of the decision with a date and a link to the task.
+Link verifiable constraints to TESTS scenarios and automated tests.
+The historical ADR status `done` reads as `accepted`
+with the implementation `done`. Such documents need not be rewritten for the sake of the format.
 
-## Создание и индекс
+## Creation and the index
 
-Для `NNNN-{BRD,TASK,ASK-HUMAN,TESTS,RFC,ADR,OPS}-scope-topic.md` выполни
-`{{mak.cli}} decisions create TYPE <scope> <topic>`. Допустимые значения `scope` — {{mak.scopes}}.
-Для `topic` используй строчные латинские буквы и цифры, разделяй слова дефисами.
-Для самостоятельного документа команда берёт следующий номер общей серии нумерованных документов.
+For `NNNN-{BRD,TASK,ASK-HUMAN,TESTS,RFC,ADR,OPS}-scope-topic.md`, run
+`{{mak.cli}} decisions create TYPE <scope> <topic>`. The allowed values of `scope` are {{mak.scopes}}.
+For `topic`, use lowercase Latin letters and digits, separate words with hyphens.
+For a standalone document, the command takes the next number of the shared series of numbered documents.
 
-**Документы по задаче или RFC.** Для проектирования используй `adr-agent`, для реализации
-и проверок — `dev-agent`. У новых ADR и OPS сохрани номер первичного TASK или RFC.
-Если есть действующий TESTS по теме, дополни его с прежним номером. Новый TESTS привяжи
-к тому же источнику. Для всех трёх типов добавь `--from` и точное имя файла из этого каталога без пути.
-Поддерживаются `NNNN-TASK-…md`, `NNNN-RFC-…md`, а также `TASK-NNNN.md`,
-`TASKS-NNNN.md` и `RFC-NNNN.md` с необязательным суффиксом темы через дефис.
+**Documents on a task or an RFC.** For design use `adr-agent`, for implementation
+and checks — `dev-agent`. For new ADR and OPS documents, keep the number of the primary TASK or RFC.
+If there is a TESTS in force on the topic, extend it under its earlier number. Link a new TESTS
+to the same source. For all three types, add `--from` and the exact file name from this directory, without a path.
+`NNNN-TASK-…md` and `NNNN-RFC-…md` are supported, as well as `TASK-NNNN.md`,
+`TASKS-NNNN.md` and `RFC-NNNN.md` with an optional hyphenated topic suffix.
 
-Например, для `0042-TASK-web-refunds.md` команда
+For example, for `0042-TASK-web-refunds.md` the command
 `{{mak.cli}} decisions create ADR web refunds --from 0042-TASK-web-refunds.md`
-создаёт `0042-ADR-web-refunds.md` даже при наличии документов с большими номерами.
-Перед записью проверь тему, существующие решения и правила индексации проекта.
+creates `0042-ADR-web-refunds.md` even when documents with larger numbers exist.
+Before writing, check the topic, the existing decisions and the project's indexing rules.
 
-- Для журнала по постановке выполни
+- For a journal on a brief, run
   `{{mak.cli}} decisions create ASK-HUMAN web refunds --from 0042-TASK-web-refunds.md`.
-  Подставь точное имя, область и тему. Для ASK-HUMAN допустим также источник BRD.
-  Если команда недоступна, создай отсутствующий файл вручную по формату выше с `related`
-  в YAML. Существующий журнал дополняй на месте. Число открытых пунктов в автоматическом
-  индексе вычисляется по заголовкам. При ручном индексе обновляй его по правилам проекта.
-- Для нового ADR по умолчанию ставится `proposed`. Если решение уже принято, добавь
-  `--status accepted`. Самостоятельное предложение агента остаётся предложением.
-- Для опыта по той же задаче выполни
+  Substitute the exact name, scope and topic. For ASK-HUMAN, a BRD source is allowed too.
+  If the command is unavailable, create the missing file by hand in the format above, with `related`
+  in the YAML. Extend an existing journal in place. The number of open items in the automatic
+  index is computed from the headings. With a manual index, update it under the project's rules.
+- A new ADR gets `proposed` by default. If the decision is already accepted, add
+  `--status accepted`. An agent's own proposal stays a proposal.
+- For experience on the same task, run
   `{{mak.cli}} decisions create OPS web refunds --from 0042-TASK-web-refunds.md`.
-  Команда запишет источник в `related`. Для ADR с теми же номером, областью и темой
-  добавит `related_adr`. Проверь связь и дополни её вручную, если ADR появился позже
-  или его тема отличается.
-- Если исходник — сам ADR, используй `{{mak.cli}} decisions create OPS <scope> <topic> --adr 0001`
-  с его номером, областью и темой. Выбери один параметр привязки, `--adr` или `--from`.
+  The command will write the source into `related`. For an ADR with the same number, scope and topic
+  it will add `related_adr`. Check the relation and complete it by hand if the ADR appeared later
+  or its topic differs.
+- If the source is the ADR itself, use `{{mak.cli}} decisions create OPS <scope> <topic> --adr 0001`
+  with its number, scope and topic. Choose one linking parameter, `--adr` or `--from`.
 
-Команды `create` и `index` перезаписывают автоматический индекс в настроенном каталоге.
-Если он ведётся вручную, следуй местным правилам создания файлов и обновления реестра.
-Для автоматического индекса после заполнения или смены статуса выполни `{{mak.cli}} decisions index`.
-`ACTIVE.md` строится автоматически. В нём есть отдельные разделы для бизнес-требований,
-покрытия тестами, открытых и закрытых задач. `0000-plan.md` — необязательный план.
+The `create` and `index` commands overwrite the automatic index in the configured directory.
+If it is kept by hand, follow the local rules for creating files and updating the registry.
+For an automatic index, run `{{mak.cli}} decisions index` after filling in a document or changing a status.
+`ACTIVE.md` is built automatically. It has separate sections for business requirements,
+test coverage, open and closed tasks. `0000-plan.md` is an optional plan.
 
 ## STRATEGY
 
-STRATEGY необязательна. Проект может вести только ADR. Создавай файл стратегии только
-по явной просьбе пользователя описать стратегию. При инициализации проекта и при создании
-ADR не добавляй файл или пустой шаблон стратегии автоматически.
+STRATEGY is optional. A project may keep only ADRs. Create a strategy file only
+on the user's explicit request to describe a strategy. When initialising a project and when creating
+an ADR, do not add a strategy file or an empty template automatically.
 
-Каждая стратегия задаёт направление развития проекта по одной теме. Опиши, к чему проект стремится,
-почему выбран этот курс и какие приоритеты помогут выбирать между вариантами решений.
-Конкретные решения фиксируй в ADR. Одновременно могут действовать несколько стратегий по разным темам.
+Every strategy sets the direction of the project's development on one theme. Describe what the project is aiming for,
+why this course was chosen and which priorities will help choose between variants of decisions.
+Record specific decisions in ADRs. Several strategies on different themes may be in force at the same time.
 
-Создавай файлы в `{{mak.decisions}}` без номера, версии и `scope`. Вместо `<theme>` укажи
-краткое название темы, например `product-growth`. Команда `decisions create` и индекс
-`ACTIVE.md` охватывают только нумерованные документы.
+Create the files in `{{mak.decisions}}` without a number, a version or a `scope`. In place of `<theme>`, give
+a short name of the theme, for example `product-growth`. The `decisions create` command and the
+`ACTIVE.md` index cover only numbered documents.
 
-Начинай каждый файл с YAML-шапки. Поле `created` хранит дату создания файла и сохраняется
-при смене статуса. Для новых ADR ориентиром служат только стратегии со статусом `active`.
+Start every file with a YAML header. The `created` field holds the date the file was created and is kept
+when the status changes. Only strategies with the status `active` serve as a guide for new ADRs.
 
-**Действующая стратегия** — `STRATEGY-<theme>.md`.
+**A strategy in force** — `STRATEGY-<theme>.md`.
 
 ```yaml
 ---
@@ -232,8 +232,8 @@ created: 2026-01-15
 ---
 ```
 
-**Архивная стратегия** — `STRATEGY.archive-<theme>.md`. В `deprecated_at` укажи дату,
-когда стратегия перестала действовать.
+**An archived strategy** — `STRATEGY.archive-<theme>.md`. In `deprecated_at`, give the date
+when the strategy stopped being in force.
 
 ```yaml
 ---
@@ -243,24 +243,24 @@ deprecated_at: 2026-01-15
 ---
 ```
 
-**Альтернативная стратегия** — `STRATEGY.alternative-<theme>.md`. В `activation` опиши
-проверяемое условие перехода на этот курс.
+**An alternative strategy** — `STRATEGY.alternative-<theme>.md`. In `activation`, describe
+a verifiable condition for switching to this course.
 
 ```yaml
 ---
 status: waiting
 created: 2026-02-01
-activation: "Доля корпоративных клиентов превышает 50% два квартала подряд."
+activation: "The share of corporate customers exceeds 50% for two quarters in a row."
 ---
 ```
 
-При смене курса действуй по порядку.
+When the course changes, act in order.
 
-1. Если переходишь на альтернативу, сначала убедись, что условие `activation` выполнено.
-2. Для каждой заменяемой стратегии переименуй файл в архивный, поставь `deprecated`
-   и заполни `deprecated_at`. Если имя занято, уточни тему по содержанию прежней стратегии,
-   сохранив существующий архив.
-3. Создай действующую стратегию или переименуй файл альтернативы в `STRATEGY-<theme>.md`
-   и смени `waiting` на `active`.
+1. If you are switching to an alternative, first make sure the `activation` condition is met.
+2. For every strategy being replaced, rename the file to the archived name, set `deprecated`
+   and fill in `deprecated_at`. If the name is taken, refine the theme from the content of the earlier strategy,
+   keeping the existing archive.
+3. Create a strategy in force, or rename the alternative's file to `STRATEGY-<theme>.md`
+   and change `waiting` to `active`.
 
-Смена стратегии сама по себе не отменяет принятые ADR.
+A change of strategy does not by itself cancel accepted ADRs.

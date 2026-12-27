@@ -1,6 +1,6 @@
-# Как устроен web
+# How web is organised
 
-Каталог `web/` — будущий клиент {{project.name}}.
+The `web/` directory is the future client of {{project.name}}.
 
-Сейчас здесь контекст и полки документов. Исходников нет. Экраны появятся после ADR, который выберет
-стек клиента и способ читать `engine/`.
+For now it holds context and document shelves. There are no sources. Screens will appear after an ADR that chooses
+the client stack and the way to read `engine/`.

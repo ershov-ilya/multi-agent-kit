@@ -1,0 +1,16 @@
+{
+  "name": "{{project.name}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "agents:sync": "multi-agent-kit sync",
+    "agents:check": "multi-agent-kit check --strict",
+    "agents:watch": "multi-agent-kit watch",
+    "agents:update": "multi-agent-kit sync --update",
+    "decisions": "multi-agent-kit decisions"
+  },
+  "devDependencies": {
+    "multi-agent-kit": "^{{kit.version}}",
+    "multi-agent-kit-ru": "^{{kit.version}}"
+  }
+}

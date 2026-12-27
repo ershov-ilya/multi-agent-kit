@@ -1,33 +1,35 @@
 ---
 name: team-conventions
 description: >-
-  Как работает {{vars.team_name}}: где задачи, как называть ветки и коммиты, что проверить перед
-  ревью и когда задача считается готовой. Use when агент берёт задачу из трекера, создаёт ветку,
-  готовит коммит или pull request, или спрашивает «как у нас принято».
+  How {{vars.team_name}} works: where the tasks are, how to name branches and commits, what to check
+  before review and when a task counts as done. Use when the agent takes a task from the tracker,
+  creates a branch, prepares a commit or a pull request, or asks "how do we do things here".
+metadata:
+  version: "1.0.0"
 ---
 
-# Как мы работаем
+# How we work
 
-Это пример командного скилла. Замените разделы своими правилами и удалите лишнее.
+This is an example of a team skill. Replace the sections with your own rules and delete what you do not need.
 
-## Задачи
+## Tasks
 
-- Источник задач — трекер: {{vars.tracker_url}}. Номер задачи — в названии ветки и в описании PR.
-- Неясная задача — один уточняющий вопрос автору, а не догадка.
+- The source of tasks is the tracker: {{vars.tracker_url}}. The task number goes in the branch name and in the PR description.
+- An unclear task — one clarifying question to the author, not a guess.
 
-## Ветки и коммиты
+## Branches and commits
 
-- Ветка: `<тип>/<номер>-<кратко>`, например `feat/123-login-by-code`.
-- Коммит: `<тип>: <что и зачем>`; типы — `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
+- Branch: `<type>/<number>-<short-name>`, for example `feat/123-login-by-code`.
+- Commit: `<type>: <what and why>`; the types are `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
-## Перед ревью
+## Before review
 
-1. Тесты и линтер проходят локально.
-2. В описании PR — что изменилось, как проверить, что не вошло.
-3. Изменение контракта или архитектуры — с ADR.
+1. Tests and the linter pass locally.
+2. The PR description says what changed, how to check it, what was left out.
+3. A change of a contract or of the architecture comes with an ADR.
 
-## Готово, когда
+## Done when
 
-- Код в main, проверки CI зелёные.
-- Документация и контракт обновлены в том же изменении.
-- Автор задачи подтвердил результат.
+- The code is in main, CI checks are green.
+- Documentation and the contract are updated in the same change.
+- The task's author has confirmed the result.

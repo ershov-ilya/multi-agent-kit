@@ -17,7 +17,7 @@ Thumbs.db
 *.pfx
 credentials.json
 
-# Локальные разрешения Claude Code не являются настройкой проекта.
+# Local Claude Code permissions are not a project setting.
 .claude/settings.local.json
 
 node_modules/

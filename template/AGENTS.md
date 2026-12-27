@@ -1,67 +1,67 @@
 # AGENTS.md — {{project.name}}
 
-Вход для агента. Монорепо с одним git-корнем и тремя корнями в IDE: оркестрация, клиент и движок.
-При расхождении с этим файлом приоритет у действующего ADR из `workspace/docs/decisions/`.
-Обзор для человека —
-`workspace/README.md`. Секреты и `.env` в git не класть. Коммит и выкладку делать только по явной
-просьбе.
+Entry point for the agent. A monorepo with one git root and three roots in the IDE: orchestration, client and engine.
+Where this file disagrees with an ADR in force from `workspace/docs/decisions/`, the ADR takes priority.
+Overview for a human —
+`workspace/README.md`. Do not put secrets or `.env` in git. Commit and deploy only on an explicit
+request.
 
-## С чего начать
+## Where to start
 
-1. Прочитай этот файл.
-2. Границы продукта — `workspace/docs/decisions/ACTIVE.md`, затем связанные BRD и принятые ADR. Смысл каркаса —
-   `workspace/docs/project/overview.md`, контекст продукта — `workspace/agent-kit/context/project.md`.
-3. Локальный контекст зоны — `web/AGENTS.md` или `engine/AGENTS.md`.
-4. Контракт наружу — `docs/expose/` того корня, который его отдаёт.
-5. Код правь только в зоне задачи.
+1. Read this file.
+2. Product boundaries — `workspace/docs/decisions/ACTIVE.md`, then the related BRDs and accepted ADRs. The idea of the scaffold —
+   `workspace/docs/project/overview.md`, the product context — `workspace/agent-kit/context/project.md`.
+3. Local context of a zone — `web/AGENTS.md` or `engine/AGENTS.md`.
+4. External contract — `docs/expose/` of the root that provides it.
+5. Edit code only in the zone of the task.
 
-## Субпроекты
+## Subprojects
 
-| Папка | Что это | Чего здесь нет |
-|-------|---------|----------------|
-| `workspace/` | Оркестрация, документы проекта, qa, devops | Кода клиента и движка |
-| `web/` | Клиент | Доменных правил и расчётов |
-| `engine/` | Доменная логика без UI | Экранов и HTTP-сервера, пока ADR не решит иначе |
+| Folder | What it is | What is not here |
+|--------|------------|------------------|
+| `workspace/` | Orchestration, project documents, qa, devops | Client and engine code |
+| `web/` | Client | Domain rules and calculations |
+| `engine/` | Domain logic without UI | Screens and an HTTP server, until an ADR decides otherwise |
 
-Клиент не повторяет правила движка. Движок не рисует экраны. Выкладка — зона `devops`.
-Новый субпроект — по `workspace/agent-kit/context/new-subproject.md`.
+The client does not repeat the engine's rules. The engine does not draw screens. Deployment is the `devops` zone.
+A new subproject — follow `workspace/agent-kit/context/new-subproject.md`.
 
-## Агенты
+## Agents
 
-Оркестратор не пишет код `web/` и `engine/`, если задачу можно отдать субагенту.
+The orchestrator does not write `web/` and `engine/` code if the task can be handed to a subagent.
 
-| Имя | Когда | Зона |
-|-----|-------|------|
-| `orchestrator` | всегда | декомпозиция, ADR, сводка |
-| `web-subagent` | экраны и клиент | `web/` |
-| `engine-subagent` | правила и расчёты | `engine/` |
-| `qa` | проверка поведения | `workspace/` |
-| `devops` | выкладка и хосты | прод |
-| `brd-agent` | требования из разговора, задачи и план проверок | `workspace/docs/decisions/` |
-| `design-agent` | прототипы интерфейса и ссылки на них в документах | папка макетов, `workspace/docs/decisions/` |
-| `adr-agent` | архитектурное решение по задаче или RFC и план регрессий | `workspace/docs/decisions/` |
-| `security-agent` | анализ внешних угроз в RFC и ADR до разработки | `workspace/docs/decisions/` |
-| `dev-agent` | реализация задачи или RFC, регрессионные тесты, уточнения ADR и OPS | код и тесты задачи, `workspace/docs/decisions/` |
-| `full-cycle-agent` | проводит запрос через постановку, дизайн, архитектуру и разработку | назначает исполнителей, `workspace/docs/decisions/` |
-| `decision-review` | проверка BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |
-| `search` | факты из сети | — |
+| Name | When | Zone |
+|------|------|------|
+| `orchestrator` | always | decomposition, ADR, summary |
+| `web-subagent` | screens and client | `web/` |
+| `engine-subagent` | rules and calculations | `engine/` |
+| `qa` | behaviour checks | `workspace/` |
+| `devops` | deployment and hosts | production |
+| `brd-agent` | requirements from a conversation, tasks and a test plan | `workspace/docs/decisions/` |
+| `design-agent` | interface prototypes and links to them in documents | mockups folder, `workspace/docs/decisions/` |
+| `adr-agent` | architectural decision for a task or RFC and a regression plan | `workspace/docs/decisions/` |
+| `security-agent` | analysis of external threats in an RFC and ADR before development | `workspace/docs/decisions/` |
+| `dev-agent` | implementation of a task or RFC, regression tests, refinements to ADR and OPS | code and tests of the task, `workspace/docs/decisions/` |
+| `full-cycle-agent` | takes a request through requirements, design, architecture and development | assigns executors, `workspace/docs/decisions/` |
+| `decision-review` | review of BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR and OPS | `workspace/docs/decisions/` |
+| `search` | facts from the web | — |
 
-Исходники агентов, правил, команд и скиллов проекта — в `workspace/agent-kit/`. Общие паки
-подключены в `multi-agent-kit.json`.
+The sources of the project's agents, rules, commands and skills are in `workspace/agent-kit/`. Shared packs
+are enabled in `multi-agent-kit.json`.
 
-## Документы
+## Documents
 
-| Папка | Роль |
-|-------|------|
-| `docs/decisions/` | BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS и стратегия по запросу |
-| `docs/expose/` | контракт наружу |
-| `docs/project/` | как устроено, без статуса решения |
+| Folder | Role |
+|--------|------|
+| `docs/decisions/` | BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS and strategy on request |
+| `docs/expose/` | external contract |
+| `docs/project/` | how things work, without a decision status |
 
-Решения продукта — только `workspace/docs/decisions/`. Локальные `web/docs/decisions/` и
-`engine/docs/decisions/` платформенный канон не дублируют. Обсудить и записать требования поможет `/brd`. Выбрать или оформить документ поможет `/adr`.
+Product decisions — only `workspace/docs/decisions/`. The local `web/docs/decisions/` and
+`engine/docs/decisions/` do not duplicate the platform canon. `/brd` helps to discuss and write down requirements. `/adr` helps to choose or draw up a document.
 
-## Границы
+## Boundaries
 
-- Один git-корень на `workspace/`, `web/` и `engine/`. Отдельный репозиторий на субпроект не заводить.
-- Стек клиента, связь корней и хост выкладки не выбраны, пока нет ADR.
-- Секреты, ключи и `.env` в git не писать.
+- One git root for `workspace/`, `web/` and `engine/`. Do not create a separate repository per subproject.
+- The client stack, the link between the roots and the deployment host are not chosen until there is an ADR.
+- Do not write secrets, keys or `.env` to git.

@@ -1,13 +1,13 @@
 ---
-description: При доработке интерфейса ориентироваться на прототип и актуальную дизайн-систему.
+description: When refining the interface, follow the prototype and the current design system.
 alwaysApply: false
 globs: "web/**"
 ---
 
-# Интерфейс
+# Interface
 
-При доработке интерфейса:
+When refining the interface:
 
-1. Искать готовый вид в прототипе `web/raw/prototype`, если он есть.
-2. Держать цвет, типографику и компоненты актуальной версии дизайн-системы `web/raw/design-system`,
-   если она подключена. Своих токенов в обход дизайн-системы не заводить.
+1. Look for a ready-made look in the prototype `web/raw/prototype`, if there is one.
+2. Keep to the colour, typography and components of the current version of the design system `web/raw/design-system`,
+   if it is connected. Do not introduce your own tokens that bypass the design system.

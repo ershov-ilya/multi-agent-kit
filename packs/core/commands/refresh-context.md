@@ -1,15 +1,15 @@
 ---
-description: Синхронизировать контекст проекта с тем, что уже известно
+description: Bring the project context in line with what is already known
 ---
 
 # /refresh-context
 
-Прочитай `{{mak.local}}/context/project.md`, глоссарий проекта, если он есть, и описание
-MCP-серверов в `{{mak.local}}/mcp/`.
+Read `{{mak.local}}/context/project.md`, the project glossary, if there is one, and the descriptions
+of MCP servers in `{{mak.local}}/mcp/`.
 
-Если пользователь добавил в чат факты об окружении, хостах, сервисах или MCP (Model Context
-Protocol — протокол контекста модели), предложи **конкретные правки** в эти файлы. Не придумывай
-секреты; если чего-то не хватает — попроси одну короткую формулировку. Значения доступов в файлы
-не пиши: только имена переменных окружения.
+If the user has added facts to the chat about the environment, hosts, services or MCP (Model Context
+Protocol), propose **specific edits** to these files. Do not invent
+secrets; if something is missing — ask for one short statement. Do not write credential values to
+the files: only names of environment variables.
 
-Кратко перечисли, что уже зафиксировано и что стоит добить в следующей сессии.
+List briefly what is already recorded and what is worth finishing in the next session.

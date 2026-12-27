@@ -1,7 +1,7 @@
 {
-  "description": "Как работает команда: трекер, ветки, ревью, критерии готовности. Замените примеры своими правилами.",
+  "description": "How the team works: tracker, branches, review, definition of done. Replace the examples with your own rules.",
   "vars": {
-    "team_name": "наша команда",
-    "tracker_url": "<ссылка на трекер>"
+    "team_name": "our team",
+    "tracker_url": "<link to the tracker>"
   }
 }

@@ -1,16 +1,16 @@
 ---
-description: Сделать саммари из файла или текущего контекста
+description: Write a summary of a file or of the current context
 ---
 
 # /summary
 
-Сделай саммари из указанного файла или из текущего обсуждения. Учитывай контекст проекта
-`{{mak.local}}/context/project.md` и глоссарий, если они есть.
+Write a summary of the given file or of the current discussion. Take into account the project context
+`{{mak.local}}/context/project.md` and the glossary, if they exist.
 
-- Причины и предпосылки (если были)
-- Развилки решений (если были)
-- Принятые решения, каждое с краткой детализацией
-- Следующие шаги (чеклист) и ответственные (если были)
+- Reasons and background (if any)
+- Decision forks (if any)
+- Decisions made, each with brief detail
+- Next steps (checklist) and owners (if any)
 
-Если источник — файл в репозитории, положи результат рядом или в место, которое указал
-пользователь. Не создавай лишние файлы без запроса.
+If the source is a file in the repository, put the result next to it or where the user
+said. Do not create extra files without a request.

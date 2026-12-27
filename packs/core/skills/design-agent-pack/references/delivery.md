@@ -1,31 +1,31 @@
-# Доставка и совместимость пака
+# Pack delivery and compatibility
 
-## Файловые скиллы и отдельно подключённый MCP
+## File-based skills and a separately connected MCP
 
-Используй этот вариант, когда целевые хосты уже загружают скиллы с диска или получают их из репозитория. Укажи способ установки скилла, способ подключения MCP-сервера, поддерживаемый транспорт и настройку доступа для каждого хоста. Хост обнаруживает скилл по его метаданным, а MCP-инструменты — через подключённый сервер. Проверяй оба пути независимо.
+Use this option when the target hosts already load skills from disk or get them from a repository. State how the skill is installed, how the MCP server is connected, the supported transport and the access setup for each host. The host discovers the skill by its metadata, and the MCP tools — through the connected server. Check both paths independently.
 
-## Пак в multi-agent-kit
+## A pack in multi-agent-kit
 
-Храни исходники в `packs/<pack>/` выбранного источника. Если подходящий пак уже есть, добавь артефакты туда. Для проектной конфигурации используй установленный в репозитории локальный слой, если изменения нужны только этому проекту.
+Keep the sources in `packs/<pack>/` of the chosen source. If a suitable pack already exists, add the artifacts there. For project configuration use the local layer set up in the repository, if the changes are needed only by this project.
 
 ```text
 packs/<pack>/
-  pack.json                        # необязательное описание и значения vars по умолчанию
+  pack.json                        # optional description and default vars values
   skills/<skill>/SKILL.md
-  skills/<skill>/references/       # материалы, которые читает скилл
-  mcp/<integration>.json           # объект с ключом mcpServers, если пак задаёт подключение
+  skills/<skill>/references/       # materials the skill reads
+  mcp/<integration>.json           # an object with the mcpServers key, if the pack defines a connection
 ```
 
-`mcp/<integration>.json` описывает подключение к уже существующему серверу. Реализацию сервера, если она нужна, собирай и распространяй средствами её проекта. Проверяй, какие настройки подключения генератор переносит в каждый целевой хост. Для параметров окружения используй механизм `vars` с нейтральными значениями по умолчанию для несекретных данных. Секреты передавай через настройки авторизации или окружение, которые действительно поддерживает целевой хост.
+`mcp/<integration>.json` describes a connection to an already existing server. Build and distribute the server implementation, if one is needed, with the means of its own project. Check which connection settings the generator carries over to each target host. For environment parameters use the `vars` mechanism with neutral defaults for non-secret data. Pass secrets through the authorization settings or the environment that the target host actually supports.
 
-Для проверки исходного пака запусти `lint` через CLI репозитория. Подключи исходник в тестовом проекте, выполни `sync` и `check`. Смотри сгенерированные пути и конфигурацию в проекте, а исправления вноси в исходный слой. Для текущего формата сверяйся с `docs/pack-format.md` в исходном репозитории multi-agent-kit.
+To check the source pack run `lint` through the repository's CLI. Connect the source in a test project, run `sync` and `check`. Look at the generated paths and configuration in the project, and make fixes in the source layer. For the current format consult `docs/pack-format.md` in the multi-agent-kit source repository.
 
 ## Skills over MCP
 
-Выбирай этот вариант, если скиллы требуется обнаруживать и загружать с сервера. Для каждого целевого хоста проверь версию, поддержку расширения `io.modelcontextprotocol/skills` и совместимую ревизию MCP. Наличие обычных MCP Tools или Resources само по себе не подтверждает поддержку скиллов. Для хоста без расширения предусмотренный файловый вариант можно тестировать с тем же сервером инструментов. [Матрица поддержки расширений MCP](https://modelcontextprotocol.io/extensions/client-matrix).
+Choose this option if skills have to be discovered and loaded from a server. For each target host check the version, support for the `io.modelcontextprotocol/skills` extension and a compatible MCP revision. The presence of ordinary MCP Tools or Resources does not by itself confirm skill support. For a host without the extension, the file-based option provided can be tested with the same tool server. [MCP extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix).
 
-При реализации сверяйся с действующей спецификацией расширения. Сервер объявляет расширение и поддержку Resources. Клиент обнаруживает скиллы через `skills/list`, получает сведения и перечень файлов отдельного скилла через `skills/get` и читает `SKILL.md` и нужные файлы через `resources/read`. Обычно файлы адресуются через `skill://`. Хост выбирает скилл по метаданным, загружает файлы по мере необходимости и применяет свои правила доверия и активации. Проверь, что инструкции загружаются с ожидаемого сервера и что чтение скилла само по себе не расширяет права. [Спецификация расширения Skills](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx), [SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension).
+When implementing, consult the current specification of the extension. The server declares the extension and support for Resources. The client discovers skills through `skills/list`, gets the details and the file list of a single skill through `skills/get`, and reads `SKILL.md` and the needed files through `resources/read`. Files are usually addressed through `skill://`. The host selects a skill by metadata, loads files as needed and applies its own trust and activation rules. Check that the instructions are loaded from the expected server and that reading a skill does not by itself extend permissions. [Skills extension specification](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx), [SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension).
 
-## Если пак будут устанавливать другие
+## If others will install the pack
 
-Зафиксируй в формате распространения поддерживаемые хосты и версии, версии скиллов и зависимых серверов, требуемые права и порядок обновления. Свяжи версию скилла с диапазоном версий контракта инструмента, если они выпускаются отдельно. Для реестра или маркетплейса дополнительно определи идентификатор и происхождение пака, правила выдачи доступа и способ отката. Схему манифеста определяет система доставки. Для собственного загрузчика её можно определить самостоятельно, в том числе в `pack.yaml`.
+Record in the distribution format the supported hosts and versions, the versions of the skills and of the servers they depend on, the required permissions and the update procedure. Tie the skill version to a range of tool contract versions if they are released separately. For a registry or a marketplace, additionally define the pack's identifier and provenance, the rules for granting access and the rollback method. The manifest schema is defined by the delivery system. For your own loader you can define it yourself, including in `pack.yaml`.

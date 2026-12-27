@@ -1,19 +1,19 @@
-# Пример пака для продуктовой аналитики
+# Example pack for product analytics
 
-Первый сценарий — «Покажи, где просела воронка регистрации за прошлую неделю, и предложи гипотезу». Результат содержит шаги и объёмы воронки, переход с наибольшим падением относительно сопоставимого периода, ограничения данных и гипотезу для проверки.
+The first scenario is "Show where the sign-up funnel dropped last week and propose a hypothesis". The result contains the funnel steps and volumes, the transition with the largest drop relative to a comparable period, the data limitations and a hypothesis to test.
 
-| Компонент | Что входит в сценарий |
+| Component | What it covers in the scenario |
 | --- | --- |
-| `skills/analyze-funnel/SKILL.md` | Определяет шаги и знаменатели, подбирает сопоставимый период, учитывает объём выборки и формирует отчёт. |
-| `skills/analyze-funnel/references/metrics.md` | Хранит определения событий, правила сегментации и примеры расчётов. |
-| MCP Tool `get_funnel` | Читает агрегаты. Принимает идентификатор воронки, период, часовой пояс и, если нужно, фильтр сегмента. Возвращает числа по шагам, применённые фильтры и признаки неполного периода. |
+| `skills/analyze-funnel/SKILL.md` | Defines the steps and denominators, picks a comparable period, takes the sample size into account and produces the report. |
+| `skills/analyze-funnel/references/metrics.md` | Holds event definitions, segmentation rules and calculation examples. |
+| MCP Tool `get_funnel` | Reads aggregates. Takes the funnel identifier, the period, the time zone and, if needed, a segment filter. Returns the numbers per step, the filters applied and flags of an incomplete period. |
 
-Имена и схема инструмента условные. При реализации проверь, что существующий сервер аналитики возвращает данные для сравнения. Например, если ответ не включает сравниваемый период, вызови инструмент повторно с теми же фильтрами и соответствующими датами.
+The tool's names and schema are illustrative. When implementing, check that the existing analytics server returns data for comparison. For example, if the response does not include the comparison period, call the tool again with the same filters and the corresponding dates.
 
-Если нужен отдельный сценарий записи в бэклог, добавь узкий инструмент `create_backlog_item`. Агент формирует черновик из отчёта и создаёт задачу после авторизации на запись в конкретный проект. Инструмент возвращает идентификатор и ссылку. Для повторов используй поддерживаемую трекером идемпотентность или сначала проверяй, создана ли задача.
+If a separate scenario of writing to the backlog is needed, add a narrow tool `create_backlog_item`. The agent builds a draft from the report and creates the task after authorization to write to the specific project. The tool returns an identifier and a link. For retries use the idempotency the tracker supports, or first check whether the task has been created.
 
-## Проверки на тестовых данных
+## Checks on test data
 
-- Скилл выбирается по запросу о воронке. Инструмент получает ожидаемый идентификатор воронки, периоды и фильтры. Отчёт показывает знаменатели конверсий и связывает гипотезу с наблюдением.
-- При неполном периоде или отсутствии базового периода отчёт отмечает ограничение и опускает вывод о динамике.
-- Запрос на анализ завершается отчётом. Если пользователь дополнительно заказал запись, а трекер недоступен или запретил её, агент возвращает черновик без идентификатора созданной задачи.
+- The skill is selected by a request about a funnel. The tool receives the expected funnel identifier, periods and filters. The report shows the conversion denominators and ties the hypothesis to an observation.
+- With an incomplete period or no baseline period the report notes the limitation and omits the conclusion about the trend.
+- A request for analysis ends with a report. If the user additionally asked for a write and the tracker is unavailable or refused it, the agent returns the draft without an identifier of a created task.

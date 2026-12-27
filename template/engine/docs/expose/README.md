@@ -1,5 +1,5 @@
-# Контракт engine
+# engine contract
 
-Внешнего контракта движка ещё нет.
+The engine has no external contract yet.
 
-Когда появится поверхность, которую читает `web/` или другой корень, её описание лежит здесь и ссылается на ADR в `workspace/docs/decisions/`. Контракт ADR не заменяет.
+When a surface appears that `web/` or another root reads, its description lives here and refers to an ADR in `workspace/docs/decisions/`. The contract does not replace the ADR.

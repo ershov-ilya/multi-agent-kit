@@ -1,36 +1,36 @@
 # {{project.name}}
 
-Монорепо с одним git-корнем, созданное `create-multi-agent-project`. В IDE три корня: оркестрация,
-клиент, движок.
+A monorepo with one git root, created by `create-multi-agent-project`. There are three roots in the IDE: orchestration,
+client, engine.
 
-Карта для агента — [`../AGENTS.md`](../AGENTS.md). Каталог решений —
+The map for the agent — [`../AGENTS.md`](../AGENTS.md). The decisions catalog —
 [`docs/decisions/ACTIVE.md`](docs/decisions/ACTIVE.md).
 
-## Как открыть
+## How to open
 
-В Cursor или VS Code: File → Open Workspace from File → `workspace/{{project.name}}.code-workspace`.
-Claude Code и Codex запускайте из корня репозитория.
+In Cursor or VS Code: File → Open Workspace from File → `workspace/{{project.name}}.code-workspace`.
+Start Claude Code and Codex from the repository root.
 
-## Агенты, скиллы и правила
+## Agents, skills and rules
 
-Собираются из `multi-agent-kit.json` в корне:
+They are built from `multi-agent-kit.json` in the root:
 
-- общие паки — из пакета `multi-agent-kit` (и приватных источников, если подключены);
-- своё для проекта — `workspace/agent-kit/` (agents, rules, commands, skills, context, mcp).
+- shared packs — from the `multi-agent-kit` package (and private sources, if connected);
+- the project's own items — `workspace/agent-kit/` (agents, rules, commands, skills, context, mcp).
 
 ```bash
-npm run agents:sync     # пересобрать .cursor/, .claude/, .codex/, .agents/
-npm run agents:check    # проверка для CI: всё ли собрано
-npm run agents:update   # подтянуть свежие git-источники
+npm run agents:sync     # rebuild .cursor/, .claude/, .codex/, .agents/
+npm run agents:check    # CI check: is everything built
+npm run agents:update   # pull fresh git sources
 ```
 
-Сгенерированные файлы вручную не правьте. Если правка уже сделана в них, перенесите её в исходник:
-`npx multi-agent-kit adopt <файл>`.
+Do not edit generated files by hand. If an edit was already made in them, move it to the source:
+`npx multi-agent-kit adopt <file>`.
 
-## Первые шаги
+## First steps
 
-1. Заполните `workspace/agent-kit/context/project.md`: продукт, пользователи, границы.
-2. Задайте `vars` в `multi-agent-kit.json`: стек, хост, домен, каталог выкладки, БД. Только имена
-   и адреса, без паролей.
-3. Зафиксируйте ADR про стек клиента и границу между `web/` и `engine/` и только после этого
-   пишите код.
+1. Fill in `workspace/agent-kit/context/project.md`: product, users, boundaries.
+2. Set `vars` in `multi-agent-kit.json`: stack, host, domain, deployment directory, database. Only names
+   and addresses, no passwords.
+3. Record an ADR about the client stack and the boundary between `web/` and `engine/` and only after that
+   write code.
