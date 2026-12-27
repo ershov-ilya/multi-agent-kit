@@ -159,8 +159,9 @@ npx -y multi-agent-kit-ru@2 add core         # процесс kit: /do, /summary
   ничего не пропадает молча.
 - В проекте без `package.json` замените `"cli": "npx -y multi-agent-kit@1"` на
   `"cli": "npx -y multi-agent-kit-ru@2"`.
-- С включённой локалью меняются только пометки `Source:` в сгенерированных файлах (`mak:` → `mak-ru:`)
-  и появляется `metadata.version` в скиллах; тексты остаются прежними.
+- С включённой локалью тексты остаются прежними. Меняются пометки `Source:` в сгенерированных
+  файлах (`mak:` → `mak-ru:`), в скиллах появляется `metadata.version`, а в правиле
+  `agent-kit-workflow` — абзац «Язык kit-а».
 
 ## Участие
 

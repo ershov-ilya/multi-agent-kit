@@ -14,4 +14,5 @@ Proposals (RFC) and decisions (ADR) about multi-agent-kit itself.
 | 0008 | [RFC: packs as Claude Code plugins](0008-RFC-engine-claude-code-plugins.md) | draft |
 | 0009 | [RFC: optional MCPgram connection](0009-RFC-engine-mcpgram-connect.md) | draft; the Codex header loss it found is fixed in 2.0.0 |
 | 0010 | [ADR: English by default, Russian as a locale preset](0010-ADR-engine-locales.md) | accepted; phase 1 implemented in 2.0.0, phase 2 (English `product`, `safety`, `growth`) pending |
+| 0010 | [ASK-HUMAN: questions after 2.0.0](0010-ASK-HUMAN-engine-locales.md) | 4 open |
 | 0010 | [ADR: English by default, Russian as a locale preset](0010-ADR-engine-locales.md) | accepted; implementation pending (the `locale` config key is reserved) |
