@@ -11,7 +11,7 @@ export const DEFAULT_TARGETS = ["cursor", "claude", "codex"];
 export const AUTO_SYNC = ["watch", "session", "commit"];
 const KNOWN_KEYS = new Set([
   "$schema", "name", "targets", "sources", "packs", "include", "exclude",
-  "local", "vars", "cli", "commitPrivate", "decisions", "autoAdopt", "subprojects", "autoSync",
+  "local", "vars", "cli", "commitPrivate", "decisions", "autoAdopt", "subprojects", "autoSync", "locale",
 ]);
 
 export async function loadConfig(root) {
@@ -47,6 +47,11 @@ export async function loadConfig(root) {
 
   const badTargets = config.targets.filter((target) => !TARGETS.includes(target));
   if (badTargets.length) throw new Error(`${CONFIG_FILE}: unknown targets ${badTargets.join(", ")}; allowed: ${TARGETS.join(", ")}`);
+  // ADR-0010: reserved. The key is accepted so that projects can declare their language now;
+  // the locale overlay itself is applied by a later change.
+  if (raw.locale !== undefined && !/^[a-z]{2}(-[A-Z]{2})?$/.test(String(raw.locale))) {
+    throw new Error(`${CONFIG_FILE}: "locale" must be a language code such as "ru"`);
+  }
   if (!Array.isArray(config.autoSync) || config.autoSync.some((level) => !AUTO_SYNC.includes(level))) {
     throw new Error(`${CONFIG_FILE}: "autoSync" must be an array of ${AUTO_SYNC.join(", ")}`);
   }

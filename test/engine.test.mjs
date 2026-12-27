@@ -2178,3 +2178,17 @@ test("the design pack ships a router skill and references to external skills, no
   assert.deepEqual(await readdir(path.join(packs, "design")), ["pack.json", "skills"]);
   assert.deepEqual(await readdir(path.join(packs, "design/skills")), ["design"]);
 });
+
+test("the reserved locale key is accepted as a language code (ADR-0010)", async () => {
+  const { base, project, config } = await fixture();
+  const run = runner(project);
+  try {
+    await writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify({ ...config, locale: "ru" }));
+    run(["sync"]);
+    run(["check"]);
+    await writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify({ ...config, locale: "Russian" }));
+    assert.match(run(["sync"], false), /multi-agent-kit\.json: "locale" must be a language code such as "ru"/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
