@@ -117,6 +117,86 @@ npx multi-agent-kit sync --update   # récupère aussi les kits d'équipe et pri
 Les projets créés à partir du modèle ont des scripts npm pour cela : `npm run agents:sync`,
 `agents:update`, `agents:check`.
 
+## Installer un seul skill
+
+Pour essayer un skill, pas besoin de tout le kit. L'une de ces deux commandes suffit dans n'importe
+quel dossier, y compris sans `package.json` :
+
+```bash
+npx -y multi-agent-kit@1 add seogeo                              # l'installateur du kit
+npx skills add ershov-ilya/multi-agent-kit --skill seogeo        # la CLI tierce skills (skills.sh)
+```
+
+| | `multi-agent-kit add` | `npx skills add` |
+|---|---|---|
+| Ce qui est apporté | des skills, mais aussi des agents, règles, commandes, serveurs MCP et packs entiers | des skills uniquement |
+| Ce qui reste dans le projet | `multi-agent-kit.json` avec `"packs": []` et ce que vous avez demandé : le projet devient un projet du kit, `add`, `list` et `sync --update` continuent de fonctionner | les fichiers du skill et le `skills-lock.json` de cette CLI |
+| Outils | ceux trouvés dans le projet (`.claude/`, `.cursor/`, `.codex/`, `AGENTS.md`, …), sinon Cursor, Claude Code et Codex ; pour choisir : `--targets claude,cursor` | ceux que cette CLI détecte ou que vous passez avec `-a` |
+| Mise à jour | `sync` après une mise à jour du paquet, `sync --update` pour les kits git | `npx skills update` |
+
+Sans configuration, `add` n'écrit que la configuration, le skill pour les outils choisis et les
+manifestes du kit : ni orchestrateur, ni règles, ni blocs dans `AGENTS.md`. Avec une configuration,
+`add` équivaut à `enable` et `remove` à `disable`. Les deux acceptent plusieurs noms et lancent un seul
+`sync`.
+
+Skills publics (les textes sont surtout en russe ; l'agent répond dans la langue de l'utilisateur) :
+
+| Pack | Skill | À quoi il sert |
+|------|-------|----------------|
+| `core` | `design-agent-pack` | concevoir, construire et relire des packs d'Agent Skills et de serveurs MCP |
+| `development` | `threat-review` | lire un RFC, ADR, TASK ou BRD avec les yeux d'un attaquant, avant le développement |
+| `growth` | `seogeo` | SEO et GEO : Google, Yandex, Bing et visibilité dans la recherche par IA |
+| `growth` | `internet-marketing` | marketing internet pour les produits numériques, sites et landing pages |
+| `growth` | `micro-markup` | Open Graph, Twitter Cards et Schema.org JSON-LD : audit et balisage |
+| `growth` | `social-media-and-personal-brand` | réseaux sociaux et marque personnelle pour un fondateur, expert, startup ou SaaS |
+| `product` | `jobs-to-be-done` | Jobs To Be Done pour les produits numériques, sites et landing pages |
+| `product` | `nudge` | économie comportementale, biais cognitifs et nudging dans les interfaces |
+| `product` | `octalysis` | le cadre de gamification Octalysis : 8 core drives et techniques de jeu |
+| `product` | `presentation` | préparer des présentations et des interventions de niveau TED |
+| `product` | `state-transitions` | ce que la personne voit entre le clic et le résultat |
+| `product` | `user-best-practices-and-habits` | comment les gens utilisent réellement les services numériques en 2025–2026 |
+| `safety` | `legal` | exigences juridiques pour les services numériques |
+| `safety` | `secure-by-design` | sécurité dans la conception et le développement de services numériques |
+| `thinking` | `exothinking` | un partenaire de réflexion pour les questions ouvertes, stratégiques et créatives |
+
+La plupart des skills sont autonomes. Deux d'entre eux renvoient à leurs voisins
+(`../legal/SKILL.md`) ; le lien fonctionne quand le voisin est installé aussi, alors installez-les
+ensemble :
+
+```bash
+# lancement d'un site : recherche, aperçus de liens, pages légales
+npx -y multi-agent-kit@1 add seogeo micro-markup legal
+npx skills add ershov-ilya/multi-agent-kit --skill seogeo micro-markup legal
+
+# internet-marketing avec tout ce qu'il référence
+npx -y multi-agent-kit@1 add internet-marketing seogeo micro-markup social-media-and-personal-brand \
+  jobs-to-be-done nudge octalysis user-best-practices-and-habits legal secure-by-design
+
+# social-media-and-personal-brand avec tout ce qu'il référence
+npx -y multi-agent-kit@1 add social-media-and-personal-brand internet-marketing seogeo micro-markup \
+  jobs-to-be-done nudge presentation legal
+```
+
+**De l'essai au kit.** Après `add`, le projet a déjà `multi-agent-kit.json` :
+
+```bash
+npx -y multi-agent-kit@1 list --long      # tout ce qui est encore disponible
+npx -y multi-agent-kit@1 add growth       # un pack entier
+npx -y multi-agent-kit@1 add core         # le processus du kit : /do, /summary, l'agent search
+```
+
+**Le skill est déjà installé avec `npx skills`.** Cette CLI garde sa copie dans
+`.agents/skills/<nom>/` et crée un lien `.claude/skills/<nom>` vers elle, ou copie le skill directement dans le dossier d'un outil. Le kit ne modifie pas les
+fichiers qu'il n'a pas générés et n'écrit jamais à travers un lien :
+
+- un skill que le kit ne gère pas reste tel quel ; `list` l'affiche comme ajouté à la main et
+  `check --strict` échoue tant que vous ne l'avez pas déplacé dans une couche avec
+  `npx multi-agent-kit adopt --new` (les fichiers sont copiés, le lien et la copie de l'autre CLI sont
+  supprimés, et tous les outils reçoivent le skill) ;
+- un skill du même nom qu'un skill que le kit doit générer arrête `sync` en indiquant le chemin qui
+  gêne. Supprimez l'autre copie (`npx skills remove <nom>`) pour prendre la version du kit, ou
+  gardez-la : `npx multi-agent-kit disable <nom>`, puis `adopt --new <nom>`.
+
 ## Exemples du quotidien
 
 ```bash
@@ -165,6 +245,7 @@ Supprimer depuis un kit partagé touche chaque projet qui l'utilise ; les source
 | vérifier en CI | `npx multi-agent-kit check` (`npm run agents:check`) |
 | reprendre des skills copiés à la main | `npx multi-agent-kit sync --take-over` |
 | voir ce qui est disponible | `npx multi-agent-kit list --long` |
+| installer un skill ou un pack en une commande | `npx -y multi-agent-kit@1 add <name>…` (crée une configuration minimale s'il n'y en a pas) |
 | activer ou désactiver un pack ou un skill | `npx multi-agent-kit enable <name>` / `disable <name>` |
 | conserver une modification faite dans un fichier généré | `npx multi-agent-kit adopt <file>` |
 | publier un skill créé à la main | `npx multi-agent-kit adopt --new [--to source:pack]` |
@@ -246,7 +327,8 @@ suivez [docs/private-and-team-kits.md](docs/private-and-team-kits.md).
 | `watch` | régénère à chaque changement du config, de la couche locale ou d'une source branchée par `path` |
 | `hooks install` / `hooks uninstall` | ajoute ou retire le bloc du kit dans `.git/hooks` (`pre-commit`, `post-merge`, `post-checkout`) |
 | `list [--long] [--enabled] [--json]` | catalogue de chaque source (publique, équipe, privée) : packs, éléments et leur état ici |
-| `enable <pack\|item>` / `disable <pack\|item>` | active ou désactive un pack ou un skill, un agent ou une règle, puis synchronise |
+| `add <pack\|item>… [--targets a,b]` / `remove <pack\|item>…` | installe des packs ou des éléments isolés en une commande : sans configuration, en crée une minimale (`"packs": []`, outils trouvés dans le projet) et synchronise ; avec une configuration, équivalent à `enable` / `disable` |
+| `enable <pack\|item>…` / `disable <pack\|item>…` | active ou désactive des packs ou des skills, agents ou règles isolés, puis synchronise une fois |
 | `adopt <file>…` | recopie vers la source les modifications manuelles de fichiers générés |
 | `adopt --new [--to local\|source:pack] [--from .claude]` | déplace dans une couche les skills, agents et règles ajoutés à la main et les génère pour chaque outil |
 | `delete <item> [--yes]` | retire un élément des sources accessibles en écriture, des fichiers produits et des copies faites à la main (aperçu sans `--yes`) |

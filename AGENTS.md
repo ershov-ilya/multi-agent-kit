@@ -101,7 +101,9 @@ Rules for agents running the CLI in a project:
 | Keep files fresh without thinking | `"autoSync": ["session", "commit"]`, or `watch` | session hooks and git hooks run `sync --quiet`; `watch` is a process the user starts |
 | First run in a project with hand-copied skills | `sync --take-over` | identical copies become managed, the rest are listed |
 | "What can I use?" | `list --long` (`--json` to parse) | `[x]` enabled packs; `on` / `ex` excluded / `ovr` replaced per item |
-| "Turn X on / off" | `enable X` / `disable X` | edits the config and syncs |
+| "Turn X on / off" | `enable X…` / `disable X…` | edits the config and syncs once; several names allowed |
+| "Just give me skill X", a project without a config | `add X…` (`npx -y multi-agent-kit@1 add seogeo`) | creates a minimal config (`"packs": []`, tools found in the project, `cli`) and syncs; nothing of `core` is installed. With a config `add` = `enable`, `remove` = `disable` |
+| A skill installed by `npx skills` is in the way | remove that copy, or `disable X` then `adopt --new X` | the kit never writes through a symbolic link or over a file it did not generate |
 | User edited a generated file | `adopt <file>` | then `sync`; writes only into sources connected by `path` |
 | A new skill/agent/rule was created in `.claude/`, `.cursor/` or `.agents/` | `adopt --new` | into the local layer; `--to source:pack` for a kit — ask first, it affects other projects |
 | "Remove X everywhere" | `delete X` | shows the plan; `--yes` only after the user agrees |
@@ -122,6 +124,9 @@ npx multi-agent-kit watch                         # regenerate on every change
 npx multi-agent-kit hooks install                 # git hooks: check before commit, sync after merge
 npx multi-agent-kit sync --take-over              # adopt hand-made copies equal to their source
 npx multi-agent-kit list --long                   # catalog with states
+npx -y multi-agent-kit@1 add seogeo               # one skill in any folder, no init needed
+npx multi-agent-kit add growth legal              # a pack and a skill, one sync
+npx multi-agent-kit remove legal                  # same as disable
 npx multi-agent-kit enable growth                 # a pack
 npx multi-agent-kit enable seogeo                 # one skill
 npx multi-agent-kit disable octalysis             # drop one skill
@@ -137,6 +142,7 @@ npx -y multi-agent-kit@1 <command>                # in a folder without package.
 | Situation | What to do |
 |-----------|------------|
 | New project | `npx create-multi-agent-project my-app`, then fill `workspace/agent-kit/context/project.md` and `vars` |
+| "I only want one skill" (any folder, with or without `package.json`) | `npx -y multi-agent-kit@1 add <skill>…`: writes a config with `"packs": []` and the skill for the tools found in the project (`--targets` to choose). Later `add <pack>` or `add core` grows it into a full kit project. `npx skills add ershov-ilya/multi-agent-kit --skill <skill>` also works but brings skills only and leaves no config |
 | Existing project, no agent files yet | `npm i -D multi-agent-kit && npx multi-agent-kit init && npx multi-agent-kit sync` |
 | Existing project with hand-copied skills | write the config, then `npx multi-agent-kit sync --take-over`: copies equal to the source are taken over, the rest are listed — for each, keep the project version with `adopt` or delete the file to take the source version |
 | Monorepo with several Cursor roots | a config per root with `"targets": ["cursor"]` and its own `local`; the repository root lists them in `subprojects` and targets `claude` / `codex`; do not open the root as an extra Cursor folder (see README, "Monorepos") |
@@ -165,7 +171,10 @@ own folder → generated files for each tool.
 | `src/catalog.mjs` | everything the sources offer and the state of each item (`list`) |
 | `src/discover.mjs` | items added by hand to platform folders, with no source and no marker |
 | `src/manage.mjs` | config edits: `enable`, `disable`, `adopt --new`, `delete` |
-| `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults |
+| `src/add.mjs` | `add`: minimal config for a project without one (target detection, `cli`), then `enable` |
+| `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults, `skills.sh.json` and variables in skills of a source that has it |
+| `src/skills-manifest.mjs`, `scripts/skills-manifest.mjs` | what `skills.sh.json` must contain; the script that writes it (`npm run skills:manifest`) |
+| `skills.sh.json` | generated list of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` (RFC-0006); not part of the npm package |
 | `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
 | `packs/` | public packs: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `product`, `growth`, `safety` |
@@ -183,7 +192,8 @@ node bin/multi-agent-kit.mjs <command>    # run the CLI from a checkout
 ```
 
 CLI: `sync [--check] [--update] [--take-over] [--quiet] [--from-hook]`, `check [--strict]`, `watch`,
-`hooks install|uninstall`, `list [--long] [--json]`, `enable`, `disable`,
+`hooks install|uninstall`, `list [--long] [--json]`, `add <name>… [--targets]`, `remove <name>…`,
+`enable <name>…`, `disable <name>…`,
 `adopt <file>…`, `adopt --new [--to]`, `delete <item> [--yes]`,
 `lint [dir] [--deny file]`, `decisions create|index|pending`, `init`, `create <dir>`, `new-kit <dir> [--public]`.
 
@@ -200,13 +210,20 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
 3. No personal data, client names, hostnames, IPs or secrets; environment-specific values become
    `{{vars.name}}` with a neutral default in `pack.json`.
 4. Do not copy third-party courses, talks or books; summarise in your own words and cite.
-5. `npm run lint && npm test`.
+5. Skills are also installed as plain files by `npx skills` (RFC-0006): no `{{vars.*}}` or `{{mak.*}}`
+   in skill files (lint warns), and a link to a sibling skill must read sensibly when the sibling is
+   absent.
+6. A new pack with skills, or the first skill in a pack: `npm run skills:manifest` regenerates
+   `skills.sh.json`; lint and a test fail while it is out of date.
+7. `npm run lint && npm test`.
 
 ### Change the engine
 
 - Keep zero runtime dependencies and Node.js 20+ compatibility.
 - Generation must stay deterministic: a second `sync` gives no diff, `check` passes.
 - Never relax the ownership check or the private/public collision rule without a test that shows why.
+- Never write or delete through a symbolic link: other installers link `.claude/skills/<name>` to their
+  own copy.
 - Add a test in `test/engine.test.mjs` for every behaviour change; tests drive the real CLI in temp dirs.
 
 ### Change the project template

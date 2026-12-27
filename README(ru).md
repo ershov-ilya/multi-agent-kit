@@ -119,6 +119,83 @@ npx multi-agent-kit sync --update   # заодно подтягивает ком
 У проектов из шаблона для этого есть npm-скрипты: `npm run agents:sync`,
 `agents:update`, `agents:check`.
 
+## Поставить один скилл
+
+Чтобы попробовать один скилл, весь kit не нужен. Достаточно одной из двух команд в любой папке,
+в том числе без `package.json`:
+
+```bash
+npx -y multi-agent-kit@1 add seogeo                              # свой установщик kit
+npx skills add ershov-ilya/multi-agent-kit --skill seogeo        # сторонний CLI skills (skills.sh)
+```
+
+| | `multi-agent-kit add` | `npx skills add` |
+|---|---|---|
+| Что привозит | скиллы, а также агентов, правила, команды, MCP-серверы и паки целиком | только скиллы |
+| Что остаётся в проекте | `multi-agent-kit.json` с `"packs": []` и тем, что вы запросили: проект становится проектом kit, дальше работают `add`, `list` и `sync --update` | файлы скилла и `skills-lock.json` этого CLI |
+| Инструменты | найденные в проекте (`.claude/`, `.cursor/`, `.codex/`, `AGENTS.md`, …), иначе Cursor, Claude Code и Codex; выбрать явно: `--targets claude,cursor` | те, что определит этот CLI или вы передадите через `-a` |
+| Обновление | `sync` после обновления пакета, `sync --update` для git-китов | `npx skills update` |
+
+Без конфига `add` пишет только конфиг, скилл для выбранных инструментов и манифесты kit: без
+оркестратора, правил и блоков в `AGENTS.md`. С конфигом `add` равна `enable`, а `remove` равна
+`disable`. Обе принимают несколько имён и выполняют один `sync`.
+
+Публичные скиллы (тексты в основном на русском; агент отвечает на языке пользователя):
+
+| Пак | Скилл | Для чего |
+|-----|-------|----------|
+| `core` | `design-agent-pack` | проектирование, сборка и ревью паков на базе Agent Skills и MCP |
+| `development` | `threat-review` | проход по RFC, ADR, TASK или BRD глазами атакующего до разработки |
+| `growth` | `seogeo` | SEO и GEO: Google, Яндекс, Bing и видимость в AI-поиске |
+| `growth` | `internet-marketing` | интернет-маркетинг для цифровых продуктов, сайтов и лендингов |
+| `growth` | `micro-markup` | Open Graph, Twitter Cards и Schema.org JSON-LD: аудит и разметка |
+| `growth` | `social-media-and-personal-brand` | соцсети и личный бренд для основателя, эксперта, стартапа и SaaS |
+| `product` | `jobs-to-be-done` | Jobs To Be Done для цифровых продуктов, сайтов и лендингов |
+| `product` | `nudge` | поведенческая экономика, когнитивные искажения и подталкивание в интерфейсах |
+| `product` | `octalysis` | фреймворк геймификации Octalysis: 8 Core Drives и игровые техники |
+| `product` | `presentation` | подготовка презентаций и выступлений уровня TED |
+| `product` | `state-transitions` | что видит человек между нажатием и результатом |
+| `product` | `user-best-practices-and-habits` | как люди на самом деле пользуются цифровыми сервисами в 2025–2026 годах |
+| `safety` | `legal` | правовые требования к цифровым сервисам |
+| `safety` | `secure-by-design` | безопасность при проектировании и разработке цифровых сервисов |
+| `thinking` | `exothinking` | партнёр по мышлению для открытых, стратегических и творческих вопросов |
+
+Большинство скиллов самодостаточны. Два ссылаются на соседей (`../legal/SKILL.md`); ссылка работает,
+когда сосед тоже установлен, поэтому ставьте их набором:
+
+```bash
+# запуск сайта: поиск, превью ссылок, юридические страницы
+npx -y multi-agent-kit@1 add seogeo micro-markup legal
+npx skills add ershov-ilya/multi-agent-kit --skill seogeo micro-markup legal
+
+# internet-marketing со всем, на что он ссылается
+npx -y multi-agent-kit@1 add internet-marketing seogeo micro-markup social-media-and-personal-brand \
+  jobs-to-be-done nudge octalysis user-best-practices-and-habits legal secure-by-design
+
+# social-media-and-personal-brand со всем, на что он ссылается
+npx -y multi-agent-kit@1 add social-media-and-personal-brand internet-marketing seogeo micro-markup \
+  jobs-to-be-done nudge presentation legal
+```
+
+**От пробы к kit.** После `add` в проекте уже есть `multi-agent-kit.json`:
+
+```bash
+npx -y multi-agent-kit@1 list --long      # что ещё доступно
+npx -y multi-agent-kit@1 add growth       # пак целиком
+npx -y multi-agent-kit@1 add core         # процесс kit: /do, /summary, агент search
+```
+
+**Скилл уже установлен через `npx skills`.** Этот CLI хранит свою копию в `.agents/skills/<имя>/` и
+делает ссылку `.claude/skills/<имя>` на неё либо копирует скилл прямо в папку одного инструмента. Kit не меняет файлы, которые создал не он, и не пишет
+сквозь ссылку:
+
+- скилл, которым kit не управляет, остаётся как есть; `list` показывает его как добавленный вручную,
+  а `check --strict` падает, пока вы не заберёте его в слой командой `npx multi-agent-kit adopt --new`
+  (файлы копируются, ссылка и копия стороннего CLI удаляются, скилл получают все инструменты);
+- скилл с тем же именем, что kit должен сгенерировать, останавливает `sync` с указанием мешающего
+  пути. Удалите чужую копию (`npx skills remove <имя>`), чтобы взять версию kit, или оставьте её:
+  `npx multi-agent-kit disable <имя>`, затем `adopt --new <имя>`.
+
 ## Повседневные примеры
 
 ```bash
@@ -170,6 +247,7 @@ npx multi-agent-kit delete old-skill --yes  # удалить из записыв
 | перегенерировать автоматически | `"autoSync": ["session", "commit"]` в конфиге или `npx multi-agent-kit watch` |
 | забрать скиллы, скопированные вручную | `npx multi-agent-kit sync --take-over` |
 | увидеть, что доступно | `npx multi-agent-kit list --long` |
+| поставить скилл или пак одной командой | `npx -y multi-agent-kit@1 add <name>…` (создаёт минимальный конфиг, если его нет) |
 | включить или выключить пак или скилл | `npx multi-agent-kit enable <name>` / `disable <name>` |
 | сохранить правку сгенерированного файла | `npx multi-agent-kit adopt <file>` |
 | опубликовать скилл, созданный вручную | `npx multi-agent-kit adopt --new [--to source:pack]` |
@@ -320,7 +398,8 @@ MCP-описания в слое коммитятся, поэтому в них 
 | `watch` | перегенерирует при каждом изменении конфига, локального слоя или источника, подключённого через `path` |
 | `hooks install` / `hooks uninstall` | добавляет или убирает блок kit-а в `.git/hooks` (`pre-commit`, `post-merge`, `post-checkout`) |
 | `list [--long] [--enabled] [--json]` | каталог каждого источника (публичный, командный, приватный): паки, элементы и их состояние здесь |
-| `enable <pack\|item>` / `disable <pack\|item>` | включает или выключает пак или один скилл/агента/правило, затем синхронизирует |
+| `add <pack\|item>… [--targets a,b]` / `remove <pack\|item>…` | ставит паки или отдельные элементы одной командой: без конфига создаёт минимальный (`"packs": []`, инструменты по найденным в проекте папкам) и синхронизирует; с конфигом равны `enable` / `disable` |
+| `enable <pack\|item>…` / `disable <pack\|item>…` | включает или выключает паки или отдельные скиллы/агентов/правила, затем один раз синхронизирует |
 | `adopt <file>…` | копирует ручные правки сгенерированных файлов обратно в источник |
 | `adopt --new [--to local\|source:pack] [--from .claude]` | переносит скиллы/агентов/правила, добавленные вручную, в слой и генерирует их для каждого инструмента |
 | `delete <item> [--yes]` | удаляет элемент из записываемых источников, выходных файлов и ручных копий (без `--yes` — предпросмотр) |
