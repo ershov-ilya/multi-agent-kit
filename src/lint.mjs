@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { KINDS, layerItems, packMeta } from "./collect.mjs";
-import { exists, isDirectory, parseFrontmatter, subdirectories, toPosix } from "./util.mjs";
+import { SKILLS_MANIFEST, manifestProblems, sourceRootOf } from "./skills-manifest.mjs";
+import { exists, isDirectory, isMarkdown, parseFrontmatter, subdirectories, toPosix } from "./util.mjs";
 
 const SECRET_PATTERNS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
@@ -38,6 +39,16 @@ export async function lint(directory, { deny = [] } = {}) {
   const report = (level, file, message) => problems.push({ level, file: toPosix(path.relative(process.cwd(), file)), message });
   const denied = denyMatchers(deny);
   const allLayers = await layers(directory);
+  // A source with skills.sh.json offers its skills to "npx skills", which copies the files as they are:
+  // the manifest must be current and skills may not rely on variables (RFC-0006, part B).
+  const sourceRoot = sourceRootOf(directory, await isDirectory(path.join(directory, "packs")));
+  const manifestFile = sourceRoot && path.join(sourceRoot, SKILLS_MANIFEST);
+  const standalone = Boolean(manifestFile) && await exists(manifestFile);
+  if (standalone) {
+    for (const problem of await manifestProblems(sourceRoot, await readFile(manifestFile, "utf8"))) {
+      report("error", manifestFile, `${problem}; regenerate it (in multi-agent-kit: npm run skills:manifest)`);
+    }
+  }
   // Skills from every pack end up side by side in skills/, so links to sibling skills resolve after sync.
   const skillNames = new Set();
   for (const layer of allLayers) for (const name of await subdirectories(path.join(layer.root, "skills"))) skillNames.add(name);
@@ -82,6 +93,11 @@ export async function lint(directory, { deny = [] } = {}) {
         });
         for (const match of content.matchAll(/\{\{\s*vars\.([A-Za-z0-9_-]+)\s*\}\}/g)) {
           if (!(match[1] in vars)) report("warning", file.absolute, `{{vars.${match[1]}}} has no default in ${layer.name}/pack.json`);
+        }
+        if (standalone && item.kind === "skills" && isMarkdown(file.relative)) {
+          for (const variable of new Set([...content.matchAll(/\{\{\s*(?:vars|mak)\.[A-Za-z0-9_-]+\s*\}\}/g)].map((match) => match[0]))) {
+            report("warning", file.absolute, `${variable}: the skill will not work when installed with "npx skills", which copies files without rendering variables; write the value out or move the text to a rule, agent or command`);
+          }
         }
         const prose = content.replace(/^```[\s\S]*?^```/gm, "").replace(/`[^`\n]*`/g, "");
         for (const match of prose.matchAll(/\]\(([^)\s]+)\)/g)) {

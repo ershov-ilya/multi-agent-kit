@@ -24,6 +24,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "lint": "node bin/multi-agent-kit.mjs lint packs",
+    "skills:manifest": "node scripts/skills-manifest.mjs",
     "version:major": "node scripts/bump.mjs major",
     "version:minor": "node scripts/bump.mjs minor",
     "version:patch": "node scripts/bump.mjs patch"
