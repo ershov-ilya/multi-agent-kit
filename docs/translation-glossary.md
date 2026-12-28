@@ -64,7 +64,7 @@ Terms fixed while translating the Russian originals to English (ADR-0010). Use t
 
 ## Glossary — pack `development` (ru → en)
 
-Kept unchanged: document type codes (BRD, TASK, TASKS, ASK-HUMAN, TESTS, RFC, ADR, OPS, STRATEGY),
+Kept unchanged: document type codes (BRD, TASK, TASKS, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS, STRATEGY),
 status values (`draft`, `approved`, `accepted`, `proposed`, `planned`, `partial`, `covered`, …),
 agent / skill / command names, paths, CLI commands, `{{mak.*}}` placeholders.
 
@@ -87,7 +87,10 @@ agent / skill / command names, paths, CLI commands, `{{mak.*}}` placeholders.
 | область (`scope`) / тема (`topic`) / тема стратегии (`theme`) | scope / topic / theme |
 | серия / фаза | series / phase |
 | реестр / индекс | registry / index |
-| журнал (ASK-HUMAN) / пункт | journal / item |
+| журнал (ASK-HUMAN, FEEDBACK) / пункт | journal / item |
+| обратная связь по реализации / раунд (проверки) | feedback on the implementation / round |
+| наблюдалось / ожидалось / следствие (в пункте FEEDBACK) | observed / expected / follow-up |
+| важность: блокер / важно / желательно / заметка | severity: blocker / important / desirable / note |
 | критерии приёмки | acceptance criteria |
 | границы (работы) | boundaries |
 | действующий (ADR, TESTS, стратегия, интерфейс) | in force |

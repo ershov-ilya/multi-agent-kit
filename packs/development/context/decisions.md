@@ -1,4 +1,4 @@
-# Project documents — STRATEGY, BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR and OPS
+# Project documents — STRATEGY, BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR and OPS
 
 The settings are kept in the `decisions` section of `multi-agent-kit.json`. The documents directory is `{{mak.decisions}}`.
 Do not write secrets into documents and do not carry over another project's infrastructure.
@@ -16,6 +16,7 @@ If the question is general, show this cheat sheet. Keeping every document type i
 | What result does the business expect? | BRD | For whom, why, shared scenarios, rules and acceptance criteria |
 | What to do and how to verify it? | TASK | One executable brief, its boundaries and checks |
 | What does the human still have to decide or do? | ASK-HUMAN | Questions from the chat, manual steps, consequences, answers and checks |
+| What did a check of the finished feature show, and what to do about it? | FEEDBACK | Observations by round, severity, a decision on every item and a link to the follow-up |
 | What must keep working after later changes? | TESTS | Scenarios, automated tests, how they are run and the gaps in coverage |
 | Which variant of the change to choose? | RFC | The proposal, alternatives, trade-offs and acceptance criteria |
 | What will constrain future development and why? | ADR | The architectural choice, the reasons and the consequences |
@@ -87,6 +88,56 @@ list release blockers and production risks first, then the other open, overdue,
 deferred and unclear items. Give a link with the ID, the date, the expected action, the consequences and the check.
 Flag the directories that were not checked. When diagnosing an incident, also check the refusals and the closed items
 by symptom and date. Do not treat the absence of an answer as proof of the cause of a failure.
+
+## FEEDBACK — feedback on the implementation
+
+FEEDBACK is a journal of observations about a feature that is already implemented: it was checked by hand,
+by an agent, on users or in production, and remarks were collected. Start it when there is more than one remark
+or when later briefs will have to refer to them. One remark fixed at once
+is enough to note in the source brief.
+
+**The number is the brief's, not a new one.** FEEDBACK does not take the next number of the series. It gets
+the number, the scope and the topic of **the implemented brief with the highest number** (a TASK, an executable RFC
+or a BRD) that describes the behaviour the feedback is about. If the behaviour was changed several times,
+that is the last of those briefs. If the feedback concerns several briefs, keep the journal
+at the last one and list the others in `related`. Do not rewrite the source brief after the fact.
+
+**One brief — one journal**, `NNNN-FEEDBACK-scope-topic.md`. Add a new round of checks
+to the same file: add a row to the "Rounds" table with the date, the source (manual check,
+tester agent, user, production) and the build or commit, then the new items.
+
+**One item — one heading** of the form `## F-01 [open] The "Pay" button stays disabled after an error`.
+The numbering F-01, F-02 and so on runs through the file; do not reuse numbers. Keep the ID, change
+the status in the heading. Under the heading, state:
+
+- the round in which the item was recorded;
+- what was observed: the steps, the environment, the data and the result. Separate an observation from a guess about the cause;
+- what was expected and where it is written: a requirement, an acceptance criterion or a TESTS scenario. If nowhere,
+  say so: then the item is a new requirement, not a defect;
+- the severity: blocker, important, desirable or note;
+- the decision: what is done about it and why;
+- the follow-up: a link to the TASK or RFC that takes the item, or a fix within the source brief;
+- in `### History` — with a date, the record, the decision, the link to the follow-up and the result of the re-check.
+
+`open` — recorded, no decision yet. `accepted` — taken into work; the item has a link to the follow-up.
+`done` — the follow-up is finished and a re-check confirmed it; state what was checked.
+`rejected` — will not be done; record the reason. `duplicate` — a repeat; name the item or the document.
+`open` and `accepted` stay in the list of what is not closed. The completion of the source brief, a deployment
+and silence close nothing. If the problem comes back, reopen the item with the date and the reason.
+
+**A follow-up on feedback** is an ordinary TASK with a new number. In its `related`, name the journal; in the text,
+the items it closes, for example `0042-FEEDBACK-web-refunds.md`, items F-02 and F-05.
+One brief may close several items. A small fix may be made within
+the source brief: record that under "Follow-up". Refer to an item as "FEEDBACK-0042 F-02"
+or with a link to the heading in the file.
+
+**How it differs from the neighbouring documents.** ASK-HUMAN holds questions and manual steps without which the work
+will not go on or will not be released. TESTS is the coverage plan: scenarios and automated tests for the criteria.
+Record a defect found by a check in FEEDBACK, and add the regression scenario for it to TESTS.
+OPS is the experience of implementation and the traps for the next developers. FEEDBACK is what was seen in the finished
+feature and what was decided to do about it.
+
+`{{mak.cli}} decisions pending` prints the unclosed FEEDBACK items together with the ASK-HUMAN items.
 
 ## TESTS
 
@@ -167,7 +218,7 @@ with the implementation `done`. Such documents need not be rewritten for the sak
 
 ## Creation and the index
 
-For `NNNN-{BRD,TASK,ASK-HUMAN,TESTS,RFC,ADR,OPS}-scope-topic.md`, run
+For `NNNN-{BRD,TASK,ASK-HUMAN,FEEDBACK,TESTS,RFC,ADR,OPS}-scope-topic.md`, run
 `{{mak.cli}} decisions create TYPE <scope> <topic>`. The allowed values of `scope` are {{mak.scopes}}.
 For `topic`, use lowercase Latin letters and digits, separate words with hyphens.
 For a standalone document, the command takes the next number of the shared series of numbered documents.
@@ -190,6 +241,11 @@ Before writing, check the topic, the existing decisions and the project's indexi
   If the command is unavailable, create the missing file by hand in the format above, with `related`
   in the YAML. Extend an existing journal in place. The number of open items in the automatic
   index is computed from the headings. With a manual index, update it under the project's rules.
+- For feedback on an implemented brief, run
+  `{{mak.cli}} decisions create FEEDBACK web refunds --from 0042-TASK-web-refunds.md`.
+  The scope and the topic must match the brief, and `--from` is required: without it the command
+  refuses, because FEEDBACK does not take a new number. The source is a TASK, an RFC or a BRD.
+  If a journal for this brief already exists, the command names it: add the round to it.
 - A new ADR gets `proposed` by default. If the decision is already accepted, add
   `--status accepted`. An agent's own proposal stays a proposal.
 - For experience on the same task, run

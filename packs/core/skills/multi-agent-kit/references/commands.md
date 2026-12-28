@@ -40,7 +40,7 @@ or `npx -y multi-agent-kit@2`). If the project's `package.json` has the scripts 
 
 | Situation | Command |
 |---|---|
-| A new document | `<cli> decisions create <ASK-HUMAN\|BRD\|TASK\|RFC\|ADR\|OPS\|TESTS> <scope> <topic>` |
+| A new document | `<cli> decisions create <ASK-HUMAN\|BRD\|FEEDBACK\|TASK\|RFC\|ADR\|OPS\|TESTS> <scope> <topic>` |
 | Rebuild the index | `<cli> decisions index` |
 | Open questions and manual steps | `<cli> decisions pending` |
 

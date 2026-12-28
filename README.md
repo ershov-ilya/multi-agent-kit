@@ -46,7 +46,7 @@ npx multi-agent-kit sync
 | Pack | Contents | Language |
 |------|----------|----------|
 | `core` | the kit workflow for agents, `/do`, `/refresh-context`, `/summary`, the `search` agent, skills `multi-agent-kit` (the guide and the weekly update check) and `design-agent-pack` | English |
-| `development` | the decisions process (BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS, optional STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, skill `threat-review` | English |
+| `development` | the decisions process (BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS, optional STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, skill `threat-review` | English |
 | `thinking` | `exothinking`: a thinking partner for open-ended, strategic and creative questions | English |
 | `design` | `design`, a router skill, plus two external skills fetched from their authors' repositories: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) and `emil-design-eng` ([Emil Kowalski](https://github.com/emilkowalski/skills)) | English |
 | `product` | `jobs-to-be-done`, `nudge`, `octalysis`, `presentation`, `state-transitions`, `user-best-practices-and-habits` | Russian locale only in 2.0 |
@@ -79,6 +79,7 @@ The project template and the `development` pack give a project three things.
 | TESTS | feature scenarios and bug regressions mapped to automated checks |
 | OPS | what was learned while rolling a change out |
 | ASK-HUMAN | questions and manual steps that wait for a person |
+| FEEDBACK | what a check of an implemented feature showed: items by round, each with a decision; keeps the number of the request it is about |
 
 A change usually goes like this:
 
@@ -104,7 +105,8 @@ npx multi-agent-kit decisions index
 
 `--from` keeps the number of the source document. New ADRs start as `proposed`; add
 `--status accepted` for a decision that already exists. `decisions pending` lists open ASK-HUMAN
-items and changes nothing. Details: the
+and FEEDBACK items and changes nothing. `decisions create FEEDBACK web refunds --from 0042-TASK-web-refunds.md`
+starts the journal of feedback on an implemented request: it keeps the request's number and name. Details: the
 [decision guide](packs/development/context/decisions.md).
 
 ## Install one skill
@@ -346,8 +348,8 @@ read-only sources (the npm package, git caches) get an `exclude` in this project
 | `adopt --new [--to local\|source:pack] [--from .claude]` | move skills, agents or rules added by hand into a layer and generate them for every tool |
 | `delete <item> [--yes]` | remove an item from writable sources, outputs and hand-made copies (preview without `--yes`) |
 | `lint [dir] [--deny file] [--strict-translations]` | validate packs: metadata, links, secrets, denied words, versions of translated skills |
-| `decisions pending` | list open and deferred ASK-HUMAN items without changing files |
-| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents |
+| `decisions pending` | list open and deferred ASK-HUMAN items and unclosed FEEDBACK items without changing files |
+| `decisions create TYPE scope topic` / `decisions index` | numbered BRD / TASK / ASK-HUMAN / FEEDBACK / TESTS / RFC / ADR / OPS documents; `FEEDBACK` needs `--from <request file>` and takes its number |
 | `init [--locale code]` | create `multi-agent-kit.json` (reuses a legacy `agent-kit/` folder) |
 | `create <dir> [--name] [--install] [--no-git] [--locale code]` | start a project from the template (what `create-multi-agent-project` calls) |
 | `new-kit <dir> [--id id] [--public] [--no-git] [--locale code]` | start a private or team source of packs |

@@ -14,7 +14,8 @@ and the conversation. The project's rules take precedence over this workflow.
 4. Collect the questions that really cannot be resolved without the human. Ask them together with a recommendation
    and continue what does not depend on the answer.
 
-Keep one ASK-HUMAN per brief. Collect the requests of all stages, ask them in the chat and record them at once
+If the brief or earlier briefs about the same behaviour have a FEEDBACK, pass its unclosed
+items to every stage and update their statuses at the end. Keep one ASK-HUMAN per brief. Collect the requests of all stages, ask them in the chat and record them at once
 under the Decisions rules. Pass the answer to the executor and add it to the history. Before
 moving on to the release, check the open items. In the summary, give the links and the consequences of skipping them.
 
@@ -25,7 +26,7 @@ A mandatory step if the project's rules or skills describe a knowledge bank. Bef
 1. Find out in the project which bank is the right one and how to check it. The name of the connection does not prove
    that the right bank is selected: verify its identifier or address.
 2. Read a known document from the bank and find past experience on the topic. Verify the findings against the project files.
-3. Check that the loader covers all the document types of the request: BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR and OPS.
+3. Check that the loader covers all the document types of the request: BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR and OPS.
    A missing type is a gap. Fix it if the loader belongs to the project, otherwise tell the human.
 
 If the bank is unavailable or someone else's bank is selected, do not write to it and do not switch to another one. Work from the files,

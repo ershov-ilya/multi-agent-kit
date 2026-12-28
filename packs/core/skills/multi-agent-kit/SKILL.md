@@ -16,7 +16,7 @@ may not be next to it, so the details are given as links to GitHub.
 development with several AI agents.
 
 - **Workflow.** An orchestrator takes the task and hands it to subagents by zone; decisions are
-  written down in documents (BRD, TASK, RFC, ADR, OPS, ASK-HUMAN), so the next agent does not start
+  written down in documents (BRD, TASK, RFC, ADR, OPS, ASK-HUMAN, FEEDBACK), so the next agent does not start
   from zero.
 - **Content.** Skills, subagents, rules, commands and MCP servers live in packs.
 - **One source, every tool.** The `sync` command builds the files for Claude Code, Cursor and Codex

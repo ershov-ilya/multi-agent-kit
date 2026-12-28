@@ -40,7 +40,7 @@
 
 | Ситуация | Команда |
 |---|---|
-| Новый документ | `<cli> decisions create <ASK-HUMAN\|BRD\|TASK\|RFC\|ADR\|OPS\|TESTS> <область> <тема>` |
+| Новый документ | `<cli> decisions create <ASK-HUMAN\|BRD\|FEEDBACK\|TASK\|RFC\|ADR\|OPS\|TESTS> <область> <тема>` |
 | Пересобрать индекс | `<cli> decisions index` |
 | Открытые вопросы и ручные шаги | `<cli> decisions pending` |
 

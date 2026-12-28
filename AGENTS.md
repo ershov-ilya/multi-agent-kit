@@ -176,7 +176,8 @@ Rules for agents running the CLI in a project:
 | The user writes in Russian, the config has no `locale` | `locale ru` | once, after one sentence to the user; ask first in a shared repository. `locale en` records English as chosen, `locale none` removes the key |
 | A pack or skill "exists only in locale ru" | `locale ru`, then `add` / `enable` again | `product`, `growth`, `safety` are not translated yet; without `package.json` run `npx -y multi-agent-kit-ru@2 add <name>` |
 | The last update check was more than seven days ago | `sync --update`, or `npx -y skills update -y -p` for skills installed by `npx skills` | section "Updates"; one line to the user about what changed |
-| Find outstanding questions and manual actions | `decisions pending` | read-only scan of ASK-HUMAN journals under the configured directory |
+| Find outstanding questions and manual actions | `decisions pending` | read-only scan of ASK-HUMAN and FEEDBACK journals under the configured directory |
+| A finished feature was checked and remarks were collected | `decisions create FEEDBACK <scope> <topic> --from <request file>` | takes the number, scope and topic of the last implemented request about that behaviour, never a new number; one journal per request, items `F-01 [open]` (RFC-0012) |
 | Record an accepted decision | `decisions create ADR <scope> <topic> --status accepted` | then `decisions index` |
 | Monorepo root | `sync` / `check` at the root | runs every subproject, then the root; `adopt` paths are relative to the current folder |
 
@@ -248,7 +249,7 @@ own folder → generated files for each tool.
 | `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults, `skills.sh.json` and variables in skills of a source that has it; in a source with locales: `metadata.version` of each skill, versions of en/ru pairs, and a locale source against its original (file lists, `external`, anchors of links) |
 | `src/skills-manifest.mjs`, `scripts/skills-manifest.mjs` | what `skills.sh.json` must contain; the script that writes it (`npm run skills:manifest`) |
 | `skills.sh.json`, `preset-ru/skills.sh.json` | generated lists of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` and `…/multi-agent-kit/preset-ru` (RFC-0006); the root one lists English skills only |
-| `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
+| `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / FEEDBACK / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
 | `packs/` | public packs, English: `core` (includes the guide skill `multi-agent-kit`: what the kit is, how it is installed here, the weekly update check), `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
 | `template/` | project scaffold, English: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |

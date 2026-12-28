@@ -48,7 +48,7 @@ and do not change product code. Do the threat check from section 6 of the workfl
 2. For a coverage or regression plan, first look for a TESTS in force on the topic. Extend the existing
    file or create a new one. Separate the planned scenarios from the ones really verified.
    With an automatic index, run `{{mak.cli}} decisions create TYPE <scope> <topic>` to create a numbered document.
-   For a new ADR, OPS, ASK-HUMAN or TESTS on a task or an RFC, add `--from <file-name>`.
+   For a new ADR, OPS, ASK-HUMAN, FEEDBACK or TESTS on a task or an RFC, add `--from <file-name>`.
    For an ADR that is already accepted, add `--status accepted`; for an OPS on a single ADR,
    give `--adr NNNN` instead of `--from`, with the topic and scope of that ADR.
 3. Fill in the sections, state the relations and keep the history of accepted decisions. Do not invent an approval

@@ -63,6 +63,24 @@ If the whole plan is obsolete, write deprecated in the status field at the top o
 ## Gaps
 
 What is left to check, why, and how to reproduce it by hand?`,
+    FEEDBACK: `## Rounds
+
+| Round | Date | Source of the feedback | Build or commit | Items |
+|-------|------|------------------------|-----------------|-------|
+| 1 | YYYY-MM-DD | manual check, tester agent, user or production | TODO | F-01 |
+
+## F-01 [open] Short title of the observation
+
+- Round — 1.
+- Observed — steps, environment and data, what happened.
+- Expected — what should have happened and where it is written (requirement, criterion, scenario).
+- Severity — blocker, important, desirable or note.
+- Decision — what is done about it and why. For rejected write the reason, for duplicate the item.
+- Follow-up — the TASK or RFC that takes it, or a fix within the source request; then the check.
+
+### History
+
+- YYYY-MM-DD — recorded. Add decisions, links and re-checks with dates.`,
     "ASK-HUMAN": `## H-01 [open] What has to be decided or done
 
 - Context and reason — what was found, why a person is needed, a link to the task or OPS.
@@ -80,6 +98,7 @@ What is left to check, why, and how to reproduce it by hand?`,
     columns: ["ID", "Document", "Status", "Implementation"],
     open: "Open",
     journals: "Questions and actions for a person",
+    feedback: "Feedback on the implementation",
     requirements: "Business requirements",
     coverage: "Test coverage",
     openTasks: "Open tasks",
@@ -89,7 +108,7 @@ What is left to check, why, and how to reproduce it by hand?`,
   pending: {
     review: "[review]",
     noHeadings: "No item headings",
-    empty: "No open ASK-HUMAN items in the configured directory.",
+    empty: "No open ASK-HUMAN or FEEDBACK items in the configured directory.",
   },
 };
 
@@ -151,6 +170,24 @@ const ru = {
 ## Пробелы
 
 Что осталось проверить, почему и как воспроизвести вручную?`,
+    FEEDBACK: `## Раунды
+
+| Раунд | Дата | Источник обратной связи | Сборка или коммит | Пункты |
+|-------|------|-------------------------|-------------------|--------|
+| 1 | ГГГГ-ММ-ДД | ручная проверка, агент-тестировщик, пользователь или продакшен | TODO | F-01 |
+
+## F-01 [open] Короткий заголовок наблюдения
+
+- Раунд — 1.
+- Наблюдалось — шаги, окружение и данные, что произошло.
+- Ожидалось — что должно было произойти и где это записано (требование, критерий, сценарий).
+- Важность — блокер, важно, желательно или заметка.
+- Решение — что с этим делаем и почему. Для rejected укажи причину, для duplicate — пункт.
+- Следствие — TASK или RFC, куда пункт взят, либо правка в рамках исходной постановки; затем проверка.
+
+### История
+
+- ГГГГ-ММ-ДД — записано. Добавляй решения, ссылки и повторные проверки с датами.`,
     "ASK-HUMAN": `## H-01 [open] Что нужно решить или сделать
 
 - Контекст и причина — что обнаружено, почему нужен человек, ссылка на постановку или OPS.
@@ -168,6 +205,7 @@ const ru = {
     columns: ["ID", "Документ", "Статус", "Внедрение"],
     open: "Открыто",
     journals: "Вопросы и действия человека",
+    feedback: "Обратная связь по реализации",
     requirements: "Бизнес-требования",
     coverage: "Покрытие тестами",
     openTasks: "Открытые задачи",
@@ -177,7 +215,7 @@ const ru = {
   pending: {
     review: "[проверить]",
     noHeadings: "Нет заголовков пунктов",
-    empty: "Нет открытых пунктов ASK-HUMAN в настроенном каталоге.",
+    empty: "Нет открытых пунктов ASK-HUMAN и FEEDBACK в настроенном каталоге.",
   },
 };
 

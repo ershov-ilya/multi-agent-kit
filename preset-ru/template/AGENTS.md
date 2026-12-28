@@ -43,7 +43,7 @@
 | `security-agent` | анализ внешних угроз в RFC и ADR до разработки | `workspace/docs/decisions/` |
 | `dev-agent` | реализация задачи или RFC, регрессионные тесты, уточнения ADR и OPS | код и тесты задачи, `workspace/docs/decisions/` |
 | `full-cycle-agent` | проводит запрос через постановку, дизайн, архитектуру и разработку | назначает исполнителей, `workspace/docs/decisions/` |
-| `decision-review` | проверка BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |
+| `decision-review` | проверка BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR и OPS | `workspace/docs/decisions/` |
 | `search` | факты из сети | — |
 
 Исходники агентов, правил, команд и скиллов проекта — в `workspace/agent-kit/`. Общие паки
@@ -53,7 +53,7 @@
 
 | Папка | Роль |
 |-------|------|
-| `docs/decisions/` | BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS и стратегия по запросу |
+| `docs/decisions/` | BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS и стратегия по запросу |
 | `docs/expose/` | контракт наружу |
 | `docs/project/` | как устроено, без статуса решения |
 

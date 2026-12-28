@@ -43,7 +43,7 @@ The orchestrator does not write `web/` and `engine/` code if the task can be han
 | `security-agent` | analysis of external threats in an RFC and ADR before development | `workspace/docs/decisions/` |
 | `dev-agent` | implementation of a task or RFC, regression tests, refinements to ADR and OPS | code and tests of the task, `workspace/docs/decisions/` |
 | `full-cycle-agent` | takes a request through requirements, design, architecture and development | assigns executors, `workspace/docs/decisions/` |
-| `decision-review` | review of BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR and OPS | `workspace/docs/decisions/` |
+| `decision-review` | review of BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR and OPS | `workspace/docs/decisions/` |
 | `search` | facts from the web | — |
 
 The sources of the project's agents, rules, commands and skills are in `workspace/agent-kit/`. Shared packs
@@ -53,7 +53,7 @@ are enabled in `multi-agent-kit.json`.
 
 | Folder | Role |
 |--------|------|
-| `docs/decisions/` | BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS and strategy on request |
+| `docs/decisions/` | BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS and strategy on request |
 | `docs/expose/` | external contract |
 | `docs/project/` | how things work, without a decision status |
 

@@ -16,4 +16,5 @@ Proposals (RFC) and decisions (ADR) about multi-agent-kit itself.
 | 0010 | [ADR: English by default, Russian as a locale preset](0010-ADR-engine-locales.md) | accepted; phase 1 implemented in 2.0.0, phase 2 (English `product`, `safety`, `growth`) pending |
 | 0010 | [ASK-HUMAN: questions after 2.0.0](0010-ASK-HUMAN-engine-locales.md) | 4 open |
 | 0011 | [RFC: the guide skill, the weekly update check and installing every skill with `npx skills`](0011-RFC-packs-guide-skill-and-updates.md) | implemented in 2.0.1 |
-| 0011 | [ASK-HUMAN: questions after 2.0.1](0011-ASK-HUMAN-packs-guide-skill-and-updates.md) | 6 open |
+| 0011 | [ASK-HUMAN: questions after 2.0.1](0011-ASK-HUMAN-packs-guide-skill-and-updates.md) | 7 open |
+| 0012 | [RFC: FEEDBACK, a document for feedback on an implemented request](0012-RFC-development-feedback-documents.md) | implemented in 2.0.1 |

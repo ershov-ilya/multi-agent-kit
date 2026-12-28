@@ -2,11 +2,23 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { messages } from "./messages.mjs";
 
-const closed = new Set(["answered", "done", "declined", "cancelled"]);
+// Two journals with addressable items: ASK-HUMAN (H-NN, questions and manual steps) and FEEDBACK
+// (F-NN, observations about an implemented request, RFC-0012). An item is pending until its heading
+// carries a closing status.
+const JOURNALS = {
+  "ASK-HUMAN": { prefix: "H", closed: new Set(["answered", "done", "declined", "cancelled"]), waiting: new Set(["open", "deferred"]), strict: true },
+  FEEDBACK: { prefix: "F", closed: new Set(["done", "rejected", "duplicate"]), waiting: new Set(["open", "accepted"]), strict: false },
+};
+
+export const journalType = (name) => /^(?:\d{4}-)?FEEDBACK(?:-.*)?\.md$/i.test(name) ? "FEEDBACK"
+  : /^(?:\d{4}-)?ASK-HUMAN(?:-.*)?\.md$/i.test(name) ? "ASK-HUMAN" : null;
 
 // The item heading is the only source of status. Ambiguous entries stay visible for review.
-export function pendingItems(content, locale) {
+// ASK-HUMAN is strict: every second-level heading must be an item. FEEDBACK also has a table of
+// rounds, so only headings that start with "F-" are items there.
+export function pendingItems(content, locale, type = "ASK-HUMAN") {
   const text = messages(locale).pending;
+  const journal = JOURNALS[type];
   const items = [];
   let fence;
   let found = false;
@@ -21,15 +33,15 @@ export function pendingItems(content, locale) {
       continue;
     }
     if (!/^ {0,3}##\s+/.test(line)) continue;
-    found = true;
     const title = line.trimStart().slice(2).trim();
-    const status = title.match(/^H-\d+ \[([a-z]+)\] \S/)?.[1];
-    if (!closed.has(status)) {
-      const review = status !== "open" && status !== "deferred";
-      items.push({ line: index + 1, title: review ? `${text.review} ${title}` : title });
+    if (!journal.strict && !title.startsWith(`${journal.prefix}-`)) continue;
+    found = true;
+    const status = title.match(new RegExp(`^${journal.prefix}-\\d+ \\[([a-z]+)\\] \\S`))?.[1];
+    if (!journal.closed.has(status)) {
+      items.push({ line: index + 1, title: journal.waiting.has(status) ? title : `${text.review} ${title}` });
     }
   }
-  if (!found) items.push({ line: 1, title: `${text.review} ${text.noHeadings}` });
+  if (!found && journal.strict) items.push({ line: 1, title: `${text.review} ${text.noHeadings}` });
   return items;
 }
 
@@ -42,9 +54,9 @@ export async function pendingReport(root, directory, locale) {
       const file = path.join(folder, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== ".git" && entry.name !== "node_modules") await visit(file);
-      } else if (entry.isFile() && /^(?:\d{4}-)?ASK-HUMAN(?:-.*)?\.md$/i.test(entry.name)) {
+      } else if (entry.isFile() && journalType(entry.name)) {
         const name = path.relative(root, file);
-        for (const item of pendingItems(await readFile(file, "utf8"), locale)) {
+        for (const item of pendingItems(await readFile(file, "utf8"), locale, journalType(entry.name))) {
           rows.push(`${name}:${item.line} ${item.title}`);
         }
       }

@@ -2511,7 +2511,7 @@ test("engine strings are English by default and Russian under locale ru; journal
     assert.match(run(["decisions", "pending"]), /0002-ASK-HUMAN-web-second\.md/);
     await rm(dir, { recursive: true });
     await setLocale("en");
-    assert.match(run(["decisions", "pending"]), /No open ASK-HUMAN items/);
+    assert.match(run(["decisions", "pending"]), /No open ASK-HUMAN or FEEDBACK items/);
   } finally {
     await rm(base, { recursive: true });
   }
@@ -2870,6 +2870,52 @@ test("a locale folder named preset-<code> is found without a path in the source 
     run(["sync"]);
     assert.match(await read(), /English[\s\S]*Source: kit:core\/skills\/hello\/SKILL\.md/);
     assert.match(runner(base)(["lint", "kit/preset-ru"]), /0 errors/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("FEEDBACK attaches to an implemented request, keeps its number and name, and lists open items", async () => {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-feedback-"));
+  const run = runner(base);
+  const dir = path.join(base, "docs/decisions");
+  const config = { name: "demo", targets: ["claude"], sources: [], packs: [], decisions: { directory: "docs/decisions", scopes: ["web", "api"] } };
+  try {
+    await write(base, "multi-agent-kit.json", JSON.stringify(config));
+    run(["decisions", "create", "TASK", "web", "login"]);
+    run(["decisions", "create", "TASK", "api", "tokens"]);
+    // No new number, and the journal is named after its request.
+    assert.match(run(["decisions", "create", "FEEDBACK", "web", "login"], false), /FEEDBACK does not take a new number/);
+    assert.match(run(["decisions", "create", "FEEDBACK", "web", "other", "--from", "0001-TASK-web-login.md"], false), /takes the scope and the topic of its request/);
+    assert.match(run(["decisions", "create", "FEEDBACK", "web", "login", "--from", "0003-TASK-web-none.md"], false), /Source document not found/);
+    assert.match(run(["decisions", "create", "FEEDBACK", "web", "login", "--from", "0001-TASK-web-login.md"]), /0001-FEEDBACK-web-login\.md/);
+    // One journal per request: a second round goes into the same file.
+    assert.match(run(["decisions", "create", "FEEDBACK", "web", "login", "--from", "0001-TASK-web-login.md"], false), /FEEDBACK already exists for 0001-TASK-web-login\.md: 0001-FEEDBACK-web-login\.md/);
+    const file = path.join(dir, "0001-FEEDBACK-web-login.md");
+    const created = await readFile(file, "utf8");
+    assert.match(created, /related:\n  - 0001-TASK-web-login\.md\n---\n\n# FEEDBACK: login\n\n## Rounds[\s\S]*## F-01 \[open\] Short title[\s\S]*- Severity — blocker, important, desirable or note\.[\s\S]*### History/);
+    assert.doesNotMatch(created, /status:/);
+    // The next request still gets the next number.
+    assert.match(run(["decisions", "create", "TASK", "web", "profile"]), /0003-TASK-web-profile\.md/);
+
+    const items = (statuses) => `---\ntitle: login\nrelated:\n  - 0001-TASK-web-login.md\n---\n\n# FEEDBACK: login\n\n## Rounds\n\n| Round |\n|---|\n| 1 |\n\n${statuses.map((status, index) => `## F-0${index + 1} ${status} Item ${index + 1}\n\n- Observed — x.\n`).join("\n")}`;
+    await writeFile(file, items(["[open]", "[accepted]", "[done]", "[rejected]", "[duplicate]", "[later]"]));
+    const pending = run(["decisions", "pending"]);
+    assert.match(pending, /0001-FEEDBACK-web-login\.md:\d+ F-01 \[open\] Item 1/);
+    assert.match(pending, /0001-FEEDBACK-web-login\.md:\d+ F-02 \[accepted\] Item 2/);
+    assert.match(pending, /0001-FEEDBACK-web-login\.md:\d+ \[review\] F-06 \[later\] Item 6/);
+    assert.doesNotMatch(pending, /Item [345]|Rounds/);
+    run(["decisions", "index"]);
+    assert.match(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), /## Feedback on the implementation\n\n\| ID \| Document \| Open \|\n\|[-|]+\|\n\| 0001 \| \[0001-FEEDBACK-web-login\.md\]\(0001-FEEDBACK-web-login\.md\) \| 3 \|/);
+    await writeFile(file, items(["[done]", "[rejected]"]));
+    assert.match(run(["decisions", "pending"]), /No open ASK-HUMAN or FEEDBACK items/);
+
+    // The Russian locale gives the Russian template; a BRD is a valid request as well.
+    await write(base, "multi-agent-kit.json", JSON.stringify({ ...config, locale: "ru" }));
+    run(["decisions", "create", "BRD", "api", "limits"]);
+    run(["decisions", "create", "FEEDBACK", "api", "limits", "--from", "0004-BRD-api-limits.md"]);
+    assert.match(await readFile(path.join(dir, "0004-FEEDBACK-api-limits.md"), "utf8"), /## Раунды[\s\S]*## F-01 \[open\] Короткий заголовок наблюдения[\s\S]*- Важность — блокер, важно, желательно или заметка\.[\s\S]*### История/);
+    assert.match(await readFile(path.join(dir, "ACTIVE.md"), "utf8"), /## Обратная связь по реализации/);
   } finally {
     await rm(base, { recursive: true });
   }

@@ -81,7 +81,7 @@ npx multi-agent-kit locale none    # убрать ключ
 | Пак | Содержимое | Английская версия |
 |-----|------------|-------------------|
 | `core` | рабочий процесс kit для агентов, `/do`, `/refresh-context`, `/summary`, агент `search`, скиллы `multi-agent-kit` (путеводитель и еженедельная проверка обновлений) и `design-agent-pack` | есть |
-| `development` | процесс решений (BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS и необязательная STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, скилл `threat-review` | есть |
+| `development` | процесс решений (BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS и необязательная STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, скилл `threat-review` | есть |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач | есть |
 | `design` | `design` (скилл-маршрутизатор) и два внешних скилла из репозиториев их авторов: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) и `emil-design-eng` ([Эмиль Ковальски](https://github.com/emilkowalski/skills)); внешние скиллы остаются на языке автора | есть |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` | пока нет |

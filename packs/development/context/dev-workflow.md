@@ -26,6 +26,11 @@ At the start and before a release, verify ASK-HUMAN against the brief. Record ev
 under the Decisions rules and ask it in the chat. Add the answers and results as the work goes on.
 When investigating a failure, check the unfinished and declined steps by symptom and version.
 
+Before the work, read the FEEDBACK of the brief and of the briefs whose behaviour you change: the unclosed
+`open` and `accepted` items are part of the context. If the task closes FEEDBACK items, set them to `done`
+after the re-check and record in the history what was checked. Record the remarks you
+get while checking a finished feature in FEEDBACK under the Decisions rules, not in the chat.
+
 - "Let's think about it", "what has been done?" or "check the setup" — study the facts and answer within
   the request. For a request for a plan, describe the options, a recommendation, the risks and the checks in an RFC,
   if one was asked for. A discussion and a draft do not by themselves permit implementation.
