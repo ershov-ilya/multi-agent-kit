@@ -35,6 +35,15 @@ present — `"en"` included — never change it on your own. In a shared reposit
 `git log`, or project documents in another language) ask before switching: the change rewrites
 the generated files for everyone. Whatever the locale, answer the user in their language.
 
+**Updates of the kit.** Check for updates yourself, at most once in seven days: the date of the
+last check is the single line of `.multi-agent-kit/update-check`. When seven days have passed, run
+`{{mak.cli}} sync --update`, write today's date to that file and tell the user in one line which
+skills changed and from which version to which (`metadata.version`); say nothing when nothing
+changed. Re-read the changed skills before working by them. Do not check in CI, do not move the kit
+to a new major version without the user's consent, and on a network error say so in one line and
+carry on. The full procedure is in the skill `multi-agent-kit` (`../skills/multi-agent-kit/SKILL.md`)
+when it is enabled.
+
 Write links between kit items as relative paths inside the layer (`../context/x.md`,
 `../skills/x/SKILL.md`): `sync` rewrites them for each tool's folder. Start a link to a project file
 with the `mak.root` variable in double curly braces: `sync` replaces it with the path from
