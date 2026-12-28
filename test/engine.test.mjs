@@ -2772,23 +2772,27 @@ test("the mcpgram pack exists only in the Russian edition and writes the server 
 
     russian.run(["add", "mcpgram", "--targets", "cursor,claude,codex,opencode,openclaw"]);
     assert.deepEqual((await russian.config()).packs, ["mcpgram"]);
-    const url = "https://mcpgram.ru/mcp/planner/";
+    const url = "https://mcpgram.ru/core/";
     const claude = JSON.parse(await russian.read(".mcp.json")).mcpServers.mcpgram;
     assert.deepEqual(claude, { type: "http", url, headers: { Authorization: "Bearer ${MCPGRAM_TOKEN}" } });
     const cursor = JSON.parse(await russian.read(".cursor/mcp.json")).mcpServers.mcpgram;
     assert.deepEqual(cursor, { url, headers: { Authorization: "Bearer ${env:MCPGRAM_TOKEN}" } });
-    assert.match(await russian.read(".codex/config.toml"), /\[mcp_servers\."mcpgram"\]\nurl = "https:\/\/mcpgram\.ru\/mcp\/planner\/"\nbearer_token_env_var = "MCPGRAM_TOKEN"\n$/);
+    assert.match(await russian.read(".codex/config.toml"), /\[mcp_servers\."mcpgram"\]\nurl = "https:\/\/mcpgram\.ru\/core\/"\nbearer_token_env_var = "MCPGRAM_TOKEN"\n$/);
     assert.equal(JSON.parse(await russian.read(".opencode/opencode.json")).mcp.servers.mcpgram.url, url);
     assert.match(await russian.read(".openclaw/mcp-servers.json5"), /"transport": "streamable-http"/);
     assert.match(await russian.read(".claude/skills/mcpgram/SKILL.md"), /Source: mak-ru:mcpgram\/skills\/mcpgram\/SKILL\.md/);
+    // The skill leads to the whole service through Core: search, call, skills from the cloud.
+    const guide = await russian.read(".claude/skills/mcpgram/SKILL.md");
+    for (const name of ["core_search_tools", "core_call_tool", "core_list_services", "core_get_catalog", "core_get_skill", "core_get_agent_playbook"]) assert.match(guide, new RegExp(name), name);
+    assert.doesNotMatch(guide, /"url": "https:\/\/mcpgram\.ru\/mcp\//);
     // No generated file holds anything that looks like a token: only the name of the variable.
     for (const file of [".mcp.json", ".cursor/mcp.json", ".codex/config.toml", ".opencode/opencode.json", ".openclaw/mcp-servers.json5"]) {
       assert.doesNotMatch(await russian.read(file), /mcpgram_agent_[A-Za-z0-9]|mgm_agent_|eyJ/, file);
     }
     // The address is a variable of the pack: a project can point at another one.
-    await writeFile(path.join(russian.project, "multi-agent-kit.json"), JSON.stringify({ ...(await russian.config()), vars: { mcpgram_url: "https://mcpgram.ru/core/" } }));
+    await writeFile(path.join(russian.project, "multi-agent-kit.json"), JSON.stringify({ ...(await russian.config()), vars: { mcpgram_url: "https://mcpgram.ru/mcp/planner/" } }));
     russian.run(["sync"]);
-    assert.equal(JSON.parse(await russian.read(".mcp.json")).mcpServers.mcpgram.url, "https://mcpgram.ru/core/");
+    assert.equal(JSON.parse(await russian.read(".mcp.json")).mcpServers.mcpgram.url, "https://mcpgram.ru/mcp/planner/");
     russian.run(["check", "--strict"]);
     russian.run(["remove", "mcpgram"]);
     assert.equal(await russian.present(".mcp.json"), false);

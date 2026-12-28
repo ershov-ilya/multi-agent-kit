@@ -11,7 +11,7 @@ created: 2026-12-28
 Questions and manual steps left by RFC-0011 and by the implementation of RFC-0009. None of them
 blocks the release.
 
-## H-01 [open] Which MCPgram address is the default: Planner or Core
+## H-01 [answered] Which MCPgram address is the default: Planner or Core
 
 - Context and reason — RFC-0009 §2.1 records the owner's statement that the address is
   `https://mcpgram.ru/core/`. The published agent documentation (`https://mcpgram.ru/docs/agents.md`,
@@ -30,8 +30,11 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded during the work on 2.0.1.
+- 2026-12-28 — the owner: the Planner "is one of the MCP tools. We need an instruction that leads to
+  connecting the whole mcpgram.ru service". The default is now `https://mcpgram.ru/core/`, the
+  skill is built around Core. What is still open on the service side is H-08.
 
-## H-02 [open] Core catalog tools are not in the published documentation
+## H-02 [answered] Core catalog tools are not in the published documentation
 
 - Context and reason — RFC-0009 §2.1 lists `core_get_catalog`, `core_list_services`,
   `core_search_tools`, `core_call_tool`, `core_get_skill`, `core_get_agent_playbook`. The published
@@ -46,8 +49,13 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded during the work on 2.0.1.
+- 2026-12-28 — the owner: "others will appear later; it is important to teach the agent to go to
+  Core and look for skills". The Core source (1.11.1) lists all six navigation tools for a personal
+  token, in `tools/list` and in `core_search_tools`; the skill names them, gives the procedure for
+  skills from the cloud and tells the agent to use tools that appear later by their description.
+  Publishing the four tools in the MCPgram documentation is part of H-08.
 
-## H-03 [open] How a new user registers an account
+## H-03 [answered] How a new user registers an account
 
 - Context and reason — the agent documentation says the owner issues a token in the app
   ("Настройки → Доступ агентов") or at `https://mcpgram.ru/account/agents`. It does not describe
@@ -62,6 +70,8 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded during the work on 2.0.1.
+- 2026-12-28 — the owner agreed that sending the user to the account page is enough ("ну хорошо").
+  The skill has one sentence and the link; no invented steps.
 
 ## H-04 [open] The connection is not exercised with a token; variable syntax of five tools
 
@@ -121,4 +131,32 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded with the rename.
+
+## H-08 [open] Core is the default of the pack, the service still recommends the Planner address
+
+- Context and reason — by the owner's decision the pack `mcpgram` connects Core
+  (`https://mcpgram.ru/core/`). The Core source code (1.11.1, read on 2026-12-28) accepts a personal
+  token `mcpgram_agent_…` there without a flag and gives it the six navigation tools and the tools
+  of the service packs. But the connection description of the service (`route: "direct"` for the
+  region `ru`) and its published agent documentation still tell a new setup to use
+  `https://mcpgram.ru/mcp/planner/`; the code comment says Core becomes the recommended address
+  only after a real Planner call through Core is checked in production. The published pages name
+  only `core_search_tools` and `core_call_tool`. Nothing was sent to the live service from the kit.
+- Manual step — on the MCPgram side: check a call through Core with a personal token in production,
+  switch the published route to Core, and publish the navigation tools (`core_list_services`,
+  `core_get_catalog`, `core_get_skill`, `core_get_agent_playbook`) in the agent documentation.
+- Dependencies — does not block the release of the kit: the address is a variable, and the skill
+  tells the agent what to do when Core refuses (read `personal_token.source.url` of the sign-in
+  description and switch with the user's consent).
+- Consequences for production — if Core in production does not yet serve personal tokens the way
+  the code does, the first connection by the skill fails at step 4 and the agent falls back to the
+  Planner address, where there is no search, no catalog and no skills. A "Planner only" token gets
+  `REACH_REQUIRED` for every other service.
+- Check — with a personal token for the whole of MCPgram: `tools/list` at `https://mcpgram.ru/core/`
+  starts with the six `core_*` tools; `core_search_tools` with an empty query returns tools;
+  a read tool of the Planner called through `core_call_tool` answers.
+
+### History
+
+- 2026-12-28 — recorded when the pack was switched to Core.
 

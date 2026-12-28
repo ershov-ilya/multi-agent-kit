@@ -64,9 +64,9 @@ Stated by the service owner on 2026-12-28; not exercised against the live servic
 | Where the token is issued | the agents page of the user's MCPgram account |
 | Catalog tools | `core_get_catalog`, `core_list_services`, `core_search_tools`, `core_call_tool`, `core_get_skill`, `core_get_agent_playbook` |
 
-Which address is fixed for personal tokens (the core, or a single service) is being decided on the
-MCPgram side, in its own RFC-0025 "MCPgram and multi-agent-kit bridge". Until that decision the
-address in this RFC is provisional.
+Which address is fixed for personal tokens (the core, or a single service) was being decided on
+the MCPgram side, in its own RFC-0025 "MCPgram and multi-agent-kit bridge". The owner settled it
+for the kit on 2026-12-28: Core (section 11, note 11).
 
 ### 2.2 How the engine emits a remote MCP server today
 
@@ -348,3 +348,54 @@ In `test/engine.test.mjs`, through the real CLI in temporary directories, withou
 10. **Not done.** No request was sent to the service with a token: the connection itself, the
     Cursor and Codex records (MCPgram marks them as composed from those tools' documentation) and
     the first read-only task are unverified. The `doctor` idea and the global service stay out.
+11. **Core is the entry point (owner, 2026-12-28, the same release).** Notes 2 and 6 above are
+    superseded. The owner: the Planner is "one of the MCP tools; we need an instruction that leads
+    to connecting the whole mcpgram.ru service", and about the Core tools: "others will appear
+    later; it is important to teach the agent to go to Core and look for skills".
+    - `vars.mcpgram_url` defaults to `https://mcpgram.ru/core/`; the Planner is named in the skill
+      only as one of the services.
+    - The skill is rebuilt around Core: look at what the server lists in the session, search
+      (`core_search_tools`), call directly or through `core_call_tool`, get the skill of a service
+      from the cloud (`core_list_services` / `core_get_catalog` → `core_get_skill`, plus
+      `core_get_agent_playbook`) and follow it as third-party text of the same trust as a kit
+      update. The agent does not rely on a list from the file: tools that appear later are used by
+      their own description. A refusal about access or a subscription is passed on in the
+      service's words; no prices.
+    - Registration is one sentence and the link to the account page.
+    - **What the Core source code does today** (read on 2026-12-28, Core 1.11.1, files
+      `core/src/server.ts`, `core/src/lib/agentSource/personalMcp.ts`, `publication.ts`,
+      `core/src/lib/tools.ts`, shared `agent-access/src/connection.ts` and `manifest.ts`; nothing
+      was sent to the live service):
+      - address `https://mcpgram.ru/core/`, Streamable HTTP, protocol `2025-06-18`, JSON-RPC
+        batches refused; a session (`Mcp-Session-Id`) is bound to the token;
+      - a Bearer that starts with `mcpgram_agent_` always goes to the personal-token branch
+        ("permanent since Core 1.10.0", no flag); Auth resolves the token on every request;
+        anything else is the earlier JWT/OAuth path;
+      - `tools/list` for a personal token is paginated (50 per page, `nextCursor`) and starts
+        with six navigation tools in this order: `core_search_tools`, `core_call_tool`,
+        `core_list_services`, `core_get_catalog`, `core_get_skill`, `core_get_agent_playbook`;
+        then the published tools of the service packs that the token may call;
+      - `core_search_tools` takes `query`, `pack`, `cursor` and returns
+        `{ tools: [{ name, pack, description, inputSchema, class, execution, requires, resultKind,
+        available, reason?, docs_url?, nextStep }], nextCursor?, catalogVersion }`, 20 per page;
+        `core_call_tool` takes `name` and `arguments`, calls pack tools only (not `core_*`);
+      - `core_get_skill` takes `service` and `known_version` and returns
+        `{ service, kind, skill, up_to_date, files: [{ path: "SKILL.md", mimeType, content }] }`;
+      - access: a token whose reach is not the whole platform may call the navigation tools and
+        the Planner pack; other packs answer `REACH_REQUIRED`; a tool that is not `read` needs
+        write scope (`INSUFFICIENT_SCOPE`); some need the owner (`CONFIRMATION_REQUIRED`) or are
+        closed (`ACCESS_DENIED`);
+      - the feedback tools (`core_submit_feedback` and others) are in the JWT/OAuth tool set and
+        are not among the navigation tools of the personal-token branch.
+    - **Where this differs from the published documentation.** The connection description
+      shared by Auth, Core and the site (`REGION_CONNECTIONS.ru.route`) is still `direct`: a new
+      setup is told to use the Planner address, and Core becomes the recommended address "only
+      after a real Planner call through Core is checked in production". The published agent
+      pages name `core_search_tools` and `core_call_tool` only. So the default of the pack is
+      ahead of what the service recommends in public. The skill has a section for the case when
+      Core refuses: read `personal_token.source.url` of `https://mcpgram.ru/auth/?format=json`
+      and, with the user's consent, switch the address. Recorded as H-01 and H-08 in
+      ASK-HUMAN-0011.
+    - Test: the generation test expects the Core address, checks that a project can still set
+      another one, and that the skill names the six navigation tools and has no client record
+      with a service address.
