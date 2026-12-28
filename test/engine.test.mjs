@@ -2761,6 +2761,67 @@ test("the design pack keeps its external skills in the base pack under a locale"
   }
 });
 
+test("the mcpgram pack exists only in the Russian edition and writes the server without a token value", async () => {
+  const english = await emptyProject(cli);
+  const russian = await emptyProject();
+  try {
+    // The English edition knows nothing about the pack, and leaves nothing behind.
+    assert.match(english.run(["add", "mcpgram"], false), /"mcpgram" exists only in locale "ru": run "multi-agent-kit locale ru"/);
+    assert.deepEqual(await readdir(english.project), []);
+    assert.doesNotMatch(english.run(["list", "--long"], false), /mcpgram/i);
+
+    russian.run(["add", "mcpgram", "--targets", "cursor,claude,codex,opencode,openclaw"]);
+    assert.deepEqual((await russian.config()).packs, ["mcpgram"]);
+    const url = "https://mcpgram.ru/mcp/planner/";
+    const claude = JSON.parse(await russian.read(".mcp.json")).mcpServers.mcpgram;
+    assert.deepEqual(claude, { type: "http", url, headers: { Authorization: "Bearer ${MCPGRAM_TOKEN}" } });
+    const cursor = JSON.parse(await russian.read(".cursor/mcp.json")).mcpServers.mcpgram;
+    assert.deepEqual(cursor, { url, headers: { Authorization: "Bearer ${env:MCPGRAM_TOKEN}" } });
+    assert.match(await russian.read(".codex/config.toml"), /\[mcp_servers\."mcpgram"\]\nurl = "https:\/\/mcpgram\.ru\/mcp\/planner\/"\nbearer_token_env_var = "MCPGRAM_TOKEN"\n$/);
+    assert.equal(JSON.parse(await russian.read(".opencode/opencode.json")).mcp.servers.mcpgram.url, url);
+    assert.match(await russian.read(".openclaw/mcp-servers.json5"), /"transport": "streamable-http"/);
+    assert.match(await russian.read(".claude/skills/mcpgram/SKILL.md"), /Source: mak-ru:mcpgram\/skills\/mcpgram\/SKILL\.md/);
+    // No generated file holds anything that looks like a token: only the name of the variable.
+    for (const file of [".mcp.json", ".cursor/mcp.json", ".codex/config.toml", ".opencode/opencode.json", ".openclaw/mcp-servers.json5"]) {
+      assert.doesNotMatch(await russian.read(file), /mcpgram_agent_[A-Za-z0-9]|mgm_agent_|eyJ/, file);
+    }
+    // The address is a variable of the pack: a project can point at another one.
+    await writeFile(path.join(russian.project, "multi-agent-kit.json"), JSON.stringify({ ...(await russian.config()), vars: { mcpgram_url: "https://mcpgram.ru/core/" } }));
+    russian.run(["sync"]);
+    assert.equal(JSON.parse(await russian.read(".mcp.json")).mcpServers.mcpgram.url, "https://mcpgram.ru/core/");
+    russian.run(["check", "--strict"]);
+    russian.run(["remove", "mcpgram"]);
+    assert.equal(await russian.present(".mcp.json"), false);
+    assert.equal(await russian.present(".cursor/mcp.json"), false);
+  } finally {
+    await rm(english.base, { recursive: true });
+    await rm(russian.base, { recursive: true });
+  }
+});
+
+test("Cursor gets environment variables in the headers of a URL MCP server as ${env:NAME}", async () => {
+  const { base, project, config } = await fixture();
+  const run = runner(project);
+  try {
+    await write(project, "agent-kit/mcp/remote.json", JSON.stringify({ mcpServers: {
+      hosted: { url: "https://mcp.example/mcp", headers: { Authorization: "Bearer ${HOSTED_TOKEN}", "X-Workspace": "${WORKSPACE_ID}", "X-Client": "kit" } },
+      local: { command: "node", args: ["server.mjs"], env: { KEY: "${LOCAL_KEY}" } },
+    } }));
+    await writeFile(path.join(project, "multi-agent-kit.json"), JSON.stringify({ ...config, targets: ["cursor", "claude"] }));
+    run(["sync"]);
+    const cursor = JSON.parse(await readFile(path.join(project, ".cursor/mcp.json"), "utf8")).mcpServers;
+    assert.deepEqual(cursor.hosted.headers, { Authorization: "Bearer ${env:HOSTED_TOKEN}", "X-Workspace": "${env:WORKSPACE_ID}", "X-Client": "kit" });
+    assert.equal(cursor.hosted.type, undefined);
+    // Only headers of a URL server are rewritten; a command server is copied as written.
+    assert.deepEqual(cursor.local, { command: "node", args: ["server.mjs"], env: { KEY: "${LOCAL_KEY}" } });
+    // Claude Code reads the canonical form.
+    assert.equal(JSON.parse(await readFile(path.join(project, ".mcp.json"), "utf8")).mcpServers.hosted.headers.Authorization, "Bearer ${HOSTED_TOKEN}");
+    assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
 test("Codex gets the headers of a URL MCP server: a bearer token from the environment and other headers", async () => {
   const { base, project, config } = await fixture();
   const run = runner(project);

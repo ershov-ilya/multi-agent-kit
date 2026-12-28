@@ -1,0 +1,4 @@
+{
+  "description": "MCPgram: облачные MCP-инструменты и навыки для агента. Необязательное подключение, только в русской редакции",
+  "vars": { "mcpgram_url": "https://mcpgram.ru/mcp/planner/" }
+}

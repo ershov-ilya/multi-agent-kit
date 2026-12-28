@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mcpgram": {
+      "url": "{{vars.mcpgram_url}}",
+      "headers": { "Authorization": "Bearer ${MCPGRAM_TOKEN}" }
+    }
+  }
+}

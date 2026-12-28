@@ -467,7 +467,10 @@ export async function plan(root, options = {}) {
   const mcpLabel = mcpItems.map((item) => fileLabel(item, item.files[0])).join(", ");
   const mcpMeta = { private: mcpItems.some((item) => item.origin.private) };
   if (mcpItems.length) {
-    if (targets.has("cursor")) emit(".cursor/mcp.json", generatedJson(mcpLabel, { mcpServers }), mcpMeta);
+    if (targets.has("cursor")) {
+      const cursorServers = Object.fromEntries(Object.entries(mcpServers).map(([name, server]) => [name, cursorServer(server)]));
+      emit(".cursor/mcp.json", generatedJson(mcpLabel, { mcpServers: cursorServers }), mcpMeta);
+    }
     // Claude Code reads project-scoped MCP servers from .mcp.json at the repository root
     // and skips URL servers without an explicit transport type.
     const claudeServers = Object.fromEntries(
@@ -649,6 +652,16 @@ function copilotServer(server) {
 }
 
 // OpenCode takes the command and its arguments as one array and calls env "environment".
+// Cursor interpolates environment variables in mcp.json as ${env:NAME}; a pack writes the canonical
+// ${NAME} (the form Claude Code reads), so header values are rewritten for Cursor.
+function cursorServer(server) {
+  if (!server.url || !server.headers || typeof server.headers !== "object") return server;
+  const headers = Object.fromEntries(
+    Object.entries(server.headers).map(([key, value]) => [key, String(value).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, "${env:$1}")]),
+  );
+  return { ...server, headers };
+}
+
 function opencodeServer(server) {
   if (server.url) return { type: "remote", url: server.url, ...(server.headers ? { headers: server.headers } : {}) };
   return {
@@ -715,6 +728,9 @@ async function findStale(root, outputs, activeRoots) {
     const manifest = `${platformRoot}/${MANIFEST}`;
     if (!activeRoots.includes(platformRoot) && await isOwned(path.join(root, manifest))) stale.push(manifest);
   }
+  // A public .mcp.json sits at the project root, outside every platform folder and so outside every
+  // manifest: its own marker is what tells a file the kit wrote from one a person put there.
+  if (!outputs.has(".mcp.json") && await isOwned(path.join(root, ".mcp.json"))) stale.push(".mcp.json");
   for (const oldFile of await readManifest(root, PRIVATE_MANIFEST)) {
     if (!ALL_ROOTS.some((platformRoot) => oldFile.startsWith(`${platformRoot}/`)) && ![".mcp.json"].includes(oldFile)) continue;
     if (unsafePath(oldFile) || !removable(oldFile)) continue;
