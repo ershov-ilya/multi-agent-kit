@@ -159,4 +159,5 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded when the pack was switched to Core.
-
+- 2026-12-28 — the owner: the published recommendation of the service will change to Core later; the
+  pack keeps Core as the default. The manual step on the service side stays open.
