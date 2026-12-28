@@ -1,14 +1,16 @@
 ---
 title: mcpgram-connect
-status: draft
+status: implemented
 created: 2026-12-28
+implementation: pack `mcpgram` in the Russian edition, Cursor variable syntax and tests done in 2.0.1; not exercised against the live service
 ---
 
 # RFC-0009: optional MCPgram connection
 
 This document is self-contained: it holds the requirement, the facts about the service and about
 how the engine emits remote MCP servers today, the proposal, the files to change and the acceptance
-criteria. It stays a draft until the two dependencies in section 8 are settled.
+criteria. Implemented in 2.0.1 for the Russian edition; what was built and where it departs from
+the text below is in section 11, which wins over sections 1–10 where they disagree.
 
 ## 0. Owner decision of 2026-12-28: Russian locale only
 
@@ -301,3 +303,48 @@ In `test/engine.test.mjs`, through the real CLI in temporary directories, withou
 - Region: default address and wording once `mcpgram.io` launches; should `add mcpgram` take a
   `--region ru|global` option or leave the choice to `vars.mcpgram_url`? Are tokens shared between
   the regional services?
+
+## 11. Implementation notes (2.0.1)
+
+1. **Where the pack lives.** `multi-agent-kit-ru/packs/mcpgram/`: `pack.json`, `mcp/mcpgram.json`,
+   `skills/mcpgram/SKILL.md` (`metadata.version: "1.0.0"`). There is no English original, so the
+   pack is locale-only: without `"locale": "ru"` it is not listed and `add mcpgram` stops with
+   `"mcpgram" exists only in locale "ru"`. It is in no template and is never enabled by default.
+2. **The address is the published one, not the one of section 2.1.** The owner asked to take every
+   connection fact from the MCPgram project. Its public agent documentation
+   (`https://mcpgram.ru/docs/agents.md`, description version `ru-2026-12-20.rfc0094.1`) and the Auth
+   manifest (`https://mcpgram.ru/auth/?format=json`, `personal_token.source.url`) give
+   `https://mcpgram.ru/mcp/planner/` for a personal token and say that the unified address will
+   appear there when it opens. So `vars.mcpgram_url` defaults to `https://mcpgram.ru/mcp/planner/`,
+   not to `https://mcpgram.ru/core/`. A project switches with `"vars": { "mcpgram_url": "…" }`.
+   The question is recorded as H-01 in ASK-HUMAN-0011.
+3. **The server is named `mcpgram`**, as in the published client templates.
+4. **Variable syntax per tool (section 3.2).** The pack writes the canonical
+   `"Authorization": "Bearer ${MCPGRAM_TOKEN}"`. Claude Code gets it as written plus
+   `"type": "http"`; Cursor gets `Bearer ${env:MCPGRAM_TOKEN}` — the engine now rewrites `${NAME}`
+   to `${env:NAME}` in the headers of URL servers for `.cursor/mcp.json` (before 2.0.1 the value was
+   copied as written and Cursor would have sent the literal text); Codex gets
+   `bearer_token_env_var = "MCPGRAM_TOKEN"` (2.0.0). Copilot, OpenCode, Kimi Code, Hermes and
+   OpenClaw still get the headers as written: their variable syntax was not verified, see H-04.
+5. **A stale `.mcp.json` is removed.** A public `.mcp.json` sits at the project root, outside every
+   manifest, and stayed behind after the last MCP pack was disabled. `sync` now removes it when it
+   carries the kit's marker and nothing generates it; a file without the marker is never touched.
+6. **The skill is a procedure, not a copy of the documentation.** It tells the agent to read
+   `https://mcpgram.ru/docs/agents.md` first and to follow it where the two differ; it holds the
+   token rules, the steps (explain, the user issues the token, connect, verify, use), the
+   hand-written client configs for an install without the kit, and the refusal table. It names only
+   the tools found in the published documentation: the Planner tools, `core_search_tools` and
+   `core_call_tool`. `core_get_catalog`, `core_list_services`, `core_get_skill` and
+   `core_get_agent_playbook` of section 2.1 are not published and are not in the skill (H-02).
+7. **No prices and no promises.** The skill says the service is free now and that content kept in
+   the cloud, paid content included when it exists, reaches the agent from the cloud by the user's
+   token and not through a kit update.
+8. **The English edition says nothing about the service**: no pack, no skill, no README or guide
+   text. The repository map in `AGENTS.md` names the pack folder; decision records name the service.
+9. **Tests.** `the mcpgram pack exists only in the Russian edition and writes the server without a
+   token value` (all of: refusal in English, output for Claude Code, Cursor, Codex, OpenCode and
+   OpenClaw, no token-shaped text, the `mcpgram_url` variable, removal) and `Cursor gets environment
+   variables in the headers of a URL MCP server as ${env:NAME}`.
+10. **Not done.** No request was sent to the service with a token: the connection itself, the
+    Cursor and Codex records (MCPgram marks them as composed from those tools' documentation) and
+    the first read-only task are unverified. The `doctor` idea and the global service stay out.

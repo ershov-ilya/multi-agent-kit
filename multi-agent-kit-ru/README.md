@@ -80,13 +80,14 @@ npx multi-agent-kit locale none    # убрать ключ
 
 | Пак | Содержимое | Английская версия |
 |-----|------------|-------------------|
-| `core` | рабочий процесс kit для агентов, `/do`, `/refresh-context`, `/summary`, агент `search`, скилл `design-agent-pack` | есть |
+| `core` | рабочий процесс kit для агентов, `/do`, `/refresh-context`, `/summary`, агент `search`, скиллы `multi-agent-kit` (путеводитель и еженедельная проверка обновлений) и `design-agent-pack` | есть |
 | `development` | процесс решений (BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS и необязательная STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, скилл `threat-review` | есть |
 | `thinking` | `exothinking` — партнёр по мышлению для открытых задач | есть |
 | `design` | `design` (скилл-маршрутизатор) и два внешних скилла из репозиториев их авторов: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) и `emil-design-eng` ([Эмиль Ковальски](https://github.com/emilkowalski/skills)); внешние скиллы остаются на языке автора | есть |
 | `product` | `jobs-to-be-done`, `octalysis`, `nudge`, `user-best-practices-and-habits`, `presentation`, `state-transitions` | пока нет |
 | `growth` | `seogeo`, `internet-marketing`, `micro-markup`, `social-media-and-personal-brand` | пока нет |
 | `safety` | `secure-by-design`, `legal` | пока нет |
+| `mcpgram` | подключение к облаку [MCPgram](https://mcpgram.ru): MCP-сервер `mcpgram` и скилл `mcpgram`, который ведёт по шагам от токена до первой проверки | только русская редакция |
 
 По умолчанию включён только `core`. Проект получает ровно те паки, которые перечислил.
 
@@ -94,6 +95,8 @@ npx multi-agent-kit locale none    # убрать ключ
 
 | Пак | Скилл | Для чего |
 |-----|-------|----------|
+| `core` | `multi-agent-kit` | что такое kit, как он установлен здесь, как перейти от отдельных скиллов к полному kit-у, проверка обновлений раз в неделю |
+| `mcpgram` | `mcpgram` | подключение агента к MCPgram: токен, настройка клиента, проверка, разбор отказов |
 | `core` | `design-agent-pack` | проектирование, сборка и ревью паков на базе Agent Skills и MCP |
 | `design` | `design` | какой дизайн-скилл применять и в каком порядке: направление и вкус, реализация, анимации, критика |
 | `development` | `threat-review` | проход по RFC, ADR, TASK или BRD глазами атакующего до разработки |
@@ -128,6 +131,19 @@ npx -y multi-agent-kit-ru@2 add social-media-and-personal-brand internet-marketi
   jobs-to-be-done nudge presentation legal
 ```
 
+**Все скиллы русской редакции разом** сторонним CLI `skills`:
+
+```bash
+npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y        # в текущий проект
+npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y -g     # для всех проектов пользователя
+```
+
+`-y` ставит все скиллы без вопросов (то же, что `--skill '*'`), `-g` кладёт их в домашнюю папку
+(`~/.agents/skills`, `~/.claude/skills`). Вместе с остальными приезжают скилл-путеводитель
+`multi-agent-kit` и скилл `mcpgram`. Путеводитель объясняет агенту, что такое kit, как вырастить
+установку «только скиллы» до полного kit-а, и велит раз в неделю проверять обновления
+(`npx skills update` или `sync --update`, если стоит kit) и одной строкой сообщать, что изменилось.
+
 **От пробы к kit.** После `add` в проекте уже есть `multi-agent-kit.json`:
 
 ```bash
@@ -135,6 +151,33 @@ npx -y multi-agent-kit-ru@2 list --long      # что ещё доступно, �
 npx -y multi-agent-kit-ru@2 add growth       # пак целиком
 npx -y multi-agent-kit-ru@2 add core         # процесс kit: /do, /summary, агент search
 ```
+
+## MCPgram
+
+[MCPgram](https://mcpgram.ru) — облачный сервис MCP-инструментов для агента. Подключение
+необязательное и есть только в русской редакции; сейчас сервис бесплатный.
+
+```bash
+npx -y multi-agent-kit-ru@2 add mcpgram
+```
+
+Команда включает пак `mcpgram`: прописывает сервер `mcpgram` в настройки инструментов проекта
+(`.mcp.json` для Claude Code, `.cursor/mcp.json`, `.codex/config.toml` и другие) и ставит скилл
+`mcpgram`. После этого скажите агенту «подключи MCPgram»: он объяснит, что произойдёт, и проведёт
+по шагам.
+
+- **Токен выпускаете вы**, в кабинете <https://mcpgram.ru/account/agents>, и сами кладёте его в
+  переменную окружения `MCPGRAM_TOKEN`. В файлы проекта попадает только имя переменной, в записи
+  каждого инструмента: `${MCPGRAM_TOKEN}` для Claude Code, `${env:MCPGRAM_TOKEN}` для Cursor,
+  `bearer_token_env_var` для Codex. Агент не просит прислать токен в чат.
+- **Адрес** по умолчанию — `https://mcpgram.ru/mcp/planner/`, как в
+  [документации MCPgram для агентов](https://mcpgram.ru/docs/agents.md). Другой адрес задаётся в
+  `multi-agent-kit.json`: `"vars": { "mcpgram_url": "…" }`.
+- **Содержимое из облака** (инструменты, навыки, в будущем и платные) в репозитории kit-а не лежит:
+  обновление kit-а привозит свежую инструкцию по подключению, а само содержимое агент получает из
+  облака по вашему токену.
+- Скилл без kit-а: `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill mcpgram`.
+  Он привозит только инструкцию; запись сервера в настройки агент допишет по ней сам.
 
 ## Как это устроено
 

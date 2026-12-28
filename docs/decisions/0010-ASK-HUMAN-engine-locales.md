@@ -93,3 +93,5 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 ### History
 
 - 2026-12-28 — recorded after the release.
+- 2026-12-28 — RFC-0009 is implemented in 2.0.1 on the owner's request (pack `mcpgram`, Russian
+  edition); its open points moved to ASK-HUMAN-0011. RFC-0008 stays a draft.

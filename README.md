@@ -45,7 +45,7 @@ npx multi-agent-kit sync
 
 | Pack | Contents | Language |
 |------|----------|----------|
-| `core` | the kit workflow for agents, `/do`, `/refresh-context`, `/summary`, the `search` agent, skill `design-agent-pack` | English |
+| `core` | the kit workflow for agents, `/do`, `/refresh-context`, `/summary`, the `search` agent, skills `multi-agent-kit` (the guide and the weekly update check) and `design-agent-pack` | English |
 | `development` | the decisions process (BRD, TASK, ASK-HUMAN, TESTS, RFC, ADR, OPS, optional STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, skill `threat-review` | English |
 | `thinking` | `exothinking`: a thinking partner for open-ended, strategic and creative questions | English |
 | `design` | `design`, a router skill, plus two external skills fetched from their authors' repositories: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) and `emil-design-eng` ([Emil Kowalski](https://github.com/emilkowalski/skills)) | English |
@@ -136,6 +136,19 @@ npx -y multi-agent-kit@2 add core         # the kit workflow: /do, /summary, the
 A skill that `npx skills` already installed is never overwritten by the kit:
 [what to do](docs/reference.md#a-skill-is-already-installed-with-npx-skills).
 
+**All skills of the edition at once**, with the third-party CLI:
+
+```bash
+npx skills add ershov-ilya/multi-agent-kit -y        # into the current project
+npx skills add ershov-ilya/multi-agent-kit -y -g     # for every project of this user
+```
+
+`-y` installs every skill without questions (the same as `--skill '*'`); `-g` puts them into the
+home folder (`~/.agents/skills`, `~/.claude/skills`) instead of the project. Among them is the
+guide skill `multi-agent-kit`: it tells the agent what the kit is, how to grow a skills-only
+install into the full kit, and to check for updates once a week (`npx skills update`, or
+`sync --update` where the kit is installed) and say in one line what changed.
+
 ## Languages
 
 The kit is in English by default. A Russian edition ships as a locale: the package
@@ -165,6 +178,7 @@ Russian skills one at a time:
 ```bash
 npx -y multi-agent-kit-ru@2 add seogeo
 npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo
+npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y      # every Russian skill; -g for all projects
 ```
 
 The Russian README is in [multi-agent-kit-ru/README.md](multi-agent-kit-ru/README.md).

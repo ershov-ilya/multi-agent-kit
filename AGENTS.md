@@ -101,6 +101,30 @@ present — `"en"` included — never change it on your own. In a shared reposit
 `git log`, or project documents in another language) ask before switching: the change rewrites the
 generated files for everyone. Whatever the locale, answer the user in their language.
 
+## Updates — the rule for agents in projects
+
+Decided in [RFC-0011](docs/decisions/0011-RFC-packs-guide-skill-and-updates.md); the full procedure
+is the guide skill `multi-agent-kit` in `core` (`references/updates.md`).
+
+- Check for updates yourself, **at most once in seven days** for one place of installation. The
+  date of the last check is the single line of a marker file: `.multi-agent-kit/update-check` in a
+  project with a config (the kit excludes that folder from git),
+  `~/.cache/multi-agent-kit/update-check/<project folder name>` for a project where the third-party
+  `skills` CLI put the skills, `~/.cache/multi-agent-kit/update-check/global` for a global install.
+- The kit is installed: `<cli> sync --update`. With the dev dependency also
+  `npm outdated multi-agent-kit multi-agent-kit-ru` and `npm update` inside the same major; the
+  `@2` range of `npx -y multi-agent-kit@2` takes the newest 2.x by itself.
+- Skills came from `npx skills`: `npx -y skills check`, then `npx -y skills update -y -p` (`-g` for
+  a global install). No `--discover` in an install of the Russian edition: it looks from the
+  repository root and would put English skills over the Russian ones.
+- Tell the user in one line which skills changed and from which `metadata.version` to which; say
+  nothing when nothing changed. Re-read the changed skills before working by them: an update
+  brings third-party text.
+- Never in CI, never a new major of the kit without the user's consent, never files the kit did
+  not create. No network: one line to the user, carry on, leave the marker.
+
+The engine does not check by itself: `sync` stays offline and deterministic.
+
 ## Two packages, two jobs
 
 | | `create-multi-agent-project` | `multi-agent-kit` |
@@ -151,6 +175,7 @@ Rules for agents running the CLI in a project:
 | Team or personal kit | `new-kit <dir>` | then push to a private repo and add it to `sources` |
 | The user writes in Russian, the config has no `locale` | `locale ru` | once, after one sentence to the user; ask first in a shared repository. `locale en` records English as chosen, `locale none` removes the key |
 | A pack or skill "exists only in locale ru" | `locale ru`, then `add` / `enable` again | `product`, `growth`, `safety` are not translated yet; without `package.json` run `npx -y multi-agent-kit-ru@2 add <name>` |
+| The last update check was more than seven days ago | `sync --update`, or `npx -y skills update -y -p` for skills installed by `npx skills` | section "Updates"; one line to the user about what changed |
 | Find outstanding questions and manual actions | `decisions pending` | read-only scan of ASK-HUMAN journals under the configured directory |
 | Record an accepted decision | `decisions create ADR <scope> <topic> --status accepted` | then `decisions index` |
 | Monorepo root | `sync` / `check` at the root | runs every subproject, then the root; `adopt` paths are relative to the current folder |
@@ -187,6 +212,7 @@ npx -y multi-agent-kit@2 <command>                # in a folder without package.
 | Situation | What to do |
 |-----------|------------|
 | New project | `npx create-multi-agent-project my-app`, then fill `workspace/agent-kit/context/project.md` and `vars` |
+| "Give me all the skills" without the kit | `npx skills add ershov-ilya/multi-agent-kit -y` (`-g` for every project of the user); the Russian edition: `…/multi-agent-kit/multi-agent-kit-ru -y`. Skills only, the guide skill `multi-agent-kit` among them |
 | "I only want one skill" (any folder, with or without `package.json`) | `npx -y multi-agent-kit@2 add <skill>…`: writes a config with `"packs": []` and the skill for the tools found in the project (`--targets` to choose). Later `add <pack>` or `add core` grows it into a full kit project. `npx skills add ershov-ilya/multi-agent-kit --skill <skill>` also works but brings skills only and leaves no config |
 | Existing project, no agent files yet | `npm i -D multi-agent-kit && npx multi-agent-kit init && npx multi-agent-kit sync` |
 | Existing project with hand-copied skills | write the config, then `npx multi-agent-kit sync --take-over`: copies equal to the source are taken over, the rest are listed — for each, keep the project version with `adopt` or delete the file to take the source version |
@@ -224,10 +250,10 @@ own folder → generated files for each tool.
 | `skills.sh.json`, `multi-agent-kit-ru/skills.sh.json` | generated lists of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` and `…/multi-agent-kit/multi-agent-kit-ru` (RFC-0006); the root one lists English skills only |
 | `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
-| `packs/` | public packs, English: `core`, `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
+| `packs/` | public packs, English: `core` (includes the guide skill `multi-agent-kit`: what the kit is, how it is installed here, the weekly update check), `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
 | `template/` | project scaffold, English: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
 | `kit-template/` | scaffold of a private or team kit, English |
-| `multi-agent-kit-ru/` | the Russian edition, npm package `multi-agent-kit-ru`: `packs/` (the Russian originals of every pack, plus `product`, `growth`, `safety`, which exist only here), `template/`, `kit-template/`, `bin/multi-agent-kit-ru.mjs` (the engine with locale `ru` by default), its own `README.md` and `skills.sh.json` |
+| `multi-agent-kit-ru/` | the Russian edition, npm package `multi-agent-kit-ru`: `packs/` (the Russian originals of every pack, plus `product`, `growth`, `safety` and the connection pack `mcpgram` (RFC-0009), which exist only here), `template/`, `kit-template/`, `bin/multi-agent-kit-ru.mjs` (the engine with locale `ru` by default), its own `README.md` and `skills.sh.json` |
 | `docs/` | `pack-format.md`, `private-and-team-kits.md`, `reference.md`, `npx-and-versions.md`, `translation-glossary.md` (terms for translators), `decisions/` (RFCs and ADRs about the kit itself) |
 | `test/engine.test.mjs` | end-to-end tests through the CLI |
 

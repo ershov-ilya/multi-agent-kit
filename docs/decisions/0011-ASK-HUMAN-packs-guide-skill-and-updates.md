@@ -1,0 +1,110 @@
+---
+title: guide skill, updates and MCPgram — questions for the owner after 2.0.1
+related:
+  - 0011-RFC-packs-guide-skill-and-updates.md
+  - 0009-RFC-engine-mcpgram-connect.md
+created: 2026-12-28
+---
+
+# ASK-HUMAN-0011: the guide skill, the update rule and the MCPgram pack
+
+Questions and manual steps left by RFC-0011 and by the implementation of RFC-0009. None of them
+blocks the release.
+
+## H-01 [open] Which MCPgram address is the default: Planner or Core
+
+- Context and reason — RFC-0009 §2.1 records the owner's statement that the address is
+  `https://mcpgram.ru/core/`. The published agent documentation (`https://mcpgram.ru/docs/agents.md`,
+  description version `ru-2026-12-20.rfc0094.1`) and the Auth manifest
+  (`https://mcpgram.ru/auth/?format=json`, `personal_token.source.url`) give
+  `https://mcpgram.ru/mcp/planner/` for a personal token and say the unified address "will appear
+  here" later. The instruction was to take connection facts from the MCPgram project, so the pack
+  defaults to the published address.
+- Question — keep `https://mcpgram.ru/mcp/planner/` until the documentation changes, or switch the
+  default to `https://mcpgram.ru/core/` now?
+- Consequences for production — with the Planner address the agent sees the Planner tools only; the
+  catalog search and the marketplace tools need the unified address. A project can already set
+  `"vars": { "mcpgram_url": "https://mcpgram.ru/core/" }`. A token issued for "Planner only" is
+  refused at Core with `403 REACH_REQUIRED`.
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1.
+
+## H-02 [open] Core catalog tools are not in the published documentation
+
+- Context and reason — RFC-0009 §2.1 lists `core_get_catalog`, `core_list_services`,
+  `core_search_tools`, `core_call_tool`, `core_get_skill`, `core_get_agent_playbook`. The published
+  agent documentation names only `core_search_tools` and `core_call_tool`. The skill `mcpgram`
+  names these two and tells the agent to go by what the server lists in the session.
+- Question — are the other four live for a personal token? If yes, publish them in the MCPgram
+  documentation; the skill then gets a short "catalog and cloud skills" procedure in its next
+  version.
+- Consequences for production — until then the skill cannot tell an agent how to fetch a skill or
+  a playbook from the cloud: it only says that such content comes from the cloud by the token.
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1.
+
+## H-03 [open] How a new user registers an account
+
+- Context and reason — the agent documentation says the owner issues a token in the app
+  ("Настройки → Доступ агентов") or at `https://mcpgram.ru/account/agents`. It does not describe
+  how a person without an account gets one, and the account page is rendered by JavaScript. The
+  skill sends the user to the account page and says the sign-in will offer to create an account,
+  "check the exact steps on the page".
+- Question — what are the exact registration steps (email, phone, a messenger), and is the web
+  account open to everyone? Add them to the MCPgram documentation; the skill will follow it.
+- Consequences for production — the one step of the walk-through the agent cannot describe
+  precisely.
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1.
+
+## H-04 [open] The connection is not exercised with a token; variable syntax of five tools
+
+- Context and reason — no request with a token was sent. MCPgram's own client pages mark the
+  Cursor (`${env:NAME}`) and Codex (`bearer_token_env_var`) records as composed from those tools'
+  documentation, not verified. For GitHub Copilot, OpenCode, Kimi Code, Hermes and OpenClaw the
+  engine writes the header as `Bearer ${MCPGRAM_TOKEN}`; whether each of them substitutes that form
+  was not checked (OpenCode documents `{env:NAME}`).
+- Manual step — with a read-only token in `MCPGRAM_TOKEN`: `npx -y multi-agent-kit-ru@2 add
+  mcpgram` in an empty folder, then in Claude Code, Cursor and Codex check that the server
+  `mcpgram` is listed without an error and that `planner_get_day` answers.
+- Consequences for production — a wrong record shows as `401` at the first call; the skill's
+  refusal table covers it.
+- Check — the server is listed and the first read-only task returns the day in each of the three
+  tools.
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1. See also H-02 of ASK-HUMAN-0010 (Codex keys).
+
+## H-05 [open] Check the two `npx skills` commands and an update after the push
+
+- Context and reason — the commands were checked with a local clone as the source. A local source
+  is not tracked by `skills check`, so the update path of the new skills is unverified.
+- Manual step — after the push: in two empty folders run
+  `npx skills add ershov-ilya/multi-agent-kit -y` and
+  `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y`; later, after any commit that
+  changes a skill, `npx skills check` and `npx skills update -y -p` in both.
+- Check — 5 skills in the first folder and 18 in the second, `multi-agent-kit` in both, `mcpgram`
+  only in the second; after the later commit the changed skill is updated and the Russian install
+  stays Russian.
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1.
+
+## H-06 [open] An update check in the engine
+
+- Context and reason — RFC-0011 §2.2 keeps the weekly check as an instruction for agents: `sync`
+  stays offline. An agent that never loads the rule never checks.
+- Question — add a read-only command (`multi-agent-kit outdated`: kit version against npm, git
+  sources against their remotes) that a session hook may call once a week, in 2.1.0?
+
+### History
+
+- 2026-12-28 — recorded during the work on 2.0.1.
