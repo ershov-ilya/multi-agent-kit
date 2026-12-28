@@ -177,11 +177,11 @@ Russian skills one at a time:
 
 ```bash
 npx -y multi-agent-kit-ru@2 add seogeo
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y      # every Russian skill; -g for all projects
+npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill seogeo
+npx skills add ershov-ilya/multi-agent-kit/preset-ru -y      # every Russian skill; -g for all projects
 ```
 
-The Russian README is in [multi-agent-kit-ru/README.md](multi-agent-kit-ru/README.md).
+The Russian README is in [preset-ru/README.md](preset-ru/README.md).
 
 ## For teams
 

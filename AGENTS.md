@@ -66,18 +66,18 @@ Say it in the user's terms, not in terms of layers:
 Decided in [ADR-0010](docs/decisions/0010-ADR-engine-locales.md).
 
 - **English is the default.** `packs/`, `template/` and `kit-template/` hold English text only. The
-  Russian edition is the locale package `multi-agent-kit-ru/` in this repository: the same tree
+  Russian edition is the locale package `preset-ru/` in this repository: the same tree
   (`packs/`, `template/`, `kit-template/`), released with the kit under the same version.
 - **A locale is an overlay, not a source.** A project sets `"locale": "ru"` (or runs
-  `multi-agent-kit locale ru`); the engine then lays `multi-agent-kit-ru/packs/<pack>` over
+  `multi-agent-kit locale ru`); the engine then lays `preset-ru/packs/<pack>` over
   `packs/<pack>`: an item with the same kind and name is replaced with all its files, an item
   without a Russian version stays English. Pack names and selectors do not change
   (`mak:growth/skills/seogeo`); only the `Source:` marker names the layer (`mak-ru:…`).
-- **Locale-only packs.** `product`, `growth` and `safety` exist only in `multi-agent-kit-ru/packs/`
+- **Locale-only packs.** `product`, `growth` and `safety` exist only in `preset-ru/packs/`
   until they are translated. Without the locale they are not listed, and a config that names one
   stops `sync` with `… exists only in locale "ru": run "multi-agent-kit locale ru"`.
 - **Russian is the original, English is the translation.** A skill is written or changed in
-  `multi-agent-kit-ru/packs/…` first, then translated to `packs/…`. Never edit only the English
+  `preset-ru/packs/…` first, then translated to `packs/…`. Never edit only the English
   text of a translated item.
 - **Versions keep the two in step.** Every `SKILL.md` has `metadata.version` in its frontmatter
   (`"1.0.0"`). **Changed the meaning of a Russian skill — bump its version** (MINOR for a change of
@@ -212,7 +212,7 @@ npx -y multi-agent-kit@2 <command>                # in a folder without package.
 | Situation | What to do |
 |-----------|------------|
 | New project | `npx create-multi-agent-project my-app`, then fill `workspace/agent-kit/context/project.md` and `vars` |
-| "Give me all the skills" without the kit | `npx skills add ershov-ilya/multi-agent-kit -y` (`-g` for every project of the user); the Russian edition: `…/multi-agent-kit/multi-agent-kit-ru -y`. Skills only, the guide skill `multi-agent-kit` among them |
+| "Give me all the skills" without the kit | `npx skills add ershov-ilya/multi-agent-kit -y` (`-g` for every project of the user); the Russian edition: `…/multi-agent-kit/preset-ru -y`. Skills only, the guide skill `multi-agent-kit` among them |
 | "I only want one skill" (any folder, with or without `package.json`) | `npx -y multi-agent-kit@2 add <skill>…`: writes a config with `"packs": []` and the skill for the tools found in the project (`--targets` to choose). Later `add <pack>` or `add core` grows it into a full kit project. `npx skills add ershov-ilya/multi-agent-kit --skill <skill>` also works but brings skills only and leaves no config |
 | Existing project, no agent files yet | `npm i -D multi-agent-kit && npx multi-agent-kit init && npx multi-agent-kit sync` |
 | Existing project with hand-copied skills | write the config, then `npx multi-agent-kit sync --take-over`: copies equal to the source are taken over, the rest are listed — for each, keep the project version with `adopt` or delete the file to take the source version |
@@ -247,13 +247,13 @@ own folder → generated files for each tool.
 | `src/add.mjs` | `add`: minimal config for a project without one (target detection, `cli`), then `enable` |
 | `src/lint.mjs` | pack validation: frontmatter, description ≤ 1024, links, secrets, deny list, vars without defaults, `skills.sh.json` and variables in skills of a source that has it; in a source with locales: `metadata.version` of each skill, versions of en/ru pairs, and a locale source against its original (file lists, `external`, anchors of links) |
 | `src/skills-manifest.mjs`, `scripts/skills-manifest.mjs` | what `skills.sh.json` must contain; the script that writes it (`npm run skills:manifest`) |
-| `skills.sh.json`, `multi-agent-kit-ru/skills.sh.json` | generated lists of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` and `…/multi-agent-kit/multi-agent-kit-ru` (RFC-0006); the root one lists English skills only |
+| `skills.sh.json`, `preset-ru/skills.sh.json` | generated lists of `packs/<pack>/skills` folders for the third-party `npx skills add ershov-ilya/multi-agent-kit` and `…/multi-agent-kit/preset-ru` (RFC-0006); the root one lists English skills only |
 | `src/decisions.mjs` | numbered BRD / TASK / ASK-HUMAN / TESTS / RFC / ADR / OPS documents and `ACTIVE.md` |
 | `src/create.mjs`, `src/init.mjs` | `create` (project template), `new-kit` (kit template), `init` (config for an existing project) |
 | `packs/` | public packs, English: `core` (includes the guide skill `multi-agent-kit`: what the kit is, how it is installed here, the weekly update check), `development` (includes Decisions, brd-agent, design-agent, adr-agent, security-agent with the threat-review skill, dev-agent and full-cycle-agent, legacy selector `decisions`), `thinking`, `design` (a router skill plus two external skills: Taste Skill and `emil-design-eng`) |
 | `template/` | project scaffold, English: `workspace/` + `web/` + `engine/`, orchestrator and zone subagents |
 | `kit-template/` | scaffold of a private or team kit, English |
-| `multi-agent-kit-ru/` | the Russian edition, npm package `multi-agent-kit-ru`: `packs/` (the Russian originals of every pack, plus `product`, `growth`, `safety` and the connection pack `mcpgram` (RFC-0009), which exist only here), `template/`, `kit-template/`, `bin/multi-agent-kit-ru.mjs` (the engine with locale `ru` by default), its own `README.md` and `skills.sh.json` |
+| `preset-ru/` | the Russian edition, npm package `multi-agent-kit-ru`: `packs/` (the Russian originals of every pack, plus `product`, `growth`, `safety` and the connection pack `mcpgram` (RFC-0009), which exist only here), `template/`, `kit-template/`, `bin/multi-agent-kit-ru.mjs` (the engine with locale `ru` by default), its own `README.md` and `skills.sh.json` |
 | `docs/` | `pack-format.md`, `private-and-team-kits.md`, `reference.md`, `npx-and-versions.md`, `translation-glossary.md` (terms for translators), `decisions/` (RFCs and ADRs about the kit itself) |
 | `test/engine.test.mjs` | end-to-end tests through the CLI |
 
@@ -261,7 +261,7 @@ own folder → generated files for each tool.
 
 ```bash
 npm test                                  # all tests (node:test, no dependencies)
-npm run lint                              # lint both editions: packs/ and multi-agent-kit-ru/
+npm run lint                              # lint both editions: packs/ and preset-ru/
 node bin/multi-agent-kit.mjs <command>    # run the CLI from a checkout
 ```
 
@@ -279,11 +279,11 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
 
 ### Add or change a skill in a public pack
 
-0. **Two places.** Write the Russian original in `multi-agent-kit-ru/packs/<pack>/skills/<name>/`
+0. **Two places.** Write the Russian original in `preset-ru/packs/<pack>/skills/<name>/`
    and its English translation in `packs/<pack>/skills/<name>/`: the same folder name, the same
    `name`, the same list of files, the same `metadata.version`. A change of meaning starts in the
    Russian file and bumps its version; then the English file is brought up and gets the same
-   version. A skill that is not translated yet lives only in `multi-agent-kit-ru/` and is
+   version. A skill that is not translated yet lives only in `preset-ru/` and is
    locale-only. Terms: `docs/translation-glossary.md`. A skill contributed in English only goes to
    `packs/` and is used under every locale.
 1. `packs/<pack>/skills/<name>/SKILL.md`, folder name = `name`, description ≤ 1024 characters that
@@ -326,7 +326,7 @@ or review Agent Skills + MCP packs and choose how to deliver them to the target 
 
 ### Change the project template
 
-The template exists twice: `template/` (English) and `multi-agent-kit-ru/template/` (Russian, copied
+The template exists twice: `template/` (English) and `preset-ru/template/` (Russian, copied
 over the English one by `create --locale ru`); the same for `kit-template/`. Change both.
 
 `template/` is copied once by `create`; files there belong to the new project afterwards. Use

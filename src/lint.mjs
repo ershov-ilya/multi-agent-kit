@@ -53,7 +53,7 @@ async function editions(sourceRoot) {
   if (meta.locales) {
     const found = [];
     for (const [code, entry] of Object.entries(meta.locales)) {
-      const localeRoot = entry?.path && path.resolve(sourceRoot, entry.path);
+      const localeRoot = path.resolve(sourceRoot, entry?.path || `preset-${code}`);
       if (localeRoot && await isDirectory(path.join(localeRoot, "packs"))) found.push({ code, baseRoot: sourceRoot, localeRoot, linted: "base" });
     }
     return found;
@@ -62,7 +62,7 @@ async function editions(sourceRoot) {
     // The base source is the nearest folder above whose declaration points back here.
     for (let parent = path.dirname(sourceRoot); parent !== path.dirname(parent); parent = path.dirname(parent)) {
       const base = await readJson(path.join(parent, SOURCE_FILE));
-      const declared = base?.locales?.[meta.locale]?.path;
+      const declared = base?.locales?.[meta.locale] && (base.locales[meta.locale].path || `preset-${meta.locale}`);
       if (declared && path.resolve(parent, declared) === sourceRoot) return [{ code: meta.locale, baseRoot: parent, localeRoot: sourceRoot, linted: "locale" }];
     }
   }

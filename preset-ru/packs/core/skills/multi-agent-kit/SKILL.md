@@ -48,9 +48,9 @@ metadata:
 | Задача | Команда |
 |---|---|
 | Один скилл или пак в любую папку | `npx -y multi-agent-kit-ru@2 add <имя>` |
-| Все скиллы русской редакции сторонним установщиком | `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y` |
+| Все скиллы русской редакции сторонним установщиком | `npx skills add ershov-ilya/multi-agent-kit/preset-ru -y` |
 | То же для всех проектов пользователя | добавь `-g` |
-| Один скилл сторонним установщиком | `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill <имя>` |
+| Один скилл сторонним установщиком | `npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill <имя>` |
 | Полный kit в проекте на Node | `npm i -D multi-agent-kit multi-agent-kit-ru`, затем `npx multi-agent-kit init --locale ru` и `npx multi-agent-kit sync` |
 | Полный kit в папке без `package.json` | `npx -y multi-agent-kit-ru@2 init`, затем `npx -y multi-agent-kit-ru@2 sync` |
 | Новый проект с оркестратором и субагентами | `npx -y multi-agent-kit-ru@2 create <папка> --install` |
@@ -88,7 +88,7 @@ metadata:
 сервисов. Содержимое, которое хранится в облаке, в репозитории не лежит: агент получает его из
 облака по токену пользователя, порядок описан в скилле `mcpgram` (`../mcpgram/SKILL.md`, пак
 `mcpgram` русской редакции; если его нет рядом — `npx -y multi-agent-kit-ru@2 add mcpgram` или
-`npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill mcpgram`).
+`npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill mcpgram`).
 
 ## Язык
 
@@ -106,7 +106,7 @@ metadata:
 
 ## Где подробности
 
-- [README русской редакции](https://github.com/ershov-ilya/multi-agent-kit/blob/main/multi-agent-kit-ru/README.md)
+- [README русской редакции](https://github.com/ershov-ilya/multi-agent-kit/blob/main/preset-ru/README.md)
 - [README kit-а](https://github.com/ershov-ilya/multi-agent-kit/blob/main/README.md) (английский)
 - [AGENTS.md — справка для агентов](https://github.com/ershov-ilya/multi-agent-kit/blob/main/AGENTS.md)
 - [Формат паков](https://github.com/ershov-ilya/multi-agent-kit/blob/main/docs/pack-format.md)

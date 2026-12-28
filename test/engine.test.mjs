@@ -14,7 +14,7 @@ async function write(root, relative, content) {
 }
 
 // The Russian edition as a command: the same engine with the locale "ru" as the default of a new config.
-const localeCli = path.resolve(path.dirname(cli), "../multi-agent-kit-ru/bin/multi-agent-kit-ru.mjs");
+const localeCli = path.resolve(path.dirname(cli), "../preset-ru/bin/multi-agent-kit-ru.mjs");
 
 function runner(root, binary = cli) {
   return (args, success = true) => {
@@ -1253,7 +1253,7 @@ test("links between items are rewritten per tool and {{mak.root}} resolves at a 
 
     // Without a local layer the workflow text names the subproject layers instead of a placeholder.
     await write(base, "kit/multi-agent-kit.source.json", '{ "id": "kit" }');
-    await write(base, "kit/packs/core/context/agent-kit-workflow.md", await readFile(path.join(path.dirname(cli), "../multi-agent-kit-ru/packs/core/context/agent-kit-workflow.md"), "utf8"));
+    await write(base, "kit/packs/core/context/agent-kit-workflow.md", await readFile(path.join(path.dirname(cli), "../preset-ru/packs/core/context/agent-kit-workflow.md"), "utf8"));
     await write(base, "multi-agent-kit.json", JSON.stringify({ name: "mono", locale: "ru", targets: ["claude", "codex"], sources: [{ path: "kit" }], packs: ["core"], subprojects: [{ path: "workspace", scope: false }, "web"] }));
     run(["sync"]);
     for (const file of ["AGENTS.md", ".claude/rules/agent-kit-workflow.md"]) {
@@ -2716,15 +2716,15 @@ test("the bundled kit: English packs and templates carry no Cyrillic, both editi
   // The message table of the engine is the one place where Russian lives outside the locale package.
   assert.deepEqual(cyrillic, []);
   assert.match(run(["lint", "packs", "--strict-translations"]), /0 errors, 0 warnings/);
-  assert.match(run(["lint", "multi-agent-kit-ru", "--strict-translations"]), /0 errors, 0 warnings/);
+  assert.match(run(["lint", "preset-ru", "--strict-translations"]), /0 errors, 0 warnings/);
   const kitPackage = JSON.parse(await readFile(path.join(repository, "package.json"), "utf8"));
-  const localePackage = JSON.parse(await readFile(path.join(repository, "multi-agent-kit-ru/package.json"), "utf8"));
-  assert.ok(!kitPackage.files.some((entry) => entry.startsWith("multi-agent-kit-ru")), "the Russian edition is a package of its own");
+  const localePackage = JSON.parse(await readFile(path.join(repository, "preset-ru/package.json"), "utf8"));
+  assert.ok(!kitPackage.files.some((entry) => entry.startsWith("preset-ru")), "the Russian edition is a package of its own");
   assert.equal(localePackage.version, kitPackage.version);
   assert.equal(localePackage.dependencies["multi-agent-kit"], `^${kitPackage.version}`);
-  assert.deepEqual(JSON.parse(await readFile(path.join(repository, "multi-agent-kit.source.json"), "utf8")).locales, { ru: { package: "multi-agent-kit-ru", path: "multi-agent-kit-ru" } });
+  assert.deepEqual(JSON.parse(await readFile(path.join(repository, "multi-agent-kit.source.json"), "utf8")).locales, { ru: { package: "multi-agent-kit-ru", path: "preset-ru" } });
   // Every Russian skill and every English one has a version.
-  for (const root of ["packs", "multi-agent-kit-ru/packs"]) {
+  for (const root of ["packs", "preset-ru/packs"]) {
     for (const pack of await readdir(path.join(repository, root))) {
       for (const name of await readdir(path.join(repository, root, pack, "skills")).catch(() => [])) {
         const file = path.join(repository, root, pack, "skills", name, "SKILL.md");
@@ -2839,6 +2839,37 @@ test("Codex gets the headers of a URL MCP server: a bearer token from the enviro
     // The other tools keep the headers as they were written.
     assert.deepEqual(JSON.parse(await readFile(path.join(project, ".mcp.json"), "utf8")).mcpServers.hosted.headers, { Authorization: "Bearer ${HOSTED_TOKEN}", "X-Workspace": "${WORKSPACE_ID}", "X-Client": "kit" });
     assert.match(run(["sync"]), /\(0 changed, 0 removed/);
+  } finally {
+    await rm(base, { recursive: true });
+  }
+});
+
+test("a locale folder named preset-<code> is found without a path in the source declaration", async () => {
+  const base = await mkdtemp(path.join(tmpdir(), "multi-agent-kit-preset-"));
+  const run = runner(path.join(base, "project"));
+  try {
+    // "ru" is declared without a path, "de" is not declared at all: both live in preset-<code>/.
+    await write(base, "kit/multi-agent-kit.source.json", '{ "id": "kit", "locales": { "ru": {} } }');
+    await write(base, "kit/packs/core/skills/hello/SKILL.md", skillFile("hello", "English", "Hello."));
+    for (const [code, word] of [["ru", "Привет"], ["de", "Hallo"]]) {
+      await write(base, `kit/preset-${code}/multi-agent-kit.source.json`, JSON.stringify({ id: `kit-${code}`, localeOf: "kit", locale: code }));
+      await write(base, `kit/preset-${code}/packs/core/skills/hello/SKILL.md`, skillFile("hello", word, `${word}.`));
+    }
+    // A folder that only looks like a preset is ignored.
+    await write(base, "kit/preset-fr/readme.txt", "not a locale");
+    const config = { name: "demo", locale: "ru", targets: ["claude"], sources: [{ path: "../kit" }], packs: ["core"] };
+    await write(base, "project/multi-agent-kit.json", JSON.stringify(config));
+    spawnSync("git", ["init", "-q"], { cwd: path.join(base, "project") });
+    const read = () => readFile(path.join(base, "project/.claude/skills/hello/SKILL.md"), "utf8");
+    run(["sync"]);
+    assert.match(await read(), /Привет[\s\S]*Source: kit-ru:core\/skills\/hello\/SKILL\.md/);
+    await write(base, "project/multi-agent-kit.json", JSON.stringify({ ...config, locale: "de" }));
+    run(["sync"]);
+    assert.match(await read(), /Hallo[\s\S]*Source: kit-de:core\/skills\/hello\/SKILL\.md/);
+    await write(base, "project/multi-agent-kit.json", JSON.stringify({ ...config, locale: "fr" }));
+    run(["sync"]);
+    assert.match(await read(), /English[\s\S]*Source: kit:core\/skills\/hello\/SKILL\.md/);
+    assert.match(runner(base)(["lint", "kit/preset-ru"]), /0 errors/);
   } finally {
     await rm(base, { recursive: true });
   }

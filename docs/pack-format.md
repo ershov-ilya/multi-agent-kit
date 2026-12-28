@@ -139,13 +139,16 @@ A source may have editions in other languages. The base source declares them, an
 folder (or an npm package) with the same `packs/` tree:
 
 ```
-multi-agent-kit.source.json   { "id": "my-kit", "locales": { "ru": { "path": "my-kit-ru", "package": "my-kit-ru" } } }
+multi-agent-kit.source.json   { "id": "my-kit", "locales": { "ru": { "package": "my-kit-ru" } } }
 packs/<pack>/…                the default language
-my-kit-ru/
+preset-ru/
   multi-agent-kit.source.json { "id": "my-kit-ru", "localeOf": "my-kit", "locale": "ru" }
   packs/<pack>/…              the same packs and item names in Russian
 ```
 
+- The folder of an edition is `preset-<code>` by convention. Such a folder with `packs/` and its
+  own declaration is found even when the base source does not list it under `locales`; list it to
+  name an npm `package`, or a `path` when the folder is called differently.
 - `path` is relative to the source folder; `package` is looked up in the project's `node_modules`
   and next to the running engine. A project may point at the edition itself:
   `{ "path": "../my-kit", "locales": { "ru": { "path": "../my-kit-ru" } } }` in `sources`.

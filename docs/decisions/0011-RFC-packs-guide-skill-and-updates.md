@@ -18,7 +18,7 @@ Two commands of the third-party `skills` CLI must be enough, in a project or glo
 
 ```bash
 npx skills add ershov-ilya/multi-agent-kit                      # the English edition
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru   # the Russian edition
+npx skills add ershov-ilya/multi-agent-kit/preset-ru   # the Russian edition
 ```
 
 After either of them the agent must have:
@@ -37,7 +37,7 @@ The English edition says nothing about the cloud service until its global versio
 ### 2.1 A guide skill named `multi-agent-kit` in `core`
 
 `packs/core/skills/multi-agent-kit/` (English) and
-`multi-agent-kit-ru/packs/core/skills/multi-agent-kit/` (the Russian original), version `1.0.0`,
+`preset-ru/packs/core/skills/multi-agent-kit/` (the Russian original), version `1.0.0`,
 files `SKILL.md`, `references/commands.md`, `references/updates.md`.
 
 - It is the one skill that arrives with every way of installing: `core` is enabled by default in a
@@ -103,10 +103,10 @@ naming a service.
 | Check | Result |
 |---|---|
 | `npx skills add <clone> -y` in an empty folder | "Found 5 skills", all installed: `design`, `design-agent-pack`, `exothinking`, `multi-agent-kit`, `threat-review`; real files in `.agents/skills`, links in `.claude/skills`; no file mentions the cloud service |
-| `npx skills add <clone>/multi-agent-kit-ru -y` | "Found 18 skills", the Russian guide and `mcpgram` among them |
+| `npx skills add <clone>/preset-ru -y` | "Found 18 skills", the Russian guide and `mcpgram` among them |
 | the same with `-g` and a temporary `HOME` | 18 skills in `~/.agents/skills`, linked from `~/.claude/skills`; nothing written to the current folder |
 | `npx skills check` after an install from a local folder | "No project skills to update": a local source is not tracked |
-| `npx skills check` and `update -y` in an install of one Russian skill from GitHub (2.0.0) | "All project skills are up to date"; the lock keeps `source: ershov-ilya/multi-agent-kit` and `skillPath: multi-agent-kit-ru/packs/…/SKILL.md`, so the Russian file is the one tracked |
+| `npx skills check` and `update -y` in an install of one Russian skill from GitHub (2.0.0) | "All project skills are up to date"; the lock keeps `source: ershov-ilya/multi-agent-kit` and `skillPath: preset-ru/packs/…/SKILL.md`, so the Russian file is the one tracked |
 | the hint printed by `check` in that install | "4 new skills available … run `npx skills update -p --discover`" — the English skills of the repository root: discovery ignores the subfolder the install came from |
 | `multi-agent-kit-ru add mcpgram` for eight tools | the server is written for each, see RFC-0009 §11 |
 
@@ -147,10 +147,10 @@ naming a service.
 
 | Path | What |
 |---|---|
-| `packs/core/skills/multi-agent-kit/`, `multi-agent-kit-ru/packs/core/skills/multi-agent-kit/` | the guide skill, two editions |
-| `packs/core/context/agent-kit-workflow.md`, `multi-agent-kit-ru/packs/core/context/agent-kit-workflow.md` | the short update rule |
-| `multi-agent-kit-ru/packs/mcpgram/` | the connection pack (RFC-0009) |
+| `packs/core/skills/multi-agent-kit/`, `preset-ru/packs/core/skills/multi-agent-kit/` | the guide skill, two editions |
+| `packs/core/context/agent-kit-workflow.md`, `preset-ru/packs/core/context/agent-kit-workflow.md` | the short update rule |
+| `preset-ru/packs/mcpgram/` | the connection pack (RFC-0009) |
 | `src/sync.mjs` | `${env:NAME}` for Cursor, removal of a stale `.mcp.json` |
 | `test/engine.test.mjs` | two tests |
-| `README.md`, `multi-agent-kit-ru/README.md`, `AGENTS.md` | the "all skills" commands, the update rule, the MCPgram section (Russian README only) |
-| `skills.sh.json`, `multi-agent-kit-ru/skills.sh.json` | the Russian one gains `./packs/mcpgram/skills` |
+| `README.md`, `preset-ru/README.md`, `AGENTS.md` | the "all skills" commands, the update rule, the MCPgram section (Russian README only) |
+| `skills.sh.json`, `preset-ru/skills.sh.json` | the Russian one gains `./packs/mcpgram/skills` |

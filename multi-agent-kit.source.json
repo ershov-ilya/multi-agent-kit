@@ -1,5 +1,5 @@
 {
   "id": "mak",
   "private": false,
-  "locales": { "ru": { "package": "multi-agent-kit-ru", "path": "multi-agent-kit-ru" } }
+  "locales": { "ru": { "package": "multi-agent-kit-ru", "path": "preset-ru" } }
 }

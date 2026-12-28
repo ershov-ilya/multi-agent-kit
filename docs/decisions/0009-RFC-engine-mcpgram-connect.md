@@ -306,7 +306,7 @@ In `test/engine.test.mjs`, through the real CLI in temporary directories, withou
 
 ## 11. Implementation notes (2.0.1)
 
-1. **Where the pack lives.** `multi-agent-kit-ru/packs/mcpgram/`: `pack.json`, `mcp/mcpgram.json`,
+1. **Where the pack lives.** `preset-ru/packs/mcpgram/`: `pack.json`, `mcp/mcpgram.json`,
    `skills/mcpgram/SKILL.md` (`metadata.version: "1.0.0"`). There is no English original, so the
    pack is locale-only: without `"locale": "ru"` it is not listed and `add mcpgram` stops with
    `"mcpgram" exists only in locale "ru"`. It is in no template and is never enabled by default.

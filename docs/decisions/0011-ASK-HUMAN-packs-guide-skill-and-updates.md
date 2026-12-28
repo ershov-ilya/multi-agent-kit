@@ -88,7 +88,7 @@ blocks the release.
   is not tracked by `skills check`, so the update path of the new skills is unverified.
 - Manual step — after the push: in two empty folders run
   `npx skills add ershov-ilya/multi-agent-kit -y` and
-  `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y`; later, after any commit that
+  `npx skills add ershov-ilya/multi-agent-kit/preset-ru -y`; later, after any commit that
   changes a skill, `npx skills check` and `npx skills update -y -p` in both.
 - Check — 5 skills in the first folder and 18 in the second, `multi-agent-kit` in both, `mcpgram`
   only in the second; after the later commit the changed skill is updated and the Russian install
@@ -108,3 +108,17 @@ blocks the release.
 ### History
 
 - 2026-12-28 — recorded during the work on 2.0.1.
+
+## H-07 [open] The npm name of the Russian edition after the folder rename
+
+- Context and reason — in 2.0.1 the folder `multi-agent-kit-ru/` became `preset-ru/` at the owner's
+  request, for the command `npx skills add ershov-ilya/multi-agent-kit/preset-ru`. The npm package,
+  its executable and the commands `npx -y multi-agent-kit-ru@2 …` kept the old name: `preset-ru`
+  says nothing in the npm registry, and the package name is not part of the `skills` command.
+- Question — keep the npm name `multi-agent-kit-ru`? It can still be changed freely until the first
+  `npm publish`.
+
+### History
+
+- 2026-12-28 — recorded with the rename.
+

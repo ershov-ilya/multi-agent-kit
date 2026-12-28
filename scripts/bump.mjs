@@ -30,7 +30,7 @@ if (useGit && git("status", "--porcelain")) {
 const files = {
   kit: path.join(root, "package.json"),
   create: path.join(root, "create-multi-agent-project", "package.json"),
-  locale: path.join(root, "multi-agent-kit-ru", "package.json"),
+  locale: path.join(root, "preset-ru", "package.json"),
 };
 const kit = JSON.parse(await readFile(files.kit, "utf8"));
 const create = JSON.parse(await readFile(files.create, "utf8"));

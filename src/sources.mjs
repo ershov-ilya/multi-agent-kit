@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -39,16 +39,33 @@ const readMeta = async (directory) => {
   return await exists(file) ? JSON.parse(await readFile(file, "utf8")) : {};
 };
 
+// The folder of a locale inside its source, by convention: preset-ru, preset-de, …
+export const presetFolder = (code) => `preset-${code}`;
+
+// Locale codes a source carries as folders without declaring them: preset-<code>/ with packs/ and a
+// declaration that names the code. A new preset needs no change in the engine.
+async function presetCodes(directory) {
+  const codes = [];
+  for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+    const match = entry.isDirectory() && entry.name.match(/^preset-([a-z]{2}(?:-[A-Z]{2})?)$/);
+    if (!match || !await exists(path.join(directory, entry.name, "packs"))) continue;
+    const meta = await readMeta(path.join(directory, entry.name));
+    if (meta.localeOf && meta.locale === match[1]) codes.push(match[1]);
+  }
+  return codes;
+}
+
 // The overlay source of one locale (ADR-0010, section 2.2). The base source declares it in
-// multi-agent-kit.source.json ("locales": { "ru": { "package", "path" } }, path relative to the source);
-// a project may point elsewhere with the same key on its source entry (path relative to the project).
+// multi-agent-kit.source.json ("locales": { "ru": { "package", "path" } }, path relative to the source;
+// without "path" the folder is preset-<code>); a project may point elsewhere with the same key on its
+// source entry (path relative to the project).
 async function locateLocale(root, spec, source, declared) {
   const tries = [];
   const own = spec.locales && typeof spec.locales === "object" ? spec.locales[declared.code] : null;
   if (own?.path) tries.push({ path: path.resolve(root, expandHome(own.path)), own: true });
   if (own?.package) tries.push({ package: own.package });
   const meta = declared.meta || {};
-  const byPath = meta.path ? [{ path: path.resolve(source.directory, meta.path) }] : [];
+  const byPath = [{ path: path.resolve(source.directory, meta.path || presetFolder(declared.code)) }];
   const byPackage = meta.package ? [{ package: meta.package }] : [];
   tries.push(...(source.mode === "package" ? [...byPackage, ...byPath] : [...byPath, ...byPackage]));
   for (const attempt of tries) {
@@ -135,7 +152,7 @@ export async function resolveSources(root, config, { update = false, warn = cons
       missingLocales: [],
     };
     const ownLocales = spec.locales && typeof spec.locales === "object" ? spec.locales : {};
-    for (const code of [...new Set([...Object.keys(meta.locales || {}), ...Object.keys(ownLocales)])].sort()) {
+    for (const code of [...new Set([...Object.keys(meta.locales || {}), ...Object.keys(ownLocales), ...await presetCodes(located.directory)])].sort()) {
       const packageName = ownLocales[code]?.package || meta.locales?.[code]?.package || null;
       const found = await locateLocale(root, spec, source, { code, meta: meta.locales?.[code] });
       if (!found) {

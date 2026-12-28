@@ -14,7 +14,7 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 - Context and reason — 2.0.0 adds the package `multi-agent-kit-ru`; publishing is never done by an
   agent.
 - Manual step — from the tag `v2.0.0`, in this order: `npm publish` in the repository root
-  (`multi-agent-kit`), `npm publish` in `multi-agent-kit-ru/`, `npm publish` in
+  (`multi-agent-kit`), `npm publish` in `preset-ru/`, `npm publish` in
   `create-multi-agent-project/`. The locale package depends on `multi-agent-kit@^2.0.0`, so the kit
   goes first. The name `multi-agent-kit-ru` must be free on npm: not checked.
 - Consequences for production — until `multi-agent-kit-ru` is on npm, the commands
@@ -55,10 +55,10 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 
 - 2026-12-28 — recorded; the owner had not decided the wording.
 
-## H-04 [done] `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru` against GitHub
+## H-04 [done] `npx skills add ershov-ilya/multi-agent-kit/preset-ru` against GitHub
 
 - Context and reason — the third-party `skills` CLI was tried with a subfolder source on a local
-  copy only. `multi-agent-kit-ru/skills.sh.json` exists and is linted.
+  copy only. `preset-ru/skills.sh.json` exists and is linted.
 - Manual step — after the push, run the command from the Russian README in an empty folder.
 - Consequences for production — if the CLI does not accept a subfolder, the second install command
   of the Russian README has to be removed; `npx -y multi-agent-kit-ru@2 add <skill>` stays.
@@ -67,7 +67,7 @@ Questions and manual steps left by the implementation of ADR-0010. None of them 
 
 - 2026-12-28 — recorded at the end of phase 1.
 - 2026-12-28 — checked against GitHub after the push, `skills` CLI 1.12.2, telemetry off:
-  `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo` found 16 skills and
+  `npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill seogeo` found 16 skills and
   installed the Russian `seogeo`; `npx skills add ershov-ilya/multi-agent-kit --skill exothinking`
   found 4 English skills and installed one. `npx -y github:ershov-ilya/multi-agent-kit add
   exothinking` in an empty folder also works. Both README commands stay.

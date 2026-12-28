@@ -7,7 +7,7 @@ that make agents better at product, engineering and thinking work.
 
 1. Pick the pack that fits (`product`, `growth`, `safety`, `thinking`, …) or propose a new one in
    an issue first. The kit has two editions: English in `packs/` and Russian in
-   `multi-agent-kit-ru/packs/`. The maintainers write in Russian first and translate, so a change
+   `preset-ru/packs/`. The maintainers write in Russian first and translate, so a change
    to an existing skill goes into both files and bumps `metadata.version` in both (the rules are
    in [AGENTS.md](AGENTS.md), "Languages and locales"; terms in
    [docs/translation-glossary.md](docs/translation-glossary.md)). A new skill in English only is

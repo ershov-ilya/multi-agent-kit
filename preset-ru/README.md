@@ -42,7 +42,7 @@ npx -y multi-agent-kit-ru@2 create my-app --install
 
 ```bash
 npx -y multi-agent-kit-ru@2 add seogeo                                            # установщик kit
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo      # сторонний CLI skills
+npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill seogeo      # сторонний CLI skills
 ```
 
 Первая команда создаёт минимальный `multi-agent-kit.json` (`"locale": "ru"`, `"packs": []`, нужный
@@ -65,7 +65,7 @@ kit так и запишите это в конфиг, чтобы агенты �
 русскую редакцию не найдёт и остановится с подсказкой.
 
 Если источник kit подключён к проекту по `path` на локальный клон репозитория, русская редакция
-берётся из папки `multi-agent-kit-ru/` этого клона, и `cli` может быть любым.
+берётся из папки `preset-ru/` этого клона, и `cli` может быть любым.
 
 ### Вернуться на английский
 
@@ -120,7 +120,7 @@ npx multi-agent-kit locale none    # убрать ключ
 ```bash
 # запуск сайта: поиск, превью ссылок, юридические страницы
 npx -y multi-agent-kit-ru@2 add seogeo micro-markup legal
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo micro-markup legal
+npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill seogeo micro-markup legal
 
 # internet-marketing со всем, на что он ссылается
 npx -y multi-agent-kit-ru@2 add internet-marketing seogeo micro-markup social-media-and-personal-brand \
@@ -134,8 +134,8 @@ npx -y multi-agent-kit-ru@2 add social-media-and-personal-brand internet-marketi
 **Все скиллы русской редакции разом** сторонним CLI `skills`:
 
 ```bash
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y        # в текущий проект
-npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru -y -g     # для всех проектов пользователя
+npx skills add ershov-ilya/multi-agent-kit/preset-ru -y        # в текущий проект
+npx skills add ershov-ilya/multi-agent-kit/preset-ru -y -g     # для всех проектов пользователя
 ```
 
 `-y` ставит все скиллы без вопросов (то же, что `--skill '*'`), `-g` кладёт их в домашнюю папку
@@ -176,7 +176,7 @@ npx -y multi-agent-kit-ru@2 add mcpgram
 - **Содержимое из облака** (инструменты, навыки, в будущем и платные) в репозитории kit-а не лежит:
   обновление kit-а привозит свежую инструкцию по подключению, а само содержимое агент получает из
   облака по вашему токену.
-- Скилл без kit-а: `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill mcpgram`.
+- Скилл без kit-а: `npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill mcpgram`.
   Он привозит только инструкцию; запись сервера в настройки агент допишет по ней сам.
 
 ## Как это устроено

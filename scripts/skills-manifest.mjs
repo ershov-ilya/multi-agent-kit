@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // One manifest per edition: the third-party CLI reads the one of the folder it is pointed at, so the
 // root lists English skills and each locale package its own (ADR-0010, section 5.8).
 const source = JSON.parse(await readFile(path.join(root, "multi-agent-kit.source.json"), "utf8"));
-const roots = [root, ...Object.values(source.locales || {}).map((locale) => path.join(root, locale.path))];
+const roots = [root, ...Object.entries(source.locales || {}).map(([code, locale]) => path.join(root, locale.path || `preset-${code}`))];
 let stale = false;
 for (const sourceRoot of roots) {
   const file = path.join(sourceRoot, SKILLS_MANIFEST);

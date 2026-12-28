@@ -107,7 +107,7 @@ installer is an ordinary file; an edit to it is lost at the next update.
 ## Where the details are
 
 - [README of the kit](https://github.com/ershov-ilya/multi-agent-kit/blob/main/README.md)
-- [README of the Russian edition](https://github.com/ershov-ilya/multi-agent-kit/blob/main/multi-agent-kit-ru/README.md) (Russian)
+- [README of the Russian edition](https://github.com/ershov-ilya/multi-agent-kit/blob/main/preset-ru/README.md) (Russian)
 - [AGENTS.md — reference for agents](https://github.com/ershov-ilya/multi-agent-kit/blob/main/AGENTS.md)
 - [Pack format](https://github.com/ershov-ilya/multi-agent-kit/blob/main/docs/pack-format.md)
 - [Private and team kits](https://github.com/ershov-ilya/multi-agent-kit/blob/main/docs/private-and-team-kits.md)

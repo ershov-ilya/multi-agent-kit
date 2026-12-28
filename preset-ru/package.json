@@ -34,8 +34,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ershov-ilya/multi-agent-kit.git",
-    "directory": "multi-agent-kit-ru"
+    "directory": "preset-ru"
   },
   "bugs": "https://github.com/ershov-ilya/multi-agent-kit/issues",
-  "homepage": "https://github.com/ershov-ilya/multi-agent-kit/tree/main/multi-agent-kit-ru#readme"
+  "homepage": "https://github.com/ershov-ilya/multi-agent-kit/tree/main/preset-ru#readme"
 }

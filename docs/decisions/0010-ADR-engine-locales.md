@@ -111,7 +111,7 @@ The rules below are normative: later work may not contradict them without a new 
    template, the text the engine writes into projects, CLI messages and the main `README.md` are in
    English.
 2. **The Russian edition is the locale `ru`.** It lives in this repository as the npm package
-   `multi-agent-kit-ru/` with its own Russian `README.md`. It is released with the kit, at the same
+   `preset-ru/` with its own Russian `README.md`. It is released with the kit, at the same
    version, by the same `bump`.
 3. **Two repositories are not created.** One engine, one test suite, one release.
 4. **Only the public kit has a locale.** Private and team kits are connected as separate sources
@@ -144,7 +144,7 @@ The base source says where its locales live:
 {
   "id": "mak",
   "private": false,
-  "locales": { "ru": { "package": "multi-agent-kit-ru", "path": "multi-agent-kit-ru" } }
+  "locales": { "ru": { "package": "multi-agent-kit-ru", "path": "preset-ru" } }
 }
 ```
 
@@ -231,7 +231,7 @@ multi-agent-kit create <dir> --locale <code>
   it has the default form: `npx -y -p multi-agent-kit@2 -p multi-agent-kit-ru@2 multi-agent-kit`.
   `resolvePackage()` is extended: a package not resolvable from the project is looked up next to the
   running CLI (the same `node_modules` in the npx cache), then by the `path` of section 2.2.
-- `create --locale ru` copies the base template and then the files of `multi-agent-kit-ru/template/`
+- `create --locale ru` copies the base template and then the files of `preset-ru/template/`
   over it, file by file, and writes `"locale": "ru"` into the new config.
 
 ### 2.6 The agent switches the locale
@@ -364,19 +364,19 @@ exits 1 on a lagging translation.
 | `src/lint.mjs` | lint a locale source: same kind and frontmatter `name` as the base item is required; base items without a translation are listed as information; no `external` in a locale `pack.json` |
 | `packs/core`, `packs/development`, `packs/thinking`, `template/`, `kit-template/` | English text, translated from the Russian originals (phase 1) |
 | `packs/product`, `packs/safety`, `packs/growth` | removed from the base source in phase 1 (moved to the locale package), added back in English in phase 2 |
-| `skills.sh.json`, `multi-agent-kit-ru/skills.sh.json` | the root manifest lists only packs that exist in English and grows with phase 2; the locale package has its own |
-| `multi-agent-kit-ru/` (new) | `package.json` (`files`: `packs`, `template`, `multi-agent-kit.source.json`, `README.md`, `LICENSE`, `skills.sh.json`), Russian `README.md`, today's Russian files |
+| `skills.sh.json`, `preset-ru/skills.sh.json` | the root manifest lists only packs that exist in English and grows with phase 2; the locale package has its own |
+| `preset-ru/` (new) | `package.json` (`files`: `packs`, `template`, `multi-agent-kit.source.json`, `README.md`, `LICENSE`, `skills.sh.json`), Russian `README.md`, today's Russian files |
 | `multi-agent-kit.source.json` | `locales` |
 | `scripts/bump.mjs`, `.github/workflows/ci.yml` | three packages; lint both sources |
 | `README.md`, `AGENTS.md`, `docs/pack-format.md`, `docs/private-and-team-kits.md` | English main README without the language note; locale section; the rule of 2.6; the statement that private and team kits have no locale; the list of packs available in English at the moment; no mention of MCPgram |
-| `README(ru).md`, `README(es).md`, `README(fr).md` | the Russian one becomes `multi-agent-kit-ru/README.md`; the Spanish and French ones are deleted (section 6, item 3) |
+| `README(ru).md`, `README(es).md`, `README(fr).md` | the Russian one becomes `preset-ru/README.md`; the Spanish and French ones are deleted (section 6, item 3) |
 
 Engine constraints stay: zero runtime dependencies, Node.js 20+, deterministic generation, the
 ownership check and the private/public collision rule are not relaxed.
 
 ### 5.2 Migration
 
-- Today's Russian files move to `multi-agent-kit-ru/packs/` and `multi-agent-kit-ru/template/` with
+- Today's Russian files move to `preset-ru/packs/` and `preset-ru/template/` with
   `git mv`, content unchanged, so history follows them. English text is then written in place.
 - **One warning instead of a silent change.** `sync` already reads the previous content of every
   file it rewrites. When the config has no `locale` key and at least one generated markdown file
@@ -395,7 +395,7 @@ locale-only packs, engine strings, the agent rule, the Russian package with ever
 today moved unchanged, English `core`, `development`, `thinking`, `template` and `kit-template`,
 README and docs, the migration warning, version 2.0.0. `product`, `safety` and `growth` are
 locale-only after this phase. First check of the work: whether the third-party `skills` CLI honours
-a `skills.sh.json` inside a subfolder URL (`…/tree/main/multi-agent-kit-ru`) — not verified.
+a `skills.sh.json` inside a subfolder URL (`…/tree/main/preset-ru`) — not verified.
 
 **Phase 2 — knowledge packs, one pack at a time, each in its own commit.**
 
@@ -505,10 +505,10 @@ Checked on a mock repository with local tarballs and a local git repository; Nod
 
 **Third-party `skills` CLI.**
 
-- A `skills.sh.json` inside `multi-agent-kit-ru/` is not read when the repository root is the
+- A `skills.sh.json` inside `preset-ru/` is not read when the repository root is the
   source: the root listing shows English skills only.
 - The subfolder works as a source of its own, and the manifest is read there:
-  `npx skills add ershov-ilya/multi-agent-kit/multi-agent-kit-ru --skill seogeo` installs the
+  `npx skills add ershov-ilya/multi-agent-kit/preset-ru --skill seogeo` installs the
   Russian skill with all its files. Paths in that manifest are relative to the subfolder.
 - Never list both languages in one manifest: same-named skills merge silently and the path that
   comes first wins.
@@ -558,7 +558,7 @@ section, the note describes what the code does.
    the locale package (section 5.8), not the `-p … -p …` form of section 2.5. `add` and `locale`
    write it when the config has `cli` in the default form `npx -y <package>@<major>`; `locale en`
    and `locale none` write `npx -y multi-agent-kit@<major>` back. Any other `cli` is left alone.
-2. **The locale package as a command** (`multi-agent-kit-ru/bin/multi-agent-kit-ru.mjs`) imports
+2. **The locale package as a command** (`preset-ru/bin/multi-agent-kit-ru.mjs`) imports
    the kit's CLI — from `node_modules` when installed, from the parent folder in a checkout — after
    setting `MULTI_AGENT_KIT_LOCALE=ru`. The variable is only the default locale of a **new** config
    (`add` without a config, `init`, `create`, `new-kit`); an existing config, `"locale": "en"`
@@ -571,7 +571,7 @@ section, the note describes what the code does.
    folder, not to the running engine, so a project that connects the kit by `path` to a checkout
    gets the Russian edition from that checkout whatever `cli` runs. A package is looked up from the
    project root and then from the engine's own folder (the shared `node_modules` of the npx cache).
-   A package installed from a git URL (`npx -y github:…`) contains no `multi-agent-kit-ru/`
+   A package installed from a git URL (`npx -y github:…`) contains no `preset-ru/`
    (`files`), so there the locale needs one of the three ways above; otherwise `sync` stops with
    the install command.
 4. **A source that is itself a locale** (`localeOf` in its declaration) is refused in `sources`
@@ -585,8 +585,8 @@ section, the note describes what the code does.
 7. **`locale en` while a locale-only pack is enabled** fails in the `sync` that follows the write,
    and the config files are restored; the message is the one of section 2.3 (`… exists only in
    locale "ru"`).
-8. **Templates.** `template/` and `kit-template/` are English; `multi-agent-kit-ru/template/` and
-   `multi-agent-kit-ru/kit-template/` are the Russian originals. `create --locale ru` and
+8. **Templates.** `template/` and `kit-template/` are English; `preset-ru/template/` and
+   `preset-ru/kit-template/` are the Russian originals. `create --locale ru` and
    `new-kit --locale ru` copy the base template and then the locale's files over it. The two
    templates differ in content, not only in language: the English one enables `core`,
    `development`, `thinking`; the Russian one also `product` and `safety`, and its `package.json`
@@ -621,5 +621,26 @@ section, the note describes what the code does.
     `url` and dropped `headers` (found in RFC-0009); it now writes `bearer_token_env_var`,
     `http_headers` and `env_http_headers`.
 16. **`skills.sh.json` in a subfolder** (the open check of phase 1): the file exists in
-    `multi-agent-kit-ru/` and is generated and linted like the root one. The third-party CLI was
+    `preset-ru/` and is generated and linted like the root one. The third-party CLI was
     tried on a local copy only (section 5.8), not against GitHub.
+
+### Folder renamed to `preset-ru` in 2.0.1
+
+Decided by the owner on 2026-12-28, before anything was published to npm: the folder of the Russian
+edition is `preset-ru/`, not `multi-agent-kit-ru/`, so that the third-party install command reads
+`npx skills add ershov-ilya/multi-agent-kit/preset-ru` — the long form says what it is.
+
+- Only the folder is renamed. The npm package is still `multi-agent-kit-ru`, its executable
+  `multi-agent-kit-ru`, the source id `mak-ru`, and the commands `npx -y multi-agent-kit-ru@2 …` do
+  not change: `preset-ru` would mean nothing as a name in the npm registry. Confirmation is asked in
+  ASK-HUMAN-0011.
+- The convention for a locale folder inside a source is `preset-<code>`. A locale declared in
+  `multi-agent-kit.source.json` without `"path"` is looked for there, and a folder `preset-<code>/`
+  with `packs/` and a declaration `{ "localeOf", "locale": "<code>" }` is found without being
+  declared at all. A new preset needs no change in the engine. The lookup of an installed package
+  (`"package"` in the declaration) is unchanged.
+- The old folder name is not supported: 2.0.0 never reached npm, and projects that connect the kit
+  by `path` get the new folder with the checkout.
+- Sections 1–6 and 7 above were written with the old name; paths in them were updated, the record
+  of the experiment (5.8) included.
+
