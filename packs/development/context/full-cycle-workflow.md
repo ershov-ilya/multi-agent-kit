@@ -79,6 +79,13 @@ screen, scenario, states, source file, porting status, platform difference. Reus
 logic; do not rewrite it. Run the earlier tests against the shared code, repeat the screen
 scenarios on the new platform. Record every intentional difference with the reason.
 
+**An iOS or Android app.** Before the brief, read the
+[mobile-app-from-web](../skills/mobile-app-from-web/SKILL.md) skill: questions to the owner, decisions before code, stages,
+pitfalls and the amount of checks. Pass the relevant sections to the executors. Unless the project's rules say otherwise,
+in the app verify the platform differences and one short scenario per screen, not all the web scenarios again.
+If the project does not have the skill, say so and work from the documentation of the tools. Write new pitfalls into the OPS
+of the request and suggest that the human extend the skill.
+
 ## 3. Pass on the full context
 
 An executor has a clean context. In every assignment, state:
@@ -127,4 +134,4 @@ and which actions are available only to them: accounts, payment, signatures, pub
 
 - "Take refunds from the idea to the code" — the request number, the question about the place of the design, four stages, verification.
 - "RFC-0007 is approved, take it to the release" — no brief, architecture and development, deployment on instruction.
-- "Repeat the web application on phones, the design is here" — the place is already named, start with the correspondence matrix.
+- "Repeat the web application on phones, the design is here" — the place is already named, start with the `mobile-app-from-web` skill and the correspondence matrix.

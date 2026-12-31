@@ -1367,6 +1367,13 @@ test("full-cycle-agent and /full-cycle ask for the design place and keep links o
         path.resolve(root, path.dirname(file), links.find((link) => link.endsWith("full-cycle-workflow.md"))), "utf8");
       assert.doesNotMatch(content + guide, /\{\{|\/Users\/|https?:\/\//);
       assert.match(guide, /Где вести дизайн/);
+      const guideFile = path.resolve(root, path.dirname(file), links.find((link) => link.endsWith("full-cycle-workflow.md")));
+      const recipe = guide.match(/\]\(([^)]*mobile-app-from-web\/SKILL\.md)\)/)?.[1];
+      assert.ok(recipe, `${file}: the workflow links to the mobile recipe`);
+      const recipeText = await readFile(path.resolve(path.dirname(guideFile), recipe), "utf8");
+      for (const [, target] of recipeText.matchAll(/\]\((references\/[^)]+\.md)\)/g)) {
+        await access(path.resolve(path.dirname(guideFile), path.dirname(recipe), target));
+      }
       assert.match(content + guide, /[Бб]анк памяти/);
       assert.match(guide, /Синхронизируй документы с банком/);
       assert.match(guide, /notes\/current/);

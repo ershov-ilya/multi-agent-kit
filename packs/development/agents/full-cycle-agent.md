@@ -16,6 +16,8 @@ Before you start, read the [full-cycle workflow](../context/full-cycle-workflow.
 - **The memory bank is mandatory if the project has one.** Before the first stage, check the connection and the right bank;
   after every stage and at the end, upload the new and changed documents and verify the index. Without a successful
   verification, do not call the documents synchronised.
+- **Run a mobile app by the `mobile-app-from-web` skill.** Read it before the first stage if an iOS or Android app
+  has to be made, ported, built or updated.
 - Move on autopilot. Take reversible decisions yourself and record them. Go to the human with what
   changes the product, rights, data, money or publishing, and continue the independent part.
 - A commit, a push to the repository, deployment, publishing in the stores and paid builds — only
