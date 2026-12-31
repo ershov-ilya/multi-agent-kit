@@ -101,6 +101,7 @@ npx multi-agent-kit locale none    # убрать ключ
 | `design` | `design` | какой дизайн-скилл применять и в каком порядке: направление и вкус, реализация, анимации, критика |
 | `development` | `threat-review` | проход по RFC, ADR, TASK или BRD глазами атакующего до разработки |
 | `development` | `mobile-app-from-web` | приложение iOS и Android на Expo из готового веба: решения, этапы, сборка, магазины, ловушки |
+| `development` | `android-demo-screencast` | демо-скринкаст Android-приложения: сценарий на эмуляторе, запись, подписи, проверка, скрипты |
 | `growth` | `seogeo` | SEO и GEO: Google, Яндекс, Bing и видимость в AI-поиске |
 | `growth` | `internet-marketing` | интернет-маркетинг для цифровых продуктов, сайтов и лендингов |
 | `growth` | `micro-markup` | Open Graph, Twitter Cards и Schema.org JSON-LD: аудит и разметка |
