@@ -1,0 +1,15 @@
+<!-- Плеер: заставка и кнопка до запуска, затем штатные элементы управления.
+     Фоновый показ без звука: добавьте data-video-autoplay к figure и loop к video. -->
+<link rel="stylesheet" href="player.css">
+<figure class="video" data-video>
+  <div class="video__screen" data-video-screen>
+    <!-- width и height — размер ролика: место занято до загрузки, страница не прыгает -->
+    <video src="VIDEO_URL" poster="POSTER_URL" width="720" height="1280"
+      controls muted playsinline preload="none"
+      aria-label="Что показано в ролике" aria-describedby="video-caption"></video>
+    <button type="button" class="video__play" data-video-play hidden>Смотреть демо</button>
+  </div>
+  <p class="video__fallback" data-video-fallback role="status" hidden>Видео сейчас не загрузилось. В нём: пересказ в одном-двух предложениях.</p>
+  <figcaption id="video-caption">Подпись: что видно и сколько длится.</figcaption>
+</figure>
+<script src="player.js" defer></script>

@@ -1,0 +1,16 @@
+/* Цвета и радиусы замените токенами проекта. Инлайн-стилей нет: работает при CSP style-src 'self'. */
+.video { width: min(100%, 340px); margin: 0 auto; }
+.video [hidden] { display: none; }
+.video__screen { position: relative; overflow: hidden; border-radius: 8px; }
+.video video { display: block; width: 100%; height: auto; background: #e8e9ec; }
+.video video:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
+.video__play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  min-height: 48px; padding: 0 24px; border: 0; border-radius: 6px;
+  background: #1d4ed8; color: #fff; font: 600 16px/1 system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+  /* Затемняет заставку вокруг кнопки: иначе кнопка сливается с интерфейсом в кадре */
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .45);
+}
+.video__play:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.video__fallback { margin: 0; padding: 24px; border-radius: 8px; background: #f2f3f6; }
+.video figcaption { margin-top: 12px; font-size: 14px; line-height: 1.5; }

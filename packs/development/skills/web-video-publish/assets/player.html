@@ -1,0 +1,15 @@
+<!-- The player: a poster and a button before the start, native controls after it.
+     Silent background playback: add data-video-autoplay to figure and loop to video. -->
+<link rel="stylesheet" href="player.css">
+<figure class="video" data-video>
+  <div class="video__screen" data-video-screen>
+    <!-- width and height are the size of the clip: the space is reserved, the page does not jump -->
+    <video src="VIDEO_URL" poster="POSTER_URL" width="720" height="1280"
+      controls muted playsinline preload="none"
+      aria-label="What the clip shows" aria-describedby="video-caption"></video>
+    <button type="button" class="video__play" data-video-play hidden>Watch the demo</button>
+  </div>
+  <p class="video__fallback" data-video-fallback role="status" hidden>The video did not load. It shows: a summary in one or two sentences.</p>
+  <figcaption id="video-caption">Caption: what is shown and how long it takes.</figcaption>
+</figure>
+<script src="player.js" defer></script>

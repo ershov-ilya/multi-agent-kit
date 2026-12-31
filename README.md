@@ -46,7 +46,7 @@ npx multi-agent-kit sync
 | Pack | Contents | Language |
 |------|----------|----------|
 | `core` | the kit workflow for agents, `/do`, `/refresh-context`, `/summary`, the `search` agent, skills `multi-agent-kit` (the guide and the weekly update check) and `design-agent-pack` | English |
-| `development` | the decisions process (BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS, optional STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, skills `threat-review`, `mobile-app-from-web` and `android-demo-screencast` | English |
+| `development` | the decisions process (BRD, TASK, ASK-HUMAN, FEEDBACK, TESTS, RFC, ADR, OPS, optional STRATEGY), `/brd`, `/adr`, `/dev`, `/full-cycle`, `brd-agent`, `design-agent`, `adr-agent`, `security-agent`, `dev-agent`, `full-cycle-agent`, `decision-review`, skills `threat-review`, `mobile-app-from-web`, `android-demo-screencast` and `web-video-publish` | English |
 | `thinking` | `exothinking`: a thinking partner for open-ended, strategic and creative questions | English |
 | `design` | `design`, a router skill, plus two external skills fetched from their authors' repositories: `design-taste-frontend` ([Taste Skill](https://github.com/Leonxlnx/taste-skill)) and `emil-design-eng` ([Emil Kowalski](https://github.com/emilkowalski/skills)) | English |
 | `product` | `jobs-to-be-done`, `nudge`, `octalysis`, `presentation`, `state-transitions`, `user-best-practices-and-habits` | Russian locale only in 2.0 |
